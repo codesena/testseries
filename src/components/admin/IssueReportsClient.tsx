@@ -1,6 +1,7 @@
 "use client";
 
-import { MathJax, MathJaxContext } from "better-react-mathjax";
+import { useState } from "react";
+import { MathJaxContext } from "better-react-mathjax";
 import { OptionContent, QuestionContent } from "@/components/common/MathText";
 import { MediaImageGroup } from "@/components/common/QuestionMediaLayout";
 import type { QuestionOption } from "@/lib/types";
@@ -59,8 +60,9 @@ function toOptionFromValue(key: string, raw: unknown): QuestionOption {
     }
 
     if (raw && typeof raw === "object") {
-        const maybeText = (raw as any).text;
-        const maybeImageUrl = (raw as any).imageUrl;
+        const row = raw as Record<string, unknown>;
+        const maybeText = row.text;
+        const maybeImageUrl = row.imageUrl;
         return {
             key,
             text: typeof maybeText === "string" ? maybeText : "",
@@ -86,7 +88,7 @@ function coerceOptions(value: unknown): QuestionOption[] {
         const out: QuestionOption[] = [];
         for (const item of parsed) {
             if (!item || typeof item !== "object") continue;
-            const maybeKey = (item as any).key;
+            const maybeKey = (item as Record<string, unknown>).key;
             if (typeof maybeKey !== "string") continue;
             out.push(toOptionFromValue(maybeKey, item));
         }
@@ -115,10 +117,36 @@ function fmtDate(iso: string) {
 }
 
 export function IssueReportsClient({ groups }: { groups: IssueQuestionGroup[] }) {
+    const [visibleGroups, setVisibleGroups] = useState(groups);
+    const [clearingQuestionId, setClearingQuestionId] = useState<string | null>(null);
+    const [clearErrorByQuestionId, setClearErrorByQuestionId] = useState<Record<string, string | null>>({});
+
+    async function clearQuestionIssues(group: IssueQuestionGroup) {
+        if (clearingQuestionId) return;
+        const reportCount = group.reports.length;
+        if (!reportCount || !window.confirm("Clear all issue reports for this question, including any older reports not currently shown?")) return;
+
+        setClearingQuestionId(group.questionId);
+        setClearErrorByQuestionId((previous) => ({ ...previous, [group.questionId]: null }));
+        try {
+            const response = await fetch(`/api/admin/questions/${group.questionId}/issue`, { method: "DELETE" });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(result.error ?? "Could not clear issue reports.");
+            setVisibleGroups((previous) => previous.filter((item) => item.questionId !== group.questionId));
+        } catch (error) {
+            setClearErrorByQuestionId((previous) => ({
+                ...previous,
+                [group.questionId]: error instanceof Error ? error.message : "Could not clear issue reports.",
+            }));
+        } finally {
+            setClearingQuestionId(null);
+        }
+    }
+
     return (
         <MathJaxContext config={mathjaxConfig}>
             <div className="grid gap-3 overflow-x-hidden">
-                {groups.map((g, idx) => {
+                {visibleGroups.map((g, idx) => {
                     const options = coerceOptions(g.options);
                     const questionText = (g.questionText ?? "").trim();
 
@@ -134,8 +162,24 @@ export function IssueReportsClient({ groups }: { groups: IssueQuestionGroup[] })
                                     {g.subjectName ? ` · ${g.subjectName}` : ""}
                                     {g.topicName ? ` · ${g.topicName}` : ""}
                                 </div>
-                                <div className="text-xs opacity-60">Latest: {fmtDate(g.latestCreatedAt)}</div>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    {g.reports.length ? (
+                                        <button
+                                            type="button"
+                                            className="inline-flex items-center justify-center h-8 rounded-full border px-3 text-xs text-red-300 ui-click disabled:opacity-60"
+                                            style={{ borderColor: "rgba(239,68,68,.45)", background: "rgba(127,29,29,.16)" }}
+                                            onClick={() => void clearQuestionIssues(g)}
+                                            disabled={clearingQuestionId !== null}
+                                        >
+                                            {clearingQuestionId === g.questionId ? "Clearing…" : "Clear all reports"}
+                                        </button>
+                                    ) : null}
+                                    <div className="text-xs opacity-60">Latest: {fmtDate(g.latestCreatedAt)}</div>
+                                </div>
                             </div>
+                            {clearErrorByQuestionId[g.questionId] ? (
+                                <div className="mt-2 text-sm text-red-400">{clearErrorByQuestionId[g.questionId]}</div>
+                            ) : null}
 
                             <div className="mt-3 min-w-0 text-base leading-relaxed">
                                 {questionText || g.imageUrls?.length ? (
@@ -229,7 +273,7 @@ export function IssueReportsClient({ groups }: { groups: IssueQuestionGroup[] })
                     );
                 })}
 
-                {groups.length === 0 ? (
+                {visibleGroups.length === 0 ? (
                     <div className="text-sm opacity-70">No issue reports yet.</div>
                 ) : null}
             </div>

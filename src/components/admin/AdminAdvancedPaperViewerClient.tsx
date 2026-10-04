@@ -389,6 +389,7 @@ export function AdminAdvancedPaperViewerClient({
     const [issueSavedForQuestionId, setIssueSavedForQuestionId] = useState<Record<string, boolean>>({});
     const [issuesOpenForQuestionId, setIssuesOpenForQuestionId] = useState<string | null>(null);
     const [loadingIssuesForQuestionId, setLoadingIssuesForQuestionId] = useState<string | null>(null);
+    const [clearingIssuesForQuestionId, setClearingIssuesForQuestionId] = useState<string | null>(null);
     const [issuesErrorForQuestionId, setIssuesErrorForQuestionId] = useState<Record<string, string | null>>({});
     const [issuesByQuestionId, setIssuesByQuestionId] = useState<Record<string, QuestionIssueItem[]>>({});
     const [issueCountByQuestionId, setIssueCountByQuestionId] = useState<Record<string, number>>({});
@@ -924,6 +925,30 @@ export function AdminAdvancedPaperViewerClient({
         }
     }
 
+    async function clearQuestionIssues(questionId: string) {
+        const reportCount = issuesByQuestionId[questionId]?.length ?? 0;
+        if (!reportCount || clearingIssuesForQuestionId) return;
+        if (!window.confirm(`Clear all ${reportCount} issue report${reportCount === 1 ? "" : "s"} for this question?`)) return;
+
+        setClearingIssuesForQuestionId(questionId);
+        setIssuesErrorForQuestionId((prev) => ({ ...prev, [questionId]: null }));
+        try {
+            const res = await fetch(`/api/v2/admin/questions/${questionId}/issue`, { method: "DELETE" });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error ?? "Failed to clear issue reports");
+            setIssuesByQuestionId((prev) => ({ ...prev, [questionId]: [] }));
+            setIssueCountByQuestionId((prev) => ({ ...prev, [questionId]: 0 }));
+            setIssueSavedForQuestionId((prev) => ({ ...prev, [questionId]: false }));
+        } catch (e) {
+            setIssuesErrorForQuestionId((prev) => ({
+                ...prev,
+                [questionId]: e instanceof Error ? e.message : "Failed to clear issue reports",
+            }));
+        } finally {
+            setClearingIssuesForQuestionId(null);
+        }
+    }
+
     async function toggleQuestionIssues(questionId: string) {
         if (issuesOpenForQuestionId === questionId) {
             setIssuesOpenForQuestionId(null);
@@ -1334,7 +1359,20 @@ export function AdminAdvancedPaperViewerClient({
 
                                     {issuesOpenForQuestionId === q.id ? (
                                         <div className="mt-3 rounded border p-3" style={{ borderColor: "var(--border)", background: "var(--muted)" }}>
-                                            <div className="text-xs font-semibold">Reported issues for this question</div>
+                                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                                <div className="text-xs font-semibold">Reported issues for this question</div>
+                                                {(issuesByQuestionId[q.id] ?? []).length ? (
+                                                    <button
+                                                        type="button"
+                                                        className="inline-flex items-center justify-center h-7 rounded-full border px-2.5 text-[11px] text-red-300 ui-click disabled:opacity-60"
+                                                        style={{ borderColor: "rgba(239,68,68,.45)", background: "rgba(127,29,29,.16)" }}
+                                                        onClick={() => void clearQuestionIssues(q.id)}
+                                                        disabled={clearingIssuesForQuestionId !== null}
+                                                    >
+                                                        {clearingIssuesForQuestionId === q.id ? "Clearing…" : "Clear reports"}
+                                                    </button>
+                                                ) : null}
+                                            </div>
                                             {issuesErrorForQuestionId[q.id] ? (
                                                 <div className="mt-2 text-xs text-red-500">{issuesErrorForQuestionId[q.id]}</div>
                                             ) : null}

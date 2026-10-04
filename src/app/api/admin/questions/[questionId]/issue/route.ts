@@ -129,7 +129,7 @@ export async function POST(
         return json({ error: "Question not found" }, { status: 404 });
     }
 
-    const created = await (prisma as any).adminQuestionIssueReport.create({
+    const created = await prisma.adminQuestionIssueReport.create({
         data: {
             questionId: params.data.questionId,
             userId,
@@ -142,5 +142,33 @@ export async function POST(
     return json({
         ok: true,
         report: { id: String(created.id), createdAt: created.createdAt },
+    });
+}
+
+export async function DELETE(
+    _req: Request,
+    ctx: { params: Promise<{ questionId: string }> },
+) {
+    const auth = await getAuthUser();
+    if (!auth) return json({ error: "Unauthorized" }, { status: 401 });
+    if (!isAdminUsername(auth.username)) return json({ error: "Forbidden" }, { status: 403 });
+
+    const params = ParamsSchema.safeParse(await ctx.params);
+    if (!params.success) return json({ error: "Invalid params" }, { status: 400 });
+
+    const question = await prisma.question.findUnique({
+        where: { id: params.data.questionId },
+        select: { id: true },
+    });
+    if (!question) return json({ error: "Question not found" }, { status: 404 });
+
+    const [studentReports, adminReports] = await prisma.$transaction([
+        prisma.questionIssueReport.deleteMany({ where: { questionId: question.id } }),
+        prisma.adminQuestionIssueReport.deleteMany({ where: { questionId: question.id } }),
+    ]);
+
+    return json({
+        ok: true,
+        clearedCount: studentReports.count + adminReports.count,
     });
 }

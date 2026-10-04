@@ -136,3 +136,31 @@ export async function POST(
 
     return json({ ok: true, report });
 }
+
+export async function DELETE(
+    _req: Request,
+    ctx: { params: Promise<{ questionId: string }> },
+) {
+    const gate = await ensureAdminGate();
+    if (!gate.ok) return gate.res;
+
+    const params = ParamsSchema.safeParse(await ctx.params);
+    if (!params.success) return json({ error: "Invalid params" }, { status: 400 });
+
+    const question = await prisma.examV2Question.findUnique({
+        where: { id: params.data.questionId },
+        select: { id: true, payload: true },
+    });
+    if (!question) return json({ error: "Question not found" }, { status: 404 });
+
+    const reports = parseStoredIssues(question.payload);
+    if (reports.length) {
+        await prisma.examV2Question.update({
+            where: { id: question.id },
+            data: { payload: withStoredIssues(question.payload, []) },
+            select: { id: true },
+        });
+    }
+
+    return json({ ok: true, clearedCount: reports.length });
+}
