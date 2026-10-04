@@ -16,7 +16,7 @@ const UpsertResponseSchema = z.object({
     paletteStatus: z.nativeEnum(PaletteStatus),
     timeDeltaSeconds: z.number().int().min(0).max(60 * 60).default(0),
     action: z
-        .enum(["SAVE_NEXT", "MARK_REVIEW_NEXT", "CLEAR_RESPONSE", "NAVIGATE"])
+        .enum(["SAVE_NEXT", "MARK_REVIEW_NEXT", "CLEAR_RESPONSE", "NAVIGATE", "TIME_SYNC"])
         .default("NAVIGATE"),
 });
 
@@ -53,7 +53,6 @@ export async function POST(
             status: true,
             startTimestamp: true,
             test: { select: { totalDurationMinutes: true } },
-            responses: { select: { questionId: true, selectedAnswer: true } },
         },
     });
     if (!attempt) {
@@ -89,14 +88,18 @@ export async function POST(
         },
     });
 
-    await prisma.activityLog.create({
-        data: {
-            attemptId,
-            questionId,
-            type: action,
-            payload: { paletteStatus, timeDeltaSeconds },
-        },
-    });
+    // Periodic time syncs update the response total but are not navigation
+    // events, so avoid writing a redundant activity row for each heartbeat.
+    if (action !== "TIME_SYNC") {
+        await prisma.activityLog.create({
+            data: {
+                attemptId,
+                questionId,
+                type: action,
+                payload: { paletteStatus, timeDeltaSeconds },
+            },
+        });
+    }
 
     return json({ response });
 }

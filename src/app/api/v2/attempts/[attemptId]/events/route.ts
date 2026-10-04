@@ -102,13 +102,13 @@ export async function POST(
         },
     });
 
-    await prisma.examV2Attempt.update({
-        where: { id: attempt.id },
-        data: {
-            lastHeartbeatAt: body.data.eventType === "HEARTBEAT" ? new Date() : undefined,
-        },
-        select: { id: true },
-    });
+    if (body.data.eventType === "HEARTBEAT") {
+        await prisma.examV2Attempt.update({
+            where: { id: attempt.id },
+            data: { lastHeartbeatAt: new Date() },
+            select: { id: true },
+        });
+    }
 
     return json({
         ok: true,

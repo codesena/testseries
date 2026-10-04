@@ -24,14 +24,30 @@ export async function POST(req: Request) {
     const body = Paper.safeParse(await req.json().catch(() => null));
     if (!body.success) return json({ error: "Invalid paper JSON", details: body.error.flatten() }, { status: 400 });
     try {
-        const created = await prisma.$transaction(async (tx) => {
-            const test = await tx.testSeries.create({ data: { title: body.data.title, totalDurationMinutes: body.data.totalDurationMinutes, isAdvancedFormat: body.data.isAdvancedFormat ?? false }, select: { id: true } });
-            for (const [index, item] of body.data.questions.entries()) {
-                const imageUrls: Prisma.InputJsonValue | Prisma.NullableJsonNullValueInput = item.imageUrls == null ? Prisma.JsonNull : item.imageUrls as Prisma.InputJsonValue;
-                const question = await tx.question.create({ data: { subjectId: item.subjectId, topicName: item.topicName, questionText: item.questionText, imageUrls, options: item.options as Prisma.InputJsonValue, correctAnswer: item.correctAnswer as Prisma.InputJsonValue, markingSchemeType: item.markingSchemeType, difficultyRank: item.difficultyRank ?? null }, select: { id: true } });
-                await tx.testQuestion.create({ data: { testId: test.id, questionId: question.id, orderIndex: item.orderIndex ?? index } });
-            }
-            return test;
+        const created = await prisma.testSeries.create({
+            data: {
+                title: body.data.title,
+                totalDurationMinutes: body.data.totalDurationMinutes,
+                isAdvancedFormat: body.data.isAdvancedFormat ?? false,
+                questions: {
+                    create: body.data.questions.map((item, index) => ({
+                        orderIndex: item.orderIndex ?? index,
+                        question: {
+                            create: {
+                                subjectId: item.subjectId,
+                                topicName: item.topicName,
+                                questionText: item.questionText,
+                                imageUrls: item.imageUrls == null ? Prisma.JsonNull : item.imageUrls as Prisma.InputJsonValue,
+                                options: item.options as Prisma.InputJsonValue,
+                                correctAnswer: item.correctAnswer as Prisma.InputJsonValue,
+                                markingSchemeType: item.markingSchemeType,
+                                difficultyRank: item.difficultyRank ?? null,
+                            },
+                        },
+                    })),
+                },
+            },
+            select: { id: true },
         });
         return json({ ok: true, testId: created.id }, { status: 201 });
     } catch (error) {

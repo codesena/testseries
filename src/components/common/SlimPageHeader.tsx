@@ -77,7 +77,7 @@ export function SlimPageHeader({
                         </div>
 
                         {actions ? (
-                            <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto whitespace-nowrap pr-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden sm:justify-end">
+                            <div className="flex min-w-0 flex-wrap items-center gap-1.5 pr-0.5 sm:justify-end">
                                 {actions}
                             </div>
                         ) : null}

@@ -55,25 +55,9 @@ export async function POST(
         },
         select: {
             id: true,
+            examId: true,
             status: true,
             scheduledEndAt: true,
-            exam: {
-                select: {
-                    subjects: {
-                        select: {
-                            sections: {
-                                select: {
-                                    blocks: {
-                                        select: {
-                                            questions: { select: { id: true } },
-                                        },
-                                    },
-                                },
-                            },
-                        },
-                    },
-                },
-            },
         },
     });
 
@@ -101,13 +85,19 @@ export async function POST(
         );
     }
 
-    const questionSet = new Set(
-        attempt.exam.subjects.flatMap((s) =>
-            s.sections.flatMap((sec) => sec.blocks.flatMap((b) => b.questions.map((q) => q.id))),
-        ),
-    );
+    const question = await prisma.examV2Question.findFirst({
+        where: {
+            id: body.data.questionId,
+            block: {
+                section: {
+                    examSubject: { examId: attempt.examId },
+                },
+            },
+        },
+        select: { id: true },
+    });
 
-    if (!questionSet.has(body.data.questionId)) {
+    if (!question) {
         return json({ error: "Question does not belong to this attempt" }, { status: 400 });
     }
 

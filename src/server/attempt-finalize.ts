@@ -1,12 +1,17 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { evaluateResponse } from "@/server/evaluate";
 
+type ResponseForFinalize = {
+    questionId: string;
+    selectedAnswer: Prisma.JsonValue | null;
+};
+
 type AttemptForFinalize = {
     id: string;
     status: "IN_PROGRESS" | "SUBMITTED" | "AUTO_SUBMITTED";
     startTimestamp: Date;
     test: { totalDurationMinutes: number };
-    responses: { questionId: string; selectedAnswer: Prisma.JsonValue | null }[];
+    responses?: ResponseForFinalize[];
 };
 
 function getDeadlineMs(attempt: AttemptForFinalize): number {
@@ -14,7 +19,7 @@ function getDeadlineMs(attempt: AttemptForFinalize): number {
     return attempt.startTimestamp.getTime() + durationSeconds * 1000;
 }
 
-async function computeScore(prisma: PrismaClient, responses: AttemptForFinalize["responses"]) {
+async function computeScore(prisma: PrismaClient, responses: ResponseForFinalize[]) {
     const questionIds = Array.from(new Set(responses.map((r) => r.questionId)));
     if (questionIds.length === 0) return 0;
 
@@ -53,7 +58,13 @@ export async function autoSubmitAttemptIfOverdue(
         return { didAutoSubmit: false, deadlineMs };
     }
 
-    const score = await computeScore(prisma, attempt.responses);
+    // Most callers only need to check whether an attempt is overdue. Load its
+    // responses only when scoring an attempt that actually needs submission.
+    const responses = attempt.responses ?? await prisma.questionResponse.findMany({
+        where: { attemptId: attempt.id },
+        select: { questionId: true, selectedAnswer: true },
+    });
+    const score = await computeScore(prisma, responses);
     const submittedAt = new Date(Math.min(now.getTime(), deadlineMs));
 
     const updated = await prisma.studentAttempt.updateMany({
@@ -86,7 +97,11 @@ export async function finalizeAttempt(
     status: "SUBMITTED" | "AUTO_SUBMITTED",
     now: Date = new Date(),
 ): Promise<{ score: number }> {
-    const score = await computeScore(prisma, attempt.responses);
+    const responses = attempt.responses ?? await prisma.questionResponse.findMany({
+        where: { attemptId: attempt.id },
+        select: { questionId: true, selectedAnswer: true },
+    });
+    const score = await computeScore(prisma, responses);
 
     await prisma.studentAttempt.update({
         where: { id: attempt.id },

@@ -1,7 +1,7 @@
 "use client";
 
-import { MathJax, MathJaxContext } from "better-react-mathjax";
-import { type ClipboardEvent, type DragEvent, useEffect, useMemo, useRef, useState } from "react";
+import { MathJaxContext } from "better-react-mathjax";
+import { type ClipboardEvent, type DragEvent, type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { PaperJsonEditor } from "./PaperJsonEditor";
 import { OptionContent, QuestionContent } from "@/components/common/MathText";
@@ -146,6 +146,12 @@ export function AdminPaperViewerClient({
     questions: PaperQuestion[];
 }) {
     const [viewerQuestions, setViewerQuestions] = useState<PaperQuestion[]>(questions);
+    const [paperTitle, setPaperTitle] = useState(testTitle);
+    const [paperTitleDraft, setPaperTitleDraft] = useState(testTitle);
+    const [editingPaperTitle, setEditingPaperTitle] = useState(false);
+    const [savingPaperTitle, setSavingPaperTitle] = useState(false);
+    const [paperTitleError, setPaperTitleError] = useState<string | null>(null);
+    const [paperTitleSuccess, setPaperTitleSuccess] = useState<string | null>(null);
     const [issueOpenForQuestionId, setIssueOpenForQuestionId] = useState<string | null>(null);
     const [editOpenForQuestionId, setEditOpenForQuestionId] = useState<string | null>(null);
     const [loadingEdit, setLoadingEdit] = useState(false);
@@ -217,6 +223,48 @@ export function AdminPaperViewerClient({
     function saveUploadFolder() {
         setUploadFolderName(uploadFolderDraft);
         setUploadFolderSaved(true);
+    }
+
+    async function savePaperTitle(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (savingPaperTitle) return;
+
+        const nextTitle = paperTitleDraft.trim();
+        if (!nextTitle) {
+            setPaperTitleError("Paper title is required.");
+            setPaperTitleSuccess(null);
+            return;
+        }
+
+        setSavingPaperTitle(true);
+        setPaperTitleError(null);
+        setPaperTitleSuccess(null);
+
+        try {
+            const response = await fetch(`/api/admin/tests/${testId}`, {
+                method: "PATCH",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({ title: nextTitle }),
+            });
+            const result = await response.json().catch(() => null) as {
+                error?: string;
+                paper?: { title?: string };
+            } | null;
+
+            if (!response.ok) {
+                throw new Error(result?.error ?? `Failed to save title (${response.status})`);
+            }
+
+            const savedTitle = result?.paper?.title?.trim() || nextTitle;
+            setPaperTitle(savedTitle);
+            setPaperTitleDraft(savedTitle);
+            setEditingPaperTitle(false);
+            setPaperTitleSuccess("Paper title saved.");
+        } catch (error) {
+            setPaperTitleError(error instanceof Error ? error.message : "Failed to save paper title.");
+        } finally {
+            setSavingPaperTitle(false);
+        }
     }
 
     function updateEditPayload(mutator: (payload: Record<string, unknown>) => void) {
@@ -669,7 +717,7 @@ export function AdminPaperViewerClient({
                 >
                     <div className="max-w-5xl mx-auto px-3 sm:px-4 py-1.5">
                         <div className="rounded-xl border px-3 py-2" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
-                            <div className="flex flex-nowrap items-center gap-2 sm:gap-3 overflow-x-auto whitespace-nowrap [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+                            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                                 <div className="inline-flex items-center gap-2 shrink-0">
                                     <div
                                         className="inline-flex h-7 w-7 items-center justify-center rounded-full border text-[11px] font-semibold"
@@ -697,8 +745,13 @@ export function AdminPaperViewerClient({
 
                                 <Link
                                     href="/admin/papers"
+                                    aria-current="location"
                                     className="inline-flex shrink-0 items-center justify-center h-8 rounded-full border px-3 text-[11px] sm:text-xs whitespace-nowrap ui-click"
-                                    style={{ borderColor: "var(--border)", background: "var(--muted)" }}
+                                    style={{
+                                        borderColor: "rgba(59, 130, 246, 0.5)",
+                                        background: "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))",
+                                        color: "#e0f2fe",
+                                    }}
                                 >
                                     Papers
                                 </Link>
@@ -750,12 +803,68 @@ export function AdminPaperViewerClient({
                 </header>
 
                 <main className="max-w-5xl mx-auto w-full px-4 py-8">
-                    <div
-                        className="mb-4 rounded-lg border px-4 py-3 text-sm sm:text-base font-semibold"
-                        style={{ borderColor: "var(--border)", background: "var(--card)" }}
-                        title={testTitle}
-                    >
-                        {testTitle}
+                    <div className="mb-4 rounded-lg border px-4 py-3" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+                        {editingPaperTitle ? (
+                            <form onSubmit={savePaperTitle} className="flex flex-wrap items-end gap-2.5">
+                                <div className="min-w-0 basis-full sm:basis-auto sm:flex-1">
+                                    <label htmlFor="paper-title" className="mb-1 block text-xs font-medium opacity-75">
+                                        Paper title
+                                    </label>
+                                    <input
+                                        id="paper-title"
+                                        autoFocus
+                                        required
+                                        maxLength={256}
+                                        value={paperTitleDraft}
+                                        onChange={(event) => setPaperTitleDraft(event.target.value)}
+                                        className="h-10 w-full rounded-lg border px-3 text-sm outline-none focus:ring-2 focus:ring-sky-500"
+                                        style={{ borderColor: "var(--border)", background: "var(--background)", color: "var(--foreground)" }}
+                                    />
+                                </div>
+                                <button
+                                    type="submit"
+                                    disabled={savingPaperTitle}
+                                    className="inline-flex h-10 items-center justify-center rounded-lg border px-4 text-sm font-medium disabled:opacity-60 ui-click"
+                                    style={{ borderColor: "rgba(59,130,246,.55)", background: "linear-gradient(135deg, rgba(37,99,235,.95), rgba(14,165,233,.9))", color: "#e0f2fe" }}
+                                >
+                                    {savingPaperTitle ? "Saving…" : "Save title"}
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={savingPaperTitle}
+                                    className="inline-flex h-10 items-center justify-center rounded-lg border px-4 text-sm disabled:opacity-60 ui-click"
+                                    style={{ borderColor: "var(--border)", background: "var(--muted)" }}
+                                    onClick={() => {
+                                        setPaperTitleDraft(paperTitle);
+                                        setEditingPaperTitle(false);
+                                        setPaperTitleError(null);
+                                    }}
+                                >
+                                    Cancel
+                                </button>
+                            </form>
+                        ) : (
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                                <h1 className="min-w-0 break-words text-sm font-semibold sm:text-base" title={paperTitle}>
+                                    {paperTitle}
+                                </h1>
+                                <button
+                                    type="button"
+                                    className="inline-flex h-8 shrink-0 items-center justify-center rounded-lg border px-3 text-xs font-medium ui-click"
+                                    style={{ borderColor: "var(--border)", background: "var(--muted)" }}
+                                    onClick={() => {
+                                        setPaperTitleDraft(paperTitle);
+                                        setEditingPaperTitle(true);
+                                        setPaperTitleError(null);
+                                        setPaperTitleSuccess(null);
+                                    }}
+                                >
+                                    Edit title
+                                </button>
+                            </div>
+                        )}
+                        {paperTitleError ? <p className="mt-2 text-sm text-red-500" role="alert">{paperTitleError}</p> : null}
+                        {paperTitleSuccess ? <p className="mt-2 text-sm text-emerald-500" role="status">{paperTitleSuccess}</p> : null}
                     </div>
                     <div className="grid gap-4">
                         {viewerQuestions.map((q) => {
@@ -1012,17 +1121,6 @@ export function AdminPaperViewerClient({
                                                                 disabled={loadingEdit || savingEdit}
                                                             />
                                                         </label>
-
-                                                        <div className="rounded border px-2.5 py-2 text-xs" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
-                                                            <div className="mb-1 opacity-70">Question LaTeX preview</div>
-                                                            <div className="text-sm leading-relaxed">
-                                                                {(typeof editPayload.questionText === "string" ? editPayload.questionText : "").split(/\r?\n/).map((line, lineIndex) => (
-                                                                    <div key={`edit-preview-line-${lineIndex}`} className={line ? undefined : "min-h-[1em]"}>
-                                                                        <MathJax dynamic>{line || "\u00a0"}</MathJax>
-                                                                    </div>
-                                                                ))}
-                                                            </div>
-                                                        </div>
 
                                                         <label className="block">
                                                             <div className="text-xs opacity-70">Correct answer</div>

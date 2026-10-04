@@ -1,4 +1,5 @@
 import { MarkingSchemeType, Prisma } from "@prisma/client";
+import { randomUUID } from "node:crypto";
 import { getAuthUser } from "@/server/auth";
 import { isAdminUsername } from "@/server/admin";
 import { prisma } from "@/server/db";
@@ -28,6 +29,7 @@ const Paper = z.object({
     isAdvancedFormat: z.boolean().optional(),
     questions: z.array(Question),
 });
+const PaperTitle = z.object({ title: z.string().trim().min(1).max(256) });
 
 async function gate() {
     const auth = await getAuthUser();
@@ -55,6 +57,31 @@ export async function GET(_req: Request, ctx: { params: Promise<{ testId: string
     return json({ paper: { id: test.id, title: test.title, totalDurationMinutes: test.totalDurationMinutes, isAdvancedFormat: test.isAdvancedFormat, questions: test.questions.map((link) => ({ ...link.question, subjectName: link.question.subject.name, orderIndex: link.orderIndex })) } });
 }
 
+export async function PATCH(req: Request, ctx: { params: Promise<{ testId: string }> }) {
+    const access = await gate();
+    if (!access.ok) return access.res;
+
+    const params = Params.safeParse(await ctx.params);
+    if (!params.success) return json({ error: "Invalid test id" }, { status: 400 });
+
+    const body = PaperTitle.safeParse(await req.json().catch(() => null));
+    if (!body.success) return json({ error: "Invalid paper title", details: body.error.flatten() }, { status: 400 });
+
+    const existing = await prisma.testSeries.findUnique({
+        where: { id: params.data.testId },
+        select: { id: true },
+    });
+    if (!existing) return json({ error: "Test not found" }, { status: 404 });
+
+    const paper = await prisma.testSeries.update({
+        where: { id: params.data.testId },
+        data: { title: body.data.title },
+        select: { id: true, title: true },
+    });
+
+    return json({ ok: true, paper });
+}
+
 export async function PUT(req: Request, ctx: { params: Promise<{ testId: string }> }) {
     const access = await gate();
     if (!access.ok) return access.res;
@@ -66,21 +93,25 @@ export async function PUT(req: Request, ctx: { params: Promise<{ testId: string 
         const result = await prisma.$transaction(async (tx) => {
             const existing = await tx.testSeries.findUnique({ where: { id: params.data.testId }, select: { id: true } });
             if (!existing) throw new Error("Test not found");
-            const questionIds: string[] = [];
+            const newQuestions: Prisma.QuestionCreateManyInput[] = [];
+            const questionLinks: Prisma.TestQuestionCreateManyInput[] = [];
             for (const [index, item] of body.data.questions.entries()) {
                 const imageUrls: Prisma.InputJsonValue | Prisma.NullableJsonNullValueInput = item.imageUrls == null ? Prisma.JsonNull : item.imageUrls as Prisma.InputJsonValue;
                 const data = { subjectId: item.subjectId, topicName: item.topicName, questionText: item.questionText, imageUrls, options: item.options as Prisma.InputJsonValue, correctAnswer: item.correctAnswer as Prisma.InputJsonValue, markingSchemeType: item.markingSchemeType, difficultyRank: item.difficultyRank ?? null };
-                const question = item.id
-                    ? await tx.question.update({ where: { id: item.id }, data, select: { id: true } })
-                    : await tx.question.create({ data, select: { id: true } });
-                questionIds.push(question.id);
-                await tx.testQuestion.deleteMany({ where: { testId: params.data.testId, questionId: question.id } });
-                await tx.testQuestion.create({ data: { testId: params.data.testId, questionId: question.id, orderIndex: item.orderIndex ?? index } });
+                const questionId = item.id ?? randomUUID();
+                if (item.id) {
+                    await tx.question.update({ where: { id: item.id }, data });
+                } else {
+                    newQuestions.push({ id: questionId, ...data });
+                }
+                questionLinks.push({ testId: params.data.testId, questionId, orderIndex: item.orderIndex ?? index });
             }
+            if (newQuestions.length) await tx.question.createMany({ data: newQuestions });
+            await tx.testQuestion.deleteMany({ where: { testId: params.data.testId } });
+            if (questionLinks.length) await tx.testQuestion.createMany({ data: questionLinks });
             await tx.testSeries.update({ where: { id: params.data.testId }, data: { title: body.data.title, totalDurationMinutes: body.data.totalDurationMinutes, isAdvancedFormat: body.data.isAdvancedFormat } });
-            await tx.testQuestion.deleteMany({ where: { testId: params.data.testId, ...(questionIds.length ? { questionId: { notIn: questionIds } } : {}) } });
-            return { questionCount: questionIds.length };
-        });
+            return { questionCount: body.data.questions.length };
+        }, { maxWait: 10_000, timeout: 30_000 });
         return json({ ok: true, ...result });
     } catch (error) {
         return json({ error: error instanceof Error ? error.message : "Failed to save paper" }, { status: 400 });

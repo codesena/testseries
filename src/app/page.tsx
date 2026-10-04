@@ -589,25 +589,6 @@ export default async function Home(props: {
                 </section>
             </main>
 
-            <nav
-                className="fixed bottom-3 left-1/2 z-40 -translate-x-1/2 md:hidden"
-                aria-label="Mobile quick navigation"
-            >
-                <div className="flex items-center gap-1 rounded-full border px-1.5 py-1 shadow-lg" style={{ borderColor: "var(--border)", background: "color-mix(in srgb, var(--card) 92%, transparent)" }}>
-                    <Link href="#dashboard" className="inline-flex h-8 items-center justify-center rounded-full px-2.5 text-[11px] ui-click" style={{ background: "transparent" }}>
-                        Home
-                    </Link>
-                    <Link href="#tests" className="inline-flex h-8 items-center justify-center rounded-full px-2.5 text-[11px] ui-click" style={{ background: "transparent" }}>
-                        Papers
-                    </Link>
-                    <Link href="#history" className="inline-flex h-8 items-center justify-center rounded-full px-2.5 text-[11px] ui-click" style={{ background: "transparent" }}>
-                        History
-                    </Link>
-                    <Link href="/reset-password" className="inline-flex h-8 items-center justify-center rounded-full px-2.5 text-[11px] ui-click" style={{ background: "transparent" }}>
-                        Profile
-                    </Link>
-                </div>
-            </nav>
         </div>
     );
 }

@@ -274,7 +274,7 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
             questionId: activeQuestionId,
             paletteStatus: paletteByQid[activeQuestionId] ?? "VISITED_NOT_ANSWERED",
             timeDeltaSeconds: delta,
-            action: "NAVIGATE" as const,
+            action: "TIME_SYNC" as const,
         };
 
         try {
@@ -603,7 +603,7 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
                             questionId: qid,
                             paletteStatus: paletteByQidRef.current[qid] ?? "VISITED_NOT_ANSWERED",
                             timeDeltaSeconds: delta,
-                            action: "NAVIGATE",
+                            action: "TIME_SYNC",
                         },
                         {
                             attemptId,
@@ -612,7 +612,7 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
                                 questionId: qid,
                                 paletteStatus: paletteByQidRef.current[qid] ?? "VISITED_NOT_ANSWERED",
                                 timeDeltaSeconds: delta,
-                                action: "NAVIGATE",
+                                action: "TIME_SYNC",
                             },
                         },
                     );
@@ -961,7 +961,7 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
                         questionId: activeQuestionId,
                         paletteStatus: paletteByQid[activeQuestionId] ?? "VISITED_NOT_ANSWERED",
                         timeDeltaSeconds: delta,
-                        action: "NAVIGATE",
+                        action: "TIME_SYNC",
                     });
                 }
             }

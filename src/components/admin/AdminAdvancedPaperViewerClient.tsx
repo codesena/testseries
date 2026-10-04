@@ -997,7 +997,7 @@ export function AdminAdvancedPaperViewerClient({
                 >
                     <div className="max-w-6xl mx-auto px-3 sm:px-4 py-1.5">
                         <div className="rounded-xl border px-3 py-2" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
-                            <div className="flex flex-nowrap items-center gap-2 sm:gap-3 overflow-x-auto whitespace-nowrap [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+                            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                                 <div className="inline-flex items-center gap-2 shrink-0">
                                     <div
                                         className="inline-flex h-7 w-7 items-center justify-center rounded-full border text-[11px] font-semibold"
@@ -1025,8 +1025,13 @@ export function AdminAdvancedPaperViewerClient({
 
                                 <Link
                                     href="/admin/papers"
+                                    aria-current="location"
                                     className="inline-flex shrink-0 items-center justify-center h-8 rounded-full border px-3 text-[11px] sm:text-xs whitespace-nowrap ui-click"
-                                    style={{ borderColor: "var(--border)", background: "var(--muted)" }}
+                                    style={{
+                                        borderColor: "rgba(59, 130, 246, 0.5)",
+                                        background: "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))",
+                                        color: "#e0f2fe",
+                                    }}
                                 >
                                     Papers
                                 </Link>

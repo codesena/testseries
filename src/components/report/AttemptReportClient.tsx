@@ -131,6 +131,16 @@ function formatAnswer(value: unknown): string {
     }
 }
 
+function answerToOptionKeys(value: unknown): string[] {
+    if (Array.isArray(value)) return value.map((item) => String(item).trim()).filter(Boolean);
+    if (typeof value === "string") {
+        const answer = value.trim();
+        return answer ? answer.split(/[\s,;]+/).filter(Boolean) : [];
+    }
+    if (typeof value === "number") return [String(value)];
+    return [];
+}
+
 export function AttemptReportClient({ attemptId, adminMode = false }: { attemptId: string; adminMode?: boolean }) {
     const [data, setData] = useState<ReportPayload | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -406,10 +416,10 @@ export function AttemptReportClient({ attemptId, adminMode = false }: { attemptI
                                 <div key={name} className="rounded-lg border p-4" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
                                     <div className="font-medium">{name}</div>
                                     <div className="mt-2 text-sm opacity-80">Time: {fmt(s.totalTimeSeconds)}</div>
-                                    <div className="text-sm opacity-80">Correct: {s.correct}</div>
-                                    <div className="text-sm opacity-80">Incorrect: {s.incorrect}</div>
+                                    <div className="text-sm text-emerald-400">Correct: {s.correct}</div>
+                                    <div className="text-sm text-red-400">Incorrect: {s.incorrect}</div>
                                     <div className="text-sm opacity-80">Unattempted: {s.unattempted}</div>
-                                    <div className="text-sm opacity-80">Net Score: {s.netScore.toFixed(2)}</div>
+                                    <div className="text-sm font-semibold text-emerald-400">Net Score: {s.netScore.toFixed(2)}</div>
                                     <div className="text-sm text-red-400">Net Negative: -{s.netNegative.toFixed(2)}</div>
                                 </div>
                             ))}
@@ -442,6 +452,11 @@ export function AttemptReportClient({ attemptId, adminMode = false }: { attemptI
                                     : q.correct
                                         ? "text-green-600"
                                         : "text-red-600";
+                                const marksClass = q.marks > 0
+                                    ? "text-emerald-400 font-medium"
+                                    : q.marks < 0
+                                        ? "text-red-400 font-medium"
+                                        : "opacity-70";
                                 const timeClass = q.timeSpentSeconds > 240
                                     ? "text-red-500 font-medium"
                                     : q.timeSpentSeconds > 180
@@ -453,6 +468,8 @@ export function AttemptReportClient({ attemptId, adminMode = false }: { attemptI
                                     leftReason: "",
                                     slowReason: "",
                                 };
+                                const selectedOptionKeys = answerToOptionKeys(q.selectedAnswer);
+                                const correctOptionKeys = answerToOptionKeys(q.correctAnswer);
 
                                 return (
                                     <div key={q.questionId} className="rounded-xl border p-4 shadow-sm" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
@@ -463,7 +480,7 @@ export function AttemptReportClient({ attemptId, adminMode = false }: { attemptI
                                             <div className="flex flex-wrap items-center justify-end gap-2 text-xs">
                                                 <div className={`font-medium ${resultClass}`}>{resultLabel}</div>
                                                 <div className={timeClass}>Time: {fmtCompact(q.timeSpentSeconds)}</div>
-                                                <div className="opacity-70">Marks: {q.marks.toFixed(2)}</div>
+                                                <div><span className="opacity-70">Marks: </span><span className={marksClass}>{q.marks.toFixed(2)}</span></div>
                                             </div>
                                         </div>
 
@@ -475,13 +492,26 @@ export function AttemptReportClient({ attemptId, adminMode = false }: { attemptI
                                             {q.options?.length ? (
                                                 <div className="mt-4 grid gap-2 sm:grid-cols-2">
                                                     {q.options.map((o) => {
+                                                        const selected = selectedOptionKeys.includes(o.key);
+                                                        const correct = correctOptionKeys.includes(o.key);
                                                         const optionImageUrls = o.imageUrl ? splitUrlList(o.imageUrl) : [];
 
                                                         return (
                                                             <div
                                                                 key={o.key}
                                                                 className="rounded border p-3"
-                                                                style={{ borderColor: "var(--border)", background: "var(--card)" }}
+                                                                style={{
+                                                                    borderColor: correct
+                                                                        ? "rgba(16,185,129,0.5)"
+                                                                        : selected
+                                                                            ? "rgba(239,68,68,0.45)"
+                                                                            : "var(--border)",
+                                                                    background: correct
+                                                                        ? "rgba(16,185,129,0.12)"
+                                                                        : selected
+                                                                            ? "rgba(239,68,68,0.1)"
+                                                                            : "var(--card)",
+                                                                }}
                                                             >
                                                                 <div className="flex items-start gap-3">
                                                                     <div className="mt-0.5 text-xs font-mono opacity-70">{o.key}.</div>

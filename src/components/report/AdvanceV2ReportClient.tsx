@@ -540,10 +540,10 @@ export function AdvanceV2ReportClient({ attemptId, adminMode = false }: { attemp
                                         {s.subject.charAt(0) + s.subject.slice(1).toLowerCase()}
                                     </div>
                                     <div className="mt-2 text-sm opacity-80">Time: {fmt(s.timeSpentSeconds)}</div>
-                                    <div className="text-sm opacity-80">Correct: {s.correct}</div>
-                                    <div className="text-sm opacity-80">Incorrect: {s.incorrect}</div>
+                                    <div className="text-sm text-emerald-400">Correct: {s.correct}</div>
+                                    <div className="text-sm text-red-400">Incorrect: {s.incorrect}</div>
                                     <div className="text-sm opacity-80">Unattempted: {s.unattempted}</div>
-                                    <div className="text-sm opacity-80">Net Score: {s.score.toFixed(2)}</div>
+                                    <div className="text-sm font-semibold text-emerald-400">Net Score: {s.score.toFixed(2)}</div>
                                     <div className="text-sm text-red-400">Net Negative: -{(s.netNegative ?? 0).toFixed(2)}</div>
                                 </div>
                             ))}
@@ -580,6 +580,11 @@ export function AdvanceV2ReportClient({ attemptId, adminMode = false }: { attemp
                                     : q.marksAwarded > 0
                                         ? "text-green-600"
                                         : "text-red-600";
+                                const marksClass = q.marksAwarded > 0
+                                    ? "text-emerald-400 font-medium"
+                                    : q.marksAwarded < 0
+                                        ? "text-red-400 font-medium"
+                                        : "opacity-70";
                                 const timeClass = q.timeSpentSeconds > 300
                                     ? "text-red-500 font-medium"
                                     : q.timeSpentSeconds > 240
@@ -605,7 +610,7 @@ export function AdvanceV2ReportClient({ attemptId, adminMode = false }: { attemp
                                             <div className="flex flex-wrap items-center justify-end gap-2 text-xs">
                                                 <div className={`font-medium ${resultClass}`}>{resultLabel}</div>
                                                 <div className={timeClass}>Time: {fmtCompact(q.timeSpentSeconds)}</div>
-                                                <div className="opacity-70">Marks: {q.marksAwarded.toFixed(2)}</div>
+                                                <div><span className="opacity-70">Marks: </span><span className={marksClass}>{q.marksAwarded.toFixed(2)}</span></div>
                                             </div>
                                         </div>
 

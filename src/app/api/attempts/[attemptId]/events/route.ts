@@ -45,7 +45,6 @@ export async function POST(
             status: true,
             startTimestamp: true,
             test: { select: { totalDurationMinutes: true } },
-            responses: { select: { questionId: true, selectedAnswer: true } },
         },
     });
     if (!attempt) {
