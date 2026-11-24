@@ -108,8 +108,6 @@ export const QuestionView = memo(function QuestionView({
             <div className="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1.5">
                 <div className="mr-auto min-w-0 text-sm font-medium">
                     <span className="opacity-70">Q{questionNumber ?? "?"}</span>
-                    {question.topicName ? <span className="opacity-50"> · </span> : null}
-                    <span>{question.topicName}</span>
                 </div>
                 <span
                     className={`inline-flex min-h-7 items-center rounded-full border px-2.5 text-[11px] font-medium whitespace-nowrap ${statusBadgeClass(paletteStatus)}`}

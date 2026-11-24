@@ -854,8 +854,7 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                                         <div className="mr-auto min-w-0 text-sm font-medium">
                                             Q{subjectQuestionNoByQid[activeQuestion.questionId] ?? (activeIndex + 1)}/{questions.length}
                                             <span className="opacity-50"> · </span>
-                                        {formatSectionLabel(activeQuestion.sectionCode)}
-                                            {activeQuestion.topicName ? <span className="opacity-70"> · {activeQuestion.topicName}</span> : null}
+                                            {formatSectionLabel(activeQuestion.sectionCode)}
                                         </div>
                                         <span
                                             className={`inline-flex min-h-7 items-center rounded-full border px-2.5 text-[11px] font-medium whitespace-nowrap ${statusTone(statusByQid[activeQuestion.questionId] ?? "NOT_VISITED")}`}
