@@ -463,6 +463,7 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
     if (error) return <div className="p-6 text-red-600">{error}</div>;
     if (!data || !activeQuestion) return <div className="p-6">No questions found.</div>;
 
+    const timerUrgent = new Date(data.attempt.scheduledEndAt).getTime() - Date.now() <= 10 * 60 * 1000;
     const selectedArray = Array.isArray(answersByQid[activeQuestion.questionId])
         ? (answersByQid[activeQuestion.questionId] as unknown[]).map(String)
         : [];
@@ -796,7 +797,7 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
         <MathJaxContext config={mathjaxConfig}>
             <div className="min-h-[100dvh] flex flex-col lg:h-[100dvh] lg:min-h-0 lg:overflow-hidden">
                 <header
-                    className="sticky top-0 z-50 shrink-0 border-b backdrop-blur-md"
+                    className="exam-topbar sticky top-0 z-50 hidden shrink-0 border-b backdrop-blur-md sm:block"
                     style={{
                         borderColor: "var(--border)",
                         background: "color-mix(in srgb, var(--background) 88%, transparent)",
@@ -848,29 +849,45 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                 <div className={`flex-1 transition lg:min-h-0 lg:overflow-hidden ${submitConfirmOpen ? "blur-sm pointer-events-none select-none" : ""}`}>
                     <div className="max-w-[1680px] mx-auto w-full px-3 sm:px-6 py-2 sm:py-3 lg:h-full">
                         <div className="grid grid-cols-1 gap-3 lg:h-full lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_280px]">
-                            <main className="flex h-[calc(100dvh-7rem)] min-h-96 min-w-0 flex-col rounded-2xl border p-3 sm:p-4 lg:h-full lg:min-h-0" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+                            <main className="exam-question-panel flex h-[calc(100dvh-1rem)] min-h-96 min-w-0 flex-col rounded-2xl border p-3 sm:h-[calc(100dvh-7rem)] sm:p-4 lg:h-full lg:min-h-0" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
                                 <div
                                     ref={questionContentRef}
                                     className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain pb-3"
                                 >
-                                    <div className="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1.5">
-                                        <div className="mr-auto min-w-0 text-sm font-medium">
+                                    <div className="exam-question-header-row grid min-h-8 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 sm:flex sm:flex-wrap sm:gap-y-1.5">
+                                        <div className="min-w-0 text-xs font-medium sm:mr-auto sm:text-sm">
                                             Q{subjectQuestionNoByQid[activeQuestion.questionId] ?? (activeIndex + 1)}/{questions.length}
-                                            <span className="opacity-50"> · </span>
-                                            {formatSectionLabel(activeQuestion.sectionCode)}
+                                            <span className="hidden opacity-50 sm:inline"> · </span>
+                                            <span className="hidden sm:inline">{formatSectionLabel(activeQuestion.sectionCode)}</span>
                                         </div>
-                                        <span
-                                            className={`inline-flex min-h-7 items-center rounded-full border px-2.5 text-[11px] font-medium whitespace-nowrap ${statusTone(statusByQid[activeQuestion.questionId] ?? "NOT_VISITED")}`}
-                                            style={{ borderColor: "var(--border)" }}
-                                        >
-                                            {statusLabel(statusByQid[activeQuestion.questionId] ?? "NOT_VISITED")}
-                                        </span>
-                                        <span
-                                            className="inline-flex min-h-7 items-center rounded-full border px-2.5 text-[11px] font-medium whitespace-nowrap"
-                                            style={{ borderColor: "var(--border)", background: "var(--muted)" }}
-                                        >
-                                            {questionTypeLabel(activeQuestion.questionType)}
-                                        </span>
+                                        <div className="exam-mobile-timer-group inline-flex min-w-0 items-center justify-self-center gap-1.5 sm:hidden">
+                                            <span className="max-w-28 truncate text-[10px] opacity-75">{activeQuestion.subject}</span>
+                                            <span
+                                                className="exam-mobile-timer inline-flex h-8 min-w-0 items-center rounded-full border px-2.5 text-[11px] font-mono whitespace-nowrap"
+                                                style={{
+                                                    borderColor: timerUrgent ? "rgba(239,68,68,0.6)" : "var(--border)",
+                                                    background: timerUrgent ? "rgba(127,29,29,0.35)" : "var(--muted)",
+                                                    color: timerUrgent ? "#fecaca" : undefined,
+                                                }}
+                                                aria-label={`Time remaining ${timeLabel}`}
+                                            >
+                                                ⏱ {timeLabel}
+                                            </span>
+                                        </div>
+                                        <div className="flex shrink-0 items-center justify-self-end gap-1 whitespace-nowrap sm:ml-auto sm:gap-2">
+                                            <span
+                                                className={`hidden min-h-7 items-center rounded-full border px-2.5 text-[11px] font-medium whitespace-nowrap sm:inline-flex ${statusTone(statusByQid[activeQuestion.questionId] ?? "NOT_VISITED")}`}
+                                                style={{ borderColor: "var(--border)" }}
+                                            >
+                                                {statusLabel(statusByQid[activeQuestion.questionId] ?? "NOT_VISITED")}
+                                            </span>
+                                            <span
+                                                className="inline-flex min-h-7 items-center rounded-full border px-1.5 text-[9px] font-medium whitespace-nowrap sm:px-2.5 sm:text-[11px]"
+                                                style={{ borderColor: "var(--border)", background: "var(--muted)" }}
+                                            >
+                                                {questionTypeLabel(activeQuestion.questionType)}
+                                            </span>
+                                        </div>
                                     </div>
 
                                     <QuestionMediaLayout
@@ -1088,6 +1105,14 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                                             disabled={saving}
                                         >
                                             Clear response
+                                        </button>
+                                        <button
+                                            className="inline-flex min-h-11 items-center justify-center rounded-full border px-2 text-xs font-medium whitespace-nowrap ui-click"
+                                            style={{ borderColor: "rgba(245, 158, 11, 0.55)", background: "rgba(146, 64, 14, 0.22)", color: "#fde68a" }}
+                                            onClick={() => setSubmitConfirmOpen(true)}
+                                            disabled={saving || submitConfirmOpen}
+                                        >
+                                            Submit test
                                         </button>
                                     </div>
                                     <div className="hidden sm:flex flex-wrap gap-2">

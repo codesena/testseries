@@ -55,6 +55,8 @@ export const QuestionView = memo(function QuestionView({
     question,
     answer,
     paletteStatus,
+    timerLabel,
+    timerUrgent = false,
     onSetAnswer,
 }: {
     attemptId: string;
@@ -62,6 +64,8 @@ export const QuestionView = memo(function QuestionView({
     question: AttemptQuestion;
     answer: unknown;
     paletteStatus: PaletteStatus;
+    timerLabel: string;
+    timerUrgent?: boolean;
     onSetAnswer: (value: unknown) => void;
 }) {
     const scheme = question.markingSchemeType;
@@ -105,28 +109,45 @@ export const QuestionView = memo(function QuestionView({
 
     return (
         <div className="space-y-3">
-            <div className="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1.5">
-                <div className="mr-auto min-w-0 text-sm font-medium">
+            <div className="exam-question-header-row grid min-h-8 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 sm:flex sm:flex-wrap sm:gap-y-1.5">
+                <div className="min-w-0 text-sm font-medium">
                     <span className="opacity-70">Q{questionNumber ?? "?"}</span>
                 </div>
-                <span
-                    className={`inline-flex min-h-7 items-center rounded-full border px-2.5 text-[11px] font-medium whitespace-nowrap ${statusBadgeClass(paletteStatus)}`}
-                    style={{ borderColor: "var(--border)" }}
-                >
-                    {statusLabel(paletteStatus)}
-                </span>
-                <button
-                    className="inline-flex min-h-8 items-center justify-center rounded-full border px-2.5 text-[11px] whitespace-nowrap ui-click"
-                    style={{ borderColor: "var(--border)", background: "transparent" }}
-                    onClick={() => {
-                        setIssueOpen(true);
-                        setIssueError(null);
-                        setIssue((v) => (v ? v : "Wrong answer"));
-                    }}
-                    type="button"
-                >
-                    Report issue
-                </button>
+                <div className="exam-mobile-timer-group inline-flex min-w-0 items-center justify-self-center gap-1.5 sm:hidden">
+                    <span className="max-w-28 truncate text-[10px] opacity-75">{question.subject.name}</span>
+                    <span
+                        className="exam-mobile-timer inline-flex h-8 min-w-0 items-center rounded-full border px-2.5 text-[11px] font-mono whitespace-nowrap"
+                        style={{
+                            borderColor: timerUrgent ? "rgba(239,68,68,0.6)" : "var(--border)",
+                            background: timerUrgent ? "rgba(127,29,29,0.35)" : "var(--muted)",
+                            color: timerUrgent ? "#fecaca" : undefined,
+                        }}
+                        aria-label={`Time remaining ${timerLabel}`}
+                    >
+                        ⏱ {timerLabel}
+                    </span>
+                </div>
+                <div className="flex shrink-0 items-center justify-self-end gap-1 whitespace-nowrap sm:ml-auto sm:gap-2">
+                    <span
+                        className={`inline-flex min-h-7 items-center rounded-full border px-1.5 text-[9px] font-medium whitespace-nowrap sm:px-2.5 sm:text-[11px] ${statusBadgeClass(paletteStatus)}`}
+                        style={{ borderColor: "var(--border)" }}
+                    >
+                        {statusLabel(paletteStatus)}
+                    </span>
+                    <button
+                        className="inline-flex min-h-8 items-center justify-center rounded-full border px-2 text-[10px] whitespace-nowrap ui-click sm:px-2.5 sm:text-[11px]"
+                        style={{ borderColor: "var(--border)", background: "transparent" }}
+                        onClick={() => {
+                            setIssueOpen(true);
+                            setIssueError(null);
+                            setIssue((v) => (v ? v : "Wrong answer"));
+                        }}
+                        type="button"
+                    >
+                        <span className="sm:hidden">Issue</span>
+                        <span className="hidden sm:inline">Report issue</span>
+                    </button>
+                </div>
             </div>
 
             <div className="text-base leading-relaxed">

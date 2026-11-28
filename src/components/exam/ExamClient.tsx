@@ -1159,7 +1159,7 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
         <MathJaxContext version={3} config={mathjaxConfig}>
             <div className="min-h-[100dvh] flex flex-col lg:h-[100dvh] lg:min-h-0 lg:overflow-hidden">
                 <header
-                    className="sticky top-0 z-50 shrink-0 border-b backdrop-blur-md"
+                    className="exam-topbar sticky top-0 z-50 hidden shrink-0 border-b backdrop-blur-md sm:block"
                     style={{
                         borderColor: "var(--border)",
                         background: "color-mix(in srgb, var(--background) 88%, transparent)",
@@ -1258,7 +1258,7 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
                 >
                     <div className="max-w-[1680px] mx-auto w-full px-3 sm:px-6 py-2 sm:py-3 lg:h-full">
                         <div className="grid grid-cols-1 gap-3 lg:h-full lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_280px]">
-                            <main className="flex h-[calc(100dvh-7rem)] min-h-96 min-w-0 flex-col rounded-2xl border p-3 sm:p-4 lg:h-full lg:min-h-0" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+                            <main className="exam-question-panel flex h-[calc(100dvh-1rem)] min-h-96 min-w-0 flex-col rounded-2xl border p-3 sm:h-[calc(100dvh-7rem)] sm:p-4 lg:h-full lg:min-h-0" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
                                 <div
                                     ref={questionContentRef}
                                     className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-3"
@@ -1273,6 +1273,8 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
                                             question={activeQuestion}
                                             answer={answersByQid[activeQuestion.id] ?? null}
                                             paletteStatus={paletteByQid[activeQuestion.id] ?? "NOT_VISITED"}
+                                            timerLabel={formatTime(timeLeftSeconds)}
+                                            timerUrgent={timeLeftSeconds <= 10 * 60}
                                             onSetAnswer={setAnswer}
                                         />
                                     ) : (
@@ -1339,6 +1341,14 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
                                                 Clear Response
                                             </button>
                                         </div>
+                                        <button
+                                            className="inline-flex min-h-11 w-full items-center justify-center rounded-full border px-3 text-xs font-medium whitespace-nowrap ui-click"
+                                            style={{ borderColor: "rgba(245, 158, 11, 0.55)", background: "rgba(146, 64, 14, 0.22)", color: "#fde68a" }}
+                                            onClick={() => setSubmitConfirmOpen(true)}
+                                            disabled={submitting || submitConfirmOpen}
+                                        >
+                                            Submit test
+                                        </button>
                                     </div>
 
                                     <div className="hidden sm:flex flex-wrap gap-2">

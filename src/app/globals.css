@@ -89,6 +89,33 @@ mjx-container,
   overflow-y: hidden;
 }
 
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 950px) {
+  .exam-topbar {
+    display: none !important;
+  }
+
+  .exam-question-panel {
+    height: calc(100dvh - 1rem) !important;
+  }
+
+  .exam-question-header-row {
+    display: grid !important;
+    grid-template-columns: auto minmax(0, 1fr) auto !important;
+  }
+
+  .exam-question-header-row > :last-child {
+    margin-left: 0 !important;
+  }
+
+  .exam-mobile-timer-group {
+    display: inline-flex !important;
+  }
+
+  .exam-mobile-timer {
+    display: inline-flex !important;
+  }
+}
+
 @layer base {
 
   button,
