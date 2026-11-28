@@ -12,6 +12,7 @@ import {
 import { prisma } from "@/server/db";
 import { getAuthUser } from "@/server/auth";
 import { isAdminUsername } from "@/server/admin";
+import { evaluateResponse } from "@/server/evaluate";
 import { CandidateAttemptsClient } from "@/components/admin/CandidateAttemptsClient";
 
 export const runtime = "nodejs";
@@ -77,10 +78,24 @@ export default async function AdminCandidateTestPage(
             overallScore: true,
             startTimestamp: true,
             endTimestamp: true,
-            responses: { select: { selectedAnswer: true, timeSpentSeconds: true } },
+            responses: { select: { questionId: true, selectedAnswer: true, timeSpentSeconds: true } },
             _count: { select: { activities: true, issueReports: true } },
         },
     });
+
+    // Recalculate submitted attempts against the paper's current answer keys.
+    // Fetch all needed keys in one query rather than calling the report API once per attempt.
+    const submittedAttempts = attempts.filter((attempt) => attempt.status !== "IN_PROGRESS");
+    const answeredQuestionIds = Array.from(new Set(
+        submittedAttempts.flatMap((attempt) => attempt.responses.map((response) => response.questionId)),
+    ));
+    const scoringQuestions = answeredQuestionIds.length > 0
+        ? await prisma.question.findMany({
+            where: { id: { in: answeredQuestionIds } },
+            select: { id: true, correctAnswer: true, markingSchemeType: true },
+        })
+        : [];
+    const scoringQuestionById = new Map(scoringQuestions.map((question) => [question.id, question] as const));
 
     const attemptRows = attempts.map((a) => {
         const responseCount = a.responses.length;
@@ -92,11 +107,22 @@ export default async function AdminCandidateTestPage(
             (acc, r) => acc + (r.timeSpentSeconds ?? 0),
             0,
         );
+        const displayedScore = a.status === "IN_PROGRESS"
+            ? a.overallScore
+            : a.responses.reduce((score, response) => {
+                const question = scoringQuestionById.get(response.questionId);
+                if (!question) return score;
+                return score + evaluateResponse({
+                    userAnswer: response.selectedAnswer,
+                    correctAnswer: question.correctAnswer,
+                    schemeType: question.markingSchemeType,
+                });
+            }, 0);
 
         return {
             id: a.id,
             status: a.status,
-            overallScore: a.overallScore,
+            overallScore: displayedScore,
             startTimestamp: a.startTimestamp.toISOString(),
             endTimestamp: a.endTimestamp ? a.endTimestamp.toISOString() : null,
             responseCount,
