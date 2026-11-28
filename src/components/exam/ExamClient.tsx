@@ -1353,14 +1353,14 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
 
                                     <div className="hidden sm:flex flex-wrap gap-2">
                                         <button
-                                            className="inline-flex min-h-10 items-center justify-center rounded-full border px-3 text-sm whitespace-nowrap ui-click"
+                                            className="inline-flex min-h-9 items-center justify-center rounded-full border px-3 text-sm whitespace-nowrap ui-click"
                                             style={{ borderColor: "var(--border)", background: "var(--muted)" }}
                                             onClick={goPrev}
                                         >
                                             Previous
                                         </button>
                                         <button
-                                            className="inline-flex min-h-10 items-center justify-center rounded-full border px-3 text-sm font-semibold whitespace-nowrap ui-click"
+                                            className="inline-flex min-h-9 items-center justify-center rounded-full border px-3 text-sm font-semibold whitespace-nowrap ui-click"
                                             style={{
                                                 borderColor: "rgba(59, 130, 246, 0.5)",
                                                 background: "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))",
@@ -1371,30 +1371,27 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
                                             {isLastQuestion ? "Save" : "Save & Next"}
                                         </button>
                                         <button
-                                            className="inline-flex min-h-10 items-center justify-center rounded-full border px-3 text-sm whitespace-nowrap ui-click"
+                                            className="inline-flex min-h-9 items-center justify-center rounded-full border px-3 text-sm whitespace-nowrap ui-click"
                                             style={{ borderColor: "rgba(245, 158, 11, 0.5)", background: "rgba(146, 64, 14, 0.18)", color: "#fde68a" }}
                                             onClick={markForReviewAndNext}
                                         >
                                             Mark for Review & Next
                                         </button>
                                         <button
-                                            className="inline-flex min-h-10 items-center justify-center rounded-full border px-3 text-sm whitespace-nowrap ui-click"
+                                            className="inline-flex min-h-9 items-center justify-center rounded-full border px-3 text-sm whitespace-nowrap ui-click"
                                             style={{ borderColor: "var(--border)", background: "var(--muted)" }}
                                             onClick={clearResponse}
                                         >
                                             Clear Response
                                         </button>
                                         <button
-                                            className="inline-flex min-h-10 items-center justify-center rounded-full border px-3 text-sm whitespace-nowrap ui-click"
+                                            className="inline-flex min-h-9 items-center justify-center rounded-full border px-3 text-sm whitespace-nowrap ui-click"
                                             style={{ borderColor: "var(--border)", background: "var(--muted)" }}
                                             onClick={nextWithAutoSave}
                                             title="Save an answer if selected, or leave unanswered and continue"
                                         >
                                             Next / Skip
                                         </button>
-                                    </div>
-                                    <div className="mt-2 hidden text-[11px] opacity-65 sm:block">
-                                        Shortcuts: Alt+N Next · Alt+V Mark · 1-4 Select option
                                     </div>
                                 </div>
                             </main>

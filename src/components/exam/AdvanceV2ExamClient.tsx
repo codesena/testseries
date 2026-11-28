@@ -1117,7 +1117,7 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                                     </div>
                                     <div className="hidden sm:flex flex-wrap gap-2">
                                         <button
-                                            className="inline-flex min-h-10 items-center justify-center rounded-full border px-3 text-sm whitespace-nowrap ui-click"
+                                            className="inline-flex min-h-9 items-center justify-center rounded-full border px-3 text-sm whitespace-nowrap ui-click"
                                             style={{ borderColor: "var(--border)", background: "var(--muted)" }}
                                             onClick={goPrev}
                                             disabled={saving}
@@ -1125,7 +1125,7 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                                             Previous
                                         </button>
                                         <button
-                                            className="inline-flex min-h-10 items-center justify-center rounded-full border px-3 text-sm font-semibold whitespace-nowrap ui-click"
+                                            className="inline-flex min-h-9 items-center justify-center rounded-full border px-3 text-sm font-semibold whitespace-nowrap ui-click"
                                             style={{
                                                 borderColor: "rgba(59, 130, 246, 0.5)",
                                                 background: "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))",
@@ -1137,7 +1137,7 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                                             {isLastQuestion ? "Save" : "Save & Next"}
                                         </button>
                                         <button
-                                            className="inline-flex min-h-10 items-center justify-center rounded-full border px-3 text-sm whitespace-nowrap ui-click"
+                                            className="inline-flex min-h-9 items-center justify-center rounded-full border px-3 text-sm whitespace-nowrap ui-click"
                                             style={{ borderColor: "rgba(245, 158, 11, 0.5)", background: "rgba(146, 64, 14, 0.18)", color: "#fde68a" }}
                                             onClick={() => void markForReviewAndNext()}
                                             disabled={saving}
@@ -1145,7 +1145,7 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                                             Mark for Review & Next
                                         </button>
                                         <button
-                                            className="inline-flex min-h-10 items-center justify-center rounded-full border px-3 text-sm whitespace-nowrap ui-click"
+                                            className="inline-flex min-h-9 items-center justify-center rounded-full border px-3 text-sm whitespace-nowrap ui-click"
                                             style={{ borderColor: "var(--border)", background: "var(--muted)" }}
                                             onClick={() => void clearResponse()}
                                             disabled={saving}
@@ -1153,7 +1153,7 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                                             Clear Response
                                         </button>
                                         <button
-                                            className="inline-flex min-h-10 items-center justify-center rounded-full border px-3 text-sm whitespace-nowrap ui-click"
+                                            className="inline-flex min-h-9 items-center justify-center rounded-full border px-3 text-sm whitespace-nowrap ui-click"
                                             style={{ borderColor: "var(--border)", background: "var(--muted)" }}
                                             onClick={() => void nextWithAutoSave()}
                                             disabled={saving}
