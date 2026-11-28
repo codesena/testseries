@@ -118,8 +118,6 @@ export default async function Home(props: {
         v2AttemptsAsc,
         recentLegacyAttempts,
         recentV2Attempts,
-        activeLegacyAttempts,
-        activeV2Attempts,
     ] = await Promise.all([
         prisma.testSeries.findMany({
             orderBy: { createdAt: "desc" },
@@ -167,12 +165,12 @@ export default async function Home(props: {
         prisma.studentAttempt.findMany({
             where: { studentId: userId },
             orderBy: { startTimestamp: "asc" },
-            select: { id: true, testId: true },
+            select: { id: true, testId: true, status: true },
         }),
         prisma.examV2Attempt.findMany({
             where: { userId },
             orderBy: { startTimestamp: "asc" },
-            select: { id: true, examId: true },
+            select: { id: true, examId: true, status: true },
         }),
         prisma.studentAttempt.findMany({
             where: { studentId: userId },
@@ -224,35 +222,17 @@ export default async function Home(props: {
                 },
             },
         }),
-        prisma.studentAttempt.findMany({
-            where: { studentId: userId, status: "IN_PROGRESS" },
-            orderBy: { startTimestamp: "desc" },
-            select: { id: true, testId: true },
-        }),
-        prisma.examV2Attempt.findMany({
-            where: { userId, status: "IN_PROGRESS" },
-            orderBy: { startTimestamp: "desc" },
-            select: { id: true, examId: true },
-        }),
     ]);
 
     const activeLegacyAttemptByTestId = new Map<string, string>();
-    for (const attempt of activeLegacyAttempts) {
-        if (!activeLegacyAttemptByTestId.has(attempt.testId)) {
-            activeLegacyAttemptByTestId.set(attempt.testId, attempt.id);
-        }
-    }
-
     const activeV2AttemptByExamId = new Map<string, string>();
-    for (const attempt of activeV2Attempts) {
-        if (!activeV2AttemptByExamId.has(attempt.examId)) {
-            activeV2AttemptByExamId.set(attempt.examId, attempt.id);
-        }
-    }
 
     const attemptNumberByLegacyId = new Map<string, number>();
     const attemptCountByTestId = new Map<string, number>();
     for (const attempt of legacyAttemptsAsc) {
+        if (attempt.status === "IN_PROGRESS") {
+            activeLegacyAttemptByTestId.set(attempt.testId, attempt.id);
+        }
         const nextCount = (attemptCountByTestId.get(attempt.testId) ?? 0) + 1;
         attemptCountByTestId.set(attempt.testId, nextCount);
         attemptNumberByLegacyId.set(attempt.id, nextCount);
@@ -262,6 +242,9 @@ export default async function Home(props: {
     const v2AttemptCountByExamId = new Map(v2AttemptRows.map((row) => [row.examId, row._count._all] as const));
     const runningV2AttemptCountByExamId = new Map<string, number>();
     for (const attempt of v2AttemptsAsc) {
+        if (attempt.status === "IN_PROGRESS") {
+            activeV2AttemptByExamId.set(attempt.examId, attempt.id);
+        }
         const nextCount = (runningV2AttemptCountByExamId.get(attempt.examId) ?? 0) + 1;
         runningV2AttemptCountByExamId.set(attempt.examId, nextCount);
         attemptNumberByV2Id.set(attempt.id, nextCount);

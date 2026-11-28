@@ -62,7 +62,7 @@ function buildCreatedAttempt(
 }
 
 async function lockAssessmentAttemptScope(tx: Prisma.TransactionClient, scope: string) {
-    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${scope}, 0))`;
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${scope}, 0)) IS NULL AS locked`;
 }
 
 export async function createLegacyAssessmentAttempt(
