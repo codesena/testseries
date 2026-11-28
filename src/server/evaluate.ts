@@ -16,6 +16,8 @@ export function evaluateResponse(params: {
     const { userAnswer, correctAnswer, schemeType } = params;
 
     if (userAnswer == null) return 0;
+    if (typeof userAnswer === "string" && userAnswer.trim() === "") return 0;
+    if (Array.isArray(userAnswer) && userAnswer.length === 0) return 0;
 
     if (schemeType === "MAINS_SINGLE") {
         return userAnswer === correctAnswer ? 4 : -1;

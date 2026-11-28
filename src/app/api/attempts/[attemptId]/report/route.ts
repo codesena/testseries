@@ -375,12 +375,9 @@ export async function GET(
         .reduce((sum, q) => sum + q.marks, 0);
 
     const effectiveStatus = autoSubmitResult.didAutoSubmit ? "AUTO_SUBMITTED" : attempt.status;
-    const effectiveScore =
-        autoSubmitResult.didAutoSubmit
-            ? (autoSubmitResult.score ?? attempt.overallScore)
-            : attempt.status === "IN_PROGRESS"
-                ? liveScore
-                : attempt.overallScore;
+    // The report already recalculates each question using the current answer key.
+    // Use that same total so a later answer-key correction is reflected here too.
+    const effectiveScore = liveScore;
 
     return json({
         attempt: {
