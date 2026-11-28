@@ -439,7 +439,7 @@ export function AdvanceV2ReportClient({ attemptId, adminMode = false }: { attemp
 
     return (
         <MathJaxContext config={mathjaxConfig}>
-            <div className="min-h-screen flex flex-col">
+            <div className="min-h-screen min-w-0 w-full flex flex-col">
                 <SlimPageHeader
                     badgeLabel="R"
                     title="Attempt Report"
@@ -473,8 +473,8 @@ export function AdvanceV2ReportClient({ attemptId, adminMode = false }: { attemp
                     }
                 />
 
-                <main className="max-w-5xl mx-auto w-full px-4 pt-8 pb-16">
-                    <section className="rounded-2xl border p-5 sm:p-6" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+                <main className="mx-auto box-border w-full min-w-0 max-w-5xl px-4 pt-8 pb-16">
+                    <section className="w-full min-w-0 rounded-2xl border p-5 sm:p-6" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
                         <h1 className="text-xl sm:text-2xl font-semibold break-words">{data.exam.title}</h1>
                         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                             <span className="inline-flex items-center justify-center h-7 rounded-full border px-2.5" style={{ borderColor: "var(--border)", background: "var(--muted)" }}>
@@ -570,9 +570,9 @@ export function AdvanceV2ReportClient({ attemptId, adminMode = false }: { attemp
                         </div>
                     </div>
 
-                    <div className="mt-8">
+                    <div className="mt-8 min-w-0">
                         <h2 className="text-lg font-semibold">Question-wise Report</h2>
-                        <div className="mt-3 grid gap-4">
+                        <div className="mt-3 grid min-w-0 grid-cols-1 gap-4">
                             {flatQuestions.map((q) => {
                                 const resultLabel = !q.attempted ? "Unattempted" : q.marksAwarded > 0 ? "Correct" : "Incorrect";
                                 const resultClass = !q.attempted
@@ -601,7 +601,7 @@ export function AdvanceV2ReportClient({ attemptId, adminMode = false }: { attemp
                                 const correctKeys = answerToKeys(q.correctAnswer);
 
                                 return (
-                                    <div key={q.questionId} className="rounded-xl border p-4 shadow-sm" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+                                    <div key={q.questionId} className="w-full min-w-0 max-w-full overflow-hidden rounded-xl border p-4 shadow-sm" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
                                         <div className="flex flex-wrap items-center justify-between gap-3">
                                             <div className="text-xs opacity-70 break-words">
                                                 Q{q.index} · {q.subject} · {formatSectionLabel(q.sectionCode)} · {questionTypeLabel(q.questionType)}
@@ -620,56 +620,56 @@ export function AdvanceV2ReportClient({ attemptId, adminMode = false }: { attemp
                                             altBase="Report question image"
                                             hasText={Boolean(q.stemRich.trim())}
                                         >
-                                        <div className="text-base leading-relaxed">
-                                            {q.questionType === "MATCHING_LIST" && parsedMatching ? (
-                                                <div className="space-y-3">
-                                                    {parsedMatching.intro.map((line, idx) => (
-                                                        <div key={`intro-${q.questionId}-${idx}`}>
-                                                            <MathJax dynamic>{sanitizeRenderableText(line)}</MathJax>
-                                                        </div>
-                                                    ))}
+                                            <div className="report-question-math min-w-0 max-w-full text-base leading-relaxed">
+                                                {q.questionType === "MATCHING_LIST" && parsedMatching ? (
+                                                    <div className="space-y-3">
+                                                        {parsedMatching.intro.map((line, idx) => (
+                                                            <div key={`intro-${q.questionId}-${idx}`}>
+                                                                <MathJax dynamic>{sanitizeRenderableText(line)}</MathJax>
+                                                            </div>
+                                                        ))}
 
-                                                    <div className="overflow-x-auto rounded-lg border" style={{ borderColor: "var(--border)" }}>
-                                                        <table className="w-full min-w-[540px] border-collapse text-sm sm:text-base">
-                                                            <thead>
-                                                                <tr style={{ background: "var(--muted)" }}>
-                                                                    <th className="w-1/2 border px-3 py-2 text-left font-semibold" style={{ borderColor: "var(--border)" }}>List-I</th>
-                                                                    <th className="w-1/2 border px-3 py-2 text-left font-semibold" style={{ borderColor: "var(--border)" }}>List-II</th>
-                                                                </tr>
-                                                            </thead>
-                                                            <tbody>
-                                                                {Array.from({ length: Math.max(parsedMatching.listI.length, parsedMatching.listII.length) }).map((_, idx) => (
-                                                                    <tr key={`row-${q.questionId}-${idx}`}>
-                                                                        <td className="align-top border px-3 py-2" style={{ borderColor: "var(--border)" }}>
-                                                                            {parsedMatching.listI[idx]
-                                                                                ? <MathJax dynamic>{sanitizeRenderableText(normalizeMatchingLineForMathJax(parsedMatching.listI[idx]))}</MathJax>
-                                                                                : null}
-                                                                        </td>
-                                                                        <td className="align-top border px-3 py-2" style={{ borderColor: "var(--border)" }}>
-                                                                            {parsedMatching.listII[idx]
-                                                                                ? <MathJax dynamic>{sanitizeRenderableText(normalizeMatchingLineForMathJax(parsedMatching.listII[idx]))}</MathJax>
-                                                                                : null}
-                                                                        </td>
+                                                        <div className="overflow-x-auto rounded-lg border" style={{ borderColor: "var(--border)" }}>
+                                                            <table className="w-full min-w-[540px] border-collapse text-sm sm:text-base">
+                                                                <thead>
+                                                                    <tr style={{ background: "var(--muted)" }}>
+                                                                        <th className="w-1/2 border px-3 py-2 text-left font-semibold" style={{ borderColor: "var(--border)" }}>List-I</th>
+                                                                        <th className="w-1/2 border px-3 py-2 text-left font-semibold" style={{ borderColor: "var(--border)" }}>List-II</th>
                                                                     </tr>
-                                                                ))}
-                                                            </tbody>
-                                                        </table>
-                                                    </div>
-
-                                                    {parsedMatching.outro.map((line, idx) => (
-                                                        <div key={`outro-${q.questionId}-${idx}`}>
-                                                            <MathJax dynamic>{sanitizeRenderableText(line)}</MathJax>
+                                                                </thead>
+                                                                <tbody>
+                                                                    {Array.from({ length: Math.max(parsedMatching.listI.length, parsedMatching.listII.length) }).map((_, idx) => (
+                                                                        <tr key={`row-${q.questionId}-${idx}`}>
+                                                                            <td className="align-top border px-3 py-2" style={{ borderColor: "var(--border)" }}>
+                                                                                {parsedMatching.listI[idx]
+                                                                                    ? <MathJax dynamic>{sanitizeRenderableText(normalizeMatchingLineForMathJax(parsedMatching.listI[idx]))}</MathJax>
+                                                                                    : null}
+                                                                            </td>
+                                                                            <td className="align-top border px-3 py-2" style={{ borderColor: "var(--border)" }}>
+                                                                                {parsedMatching.listII[idx]
+                                                                                    ? <MathJax dynamic>{sanitizeRenderableText(normalizeMatchingLineForMathJax(parsedMatching.listII[idx]))}</MathJax>
+                                                                                    : null}
+                                                                            </td>
+                                                                        </tr>
+                                                                    ))}
+                                                                </tbody>
+                                                            </table>
                                                         </div>
-                                                    ))}
-                                                </div>
-                                            ) : (
-                                                <RichStemContent text={q.stemRich} />
-                                            )}
-                                        </div>
+
+                                                        {parsedMatching.outro.map((line, idx) => (
+                                                            <div key={`outro-${q.questionId}-${idx}`}>
+                                                                <MathJax dynamic>{sanitizeRenderableText(line)}</MathJax>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                ) : (
+                                                    <RichStemContent text={q.stemRich} />
+                                                )}
+                                            </div>
                                         </QuestionMediaLayout>
 
                                         {q.options?.length ? (
-                                            <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                                            <div className="mt-4 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
                                                 {q.options.map((o) => {
                                                     const selected = selectedKeys.includes(o.optionKey);
                                                     const correct = correctKeys.includes(o.optionKey) || Boolean(o.isCorrect);
@@ -678,7 +678,7 @@ export function AdvanceV2ReportClient({ attemptId, adminMode = false }: { attemp
                                                     return (
                                                         <div
                                                             key={`${q.questionId}-${o.optionKey}`}
-                                                            className="rounded border p-3"
+                                                            className="min-w-0 rounded border p-3"
                                                             style={{
                                                                 borderColor: correct
                                                                     ? "rgba(16,185,129,0.5)"
@@ -694,7 +694,7 @@ export function AdvanceV2ReportClient({ attemptId, adminMode = false }: { attemp
                                                         >
                                                             <div className="flex items-start gap-3">
                                                                 <div className="mt-0.5 text-xs font-mono opacity-70">{o.optionKey}.</div>
-                                                                <div className="text-sm leading-relaxed min-w-0 flex-1">
+                                                                <div className="report-question-math min-w-0 max-w-full flex-1 overflow-x-auto text-sm leading-relaxed">
                                                                     <OptionContent text={sanitizeRenderableText(o.labelRich)} />
 
                                                                     {optionImageUrls.length ? (

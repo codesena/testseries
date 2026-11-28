@@ -50,6 +50,7 @@ type ReportPayload = {
         totalTimeSeconds: number;
         timeOnCorrectSeconds: number;
         timeOnIncorrectSeconds: number;
+        timeOnUnattemptedSeconds: number;
         topicAccuracy: Array<{ topic: string; accuracy: number; correct: number; total: number }>;
         perQuestion: Array<{
             questionId: string;
@@ -318,7 +319,7 @@ export function AttemptReportClient({ attemptId, adminMode = false }: { attemptI
 
     return (
         <MathJaxContext config={mathjaxConfig}>
-            <div className="min-h-screen flex flex-col">
+            <div className="min-h-screen min-w-0 w-full flex flex-col">
                 <SlimPageHeader
                     badgeLabel="R"
                     title="Attempt Report"
@@ -352,8 +353,8 @@ export function AttemptReportClient({ attemptId, adminMode = false }: { attemptI
                     }
                 />
 
-                <main className="max-w-5xl mx-auto w-full px-4 pt-8 pb-16">
-                    <section className="rounded-2xl border p-5 sm:p-6" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+                <main className="mx-auto box-border w-full min-w-0 max-w-5xl px-4 pt-8 pb-16">
+                    <section className="w-full min-w-0 rounded-2xl border p-5 sm:p-6" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
                         <h1 className="text-xl sm:text-2xl font-semibold break-words">{data.attempt.test.title}</h1>
                         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                             <span className="inline-flex items-center justify-center h-7 rounded-full border px-2.5" style={{ borderColor: "var(--border)", background: "var(--muted)" }}>
@@ -390,7 +391,7 @@ export function AttemptReportClient({ attemptId, adminMode = false }: { attemptI
                         </div>
                     </section>
 
-                    <div className="mt-6 grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="mt-6 grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-5">
                         <div className="rounded-xl border p-4" style={{ borderColor: "rgba(59, 130, 246, 0.5)", background: "rgba(37,99,235,0.16)" }}>
                             <div className="text-xs opacity-70">Score</div>
                             <div className="text-2xl font-semibold">{data.attempt.score ?? "—"}</div>
@@ -406,6 +407,10 @@ export function AttemptReportClient({ attemptId, adminMode = false }: { attemptI
                         <div className="rounded-xl border p-4" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
                             <div className="text-xs opacity-70">Time on Incorrect</div>
                             <div className="text-lg font-semibold">{fmt(data.analytics.timeOnIncorrectSeconds)}</div>
+                        </div>
+                        <div className="rounded-xl border p-4" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+                            <div className="text-xs opacity-70">Time on Unattempted</div>
+                            <div className="text-lg font-semibold">{fmt(data.analytics.timeOnUnattemptedSeconds)}</div>
                         </div>
                     </div>
 
@@ -442,9 +447,9 @@ export function AttemptReportClient({ attemptId, adminMode = false }: { attemptI
                         </div>
                     </div>
 
-                    <div className="mt-8">
+                    <div className="mt-8 min-w-0">
                         <h2 className="text-lg font-semibold">Question-wise Report</h2>
-                        <div className="mt-3 grid gap-4">
+                        <div className="mt-3 grid min-w-0 grid-cols-1 gap-4">
                             {data.analytics.perQuestion.map((q, idx) => {
                                 const resultLabel = !q.attempted ? "Unattempted" : q.correct ? "Correct" : "Incorrect";
                                 const resultClass = !q.attempted
@@ -472,7 +477,7 @@ export function AttemptReportClient({ attemptId, adminMode = false }: { attemptI
                                 const correctOptionKeys = answerToOptionKeys(q.correctAnswer);
 
                                 return (
-                                    <div key={q.questionId} className="rounded-xl border p-4 shadow-sm" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+                                    <div key={q.questionId} className="w-full min-w-0 max-w-full overflow-hidden rounded-xl border p-4 shadow-sm" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
                                         <div className="flex flex-wrap items-center justify-between gap-3">
                                             <div className="text-xs opacity-70 break-words">
                                                 Q{idx + 1} · {q.subject} · {q.topicName}
@@ -485,12 +490,12 @@ export function AttemptReportClient({ attemptId, adminMode = false }: { attemptI
                                         </div>
 
                                         <>
-                                            <div className="mt-3 text-base leading-relaxed">
+                                            <div className="report-question-math mt-3 min-w-0 max-w-full text-base leading-relaxed">
                                                 <QuestionContent text={q.questionText} imageUrls={q.imageUrls ?? []} />
                                             </div>
 
                                             {q.options?.length ? (
-                                                <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                                                <div className="mt-4 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
                                                     {q.options.map((o) => {
                                                         const selected = selectedOptionKeys.includes(o.key);
                                                         const correct = correctOptionKeys.includes(o.key);
@@ -499,7 +504,7 @@ export function AttemptReportClient({ attemptId, adminMode = false }: { attemptI
                                                         return (
                                                             <div
                                                                 key={o.key}
-                                                                className="rounded border p-3"
+                                                                className="min-w-0 rounded border p-3"
                                                                 style={{
                                                                     borderColor: correct
                                                                         ? "rgba(16,185,129,0.5)"
@@ -515,7 +520,7 @@ export function AttemptReportClient({ attemptId, adminMode = false }: { attemptI
                                                             >
                                                                 <div className="flex items-start gap-3">
                                                                     <div className="mt-0.5 text-xs font-mono opacity-70">{o.key}.</div>
-                                                                    <div className="text-sm leading-relaxed min-w-0 flex-1">
+                                                                    <div className="report-question-math min-w-0 max-w-full flex-1 overflow-x-auto text-sm leading-relaxed">
                                                                         <OptionContent text={o.text} />
 
                                                                         {optionImageUrls.length ? (

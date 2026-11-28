@@ -266,13 +266,10 @@ export async function GET(
 
     const topicAgg: Record<string, { correct: number; total: number }> = {};
 
+    let totalTimeSeconds = 0;
     let timeCorrect = 0;
     let timeIncorrect = 0;
-
-    const totalTimeSeconds = attempt.responses.reduce(
-        (acc, r) => acc + r.timeSpentSeconds,
-        0,
-    );
+    let timeUnattempted = 0;
 
     const perQuestionOrdered = questionIds.map((qid) => {
         const q = byId.get(qid);
@@ -282,6 +279,7 @@ export async function GET(
         const selectedAnswer = r?.selectedAnswer ?? null;
         const timeSpentSeconds = r?.timeSpentSeconds ?? 0;
         const paletteStatus = r?.paletteStatus ?? "NOT_VISITED";
+        totalTimeSeconds += timeSpentSeconds;
 
         const marks = evaluateResponse({
             userAnswer: selectedAnswer,
@@ -318,6 +316,7 @@ export async function GET(
 
         if (correct) timeCorrect += timeSpentSeconds;
         else if (attempted) timeIncorrect += timeSpentSeconds;
+        else timeUnattempted += timeSpentSeconds;
 
         const parsedOptions = coerceQuestionOptions(q.options);
         const parsedByKey = new Map(parsedOptions.map((o) => [o.key, o] as const));
@@ -399,6 +398,7 @@ export async function GET(
             totalTimeSeconds,
             timeOnCorrectSeconds: timeCorrect,
             timeOnIncorrectSeconds: timeIncorrect,
+            timeOnUnattemptedSeconds: timeUnattempted,
             attemptPath,
             topicAccuracy,
             perQuestion: perQuestionOrdered.filter(Boolean),

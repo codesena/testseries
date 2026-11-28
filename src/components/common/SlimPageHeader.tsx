@@ -48,7 +48,7 @@ export function SlimPageHeader({
                 background: "color-mix(in srgb, var(--background) 88%, transparent)",
             }}
         >
-            <div className={`${maxWidthClassName} mx-auto px-3 sm:px-4 py-1.5`}>
+            <div className={`${maxWidthClassName} mx-auto w-full px-4 py-1.5`}>
                 <div
                     className="rounded-xl border px-3 py-2"
                     style={{ borderColor: "var(--border)", background: "var(--card)" }}

@@ -149,6 +149,7 @@ export default async function AdminCandidateAdvancedPage(
                         candidateLabel={candidateLabel}
                         testTitle={examTitle}
                         reportHrefTemplate={`/admin/candidate/${userId}/advance/${examId}/attempt/{attemptId}/report`}
+                        liveScoreApiTemplate="/api/v2/attempts/{attemptId}/report?adminMode=true"
                         deleteEndpointTemplate={`${getAssessmentAdminDeleteAttemptPath("{attemptId}")}`}
                         activityLabel="Events"
                     />

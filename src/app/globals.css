@@ -75,6 +75,20 @@ mjx-container,
   font-size: 1.25em !important;
 }
 
+/* Keep long formulas inside report cards; only the formula area scrolls on narrow screens. */
+.report-question-math {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.report-question-math mjx-container {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
 @layer base {
 
   button,

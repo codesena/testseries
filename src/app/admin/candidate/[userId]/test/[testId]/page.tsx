@@ -154,6 +154,7 @@ export default async function AdminCandidateTestPage(
                         candidateLabel={candidateLabel}
                         testTitle={testTitle}
                         reportHrefTemplate={`/admin/candidate/${userId}/test/${testId}/attempt/{attemptId}/report`}
+                        liveScoreApiTemplate="/api/attempts/{attemptId}/report?adminMode=true"
                     />
                 </section>
             </main>
