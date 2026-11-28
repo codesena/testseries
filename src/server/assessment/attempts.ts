@@ -4,6 +4,7 @@ import {
     getTestSeriesVariant,
     type AssessmentVariant,
 } from "@/lib/assessment";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/server/db";
 
 export class AssessmentAttemptError extends Error {
@@ -22,6 +23,7 @@ export type CreatedAssessmentAttempt = {
     variant: AssessmentVariant;
     attemptPath: string;
     reportPath: string;
+    resumedExisting: boolean;
     legacyAttemptId?: string;
     v2Attempt?: {
         id: string;
@@ -46,7 +48,7 @@ function buildCreatedAttempt(
     variant: AssessmentVariant,
     assessmentId: string,
     attemptId: string,
-    extras?: Pick<CreatedAssessmentAttempt, "legacyAttemptId" | "v2Attempt">,
+    extras?: Partial<Pick<CreatedAssessmentAttempt, "legacyAttemptId" | "v2Attempt" | "resumedExisting">>,
 ): CreatedAssessmentAttempt {
     return {
         attemptId,
@@ -54,8 +56,13 @@ function buildCreatedAttempt(
         variant,
         attemptPath: getAssessmentAttemptPath(variant, attemptId),
         reportPath: getAssessmentReportPath(variant, attemptId),
+        resumedExisting: false,
         ...extras,
     };
+}
+
+async function lockAssessmentAttemptScope(tx: Prisma.TransactionClient, scope: string) {
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${scope}, 0))`;
 }
 
 export async function createLegacyAssessmentAttempt(
@@ -92,28 +99,44 @@ export async function createLegacyAssessmentAttempt(
         optionOrders[questionId] = Object.keys(options);
     }
 
-    const attempt = await prisma.studentAttempt.create({
-        data: {
-            studentId: userId,
-            testId: test.id,
-            status: "IN_PROGRESS",
-            questionOrder,
-            optionOrders,
-        },
-        select: { id: true },
-    });
+    const attempt = await prisma.$transaction(async (tx) => {
+        await lockAssessmentAttemptScope(tx, `legacy:${userId}:${test.id}`);
 
-    await prisma.activityLog.create({
-        data: {
-            attemptId: attempt.id,
-            type: "HEARTBEAT",
-            payload: { created: true },
-        },
-    });
+        const existingAttempt = await tx.studentAttempt.findFirst({
+            where: { studentId: userId, testId: test.id, status: "IN_PROGRESS" },
+            orderBy: { startTimestamp: "desc" },
+            select: { id: true },
+        });
+        if (existingAttempt) {
+            return { ...existingAttempt, resumedExisting: true };
+        }
+
+        const createdAttempt = await tx.studentAttempt.create({
+            data: {
+                studentId: userId,
+                testId: test.id,
+                status: "IN_PROGRESS",
+                questionOrder,
+                optionOrders,
+            },
+            select: { id: true },
+        });
+
+        await tx.activityLog.create({
+            data: {
+                attemptId: createdAttempt.id,
+                type: "HEARTBEAT",
+                payload: { created: true },
+            },
+        });
+
+        return { ...createdAttempt, resumedExisting: false };
+    }, { maxWait: 10_000, timeout: 10_000 });
 
     const variant = getTestSeriesVariant(test.isAdvancedFormat);
     return buildCreatedAttempt(variant, test.id, attempt.id, {
         legacyAttemptId: attempt.id,
+        resumedExisting: attempt.resumedExisting,
     });
 }
 
@@ -131,29 +154,50 @@ export async function createV2AssessmentAttempt(
         throw new AssessmentAttemptError(404, "Exam not found or inactive");
     }
 
-    const now = Date.now();
-    const scheduledEndAt = new Date(now + exam.durationMinutes * 60 * 1000);
+    const result = await prisma.$transaction(async (tx) => {
+        await lockAssessmentAttemptScope(tx, `v2:${userId}:${exam.id}`);
 
-    const attempt = await prisma.examV2Attempt.create({
-        data: {
-            userId,
-            examId: exam.id,
-            scheduledEndAt,
-            clientOffsetMs: clientOffsetMs ?? 0,
-            lastHeartbeatAt: new Date(now),
-        },
-        select: {
-            id: true,
-            examId: true,
-            status: true,
-            startTimestamp: true,
-            scheduledEndAt: true,
-            clientOffsetMs: true,
-        },
-    });
+        const existingAttempt = await tx.examV2Attempt.findFirst({
+            where: { userId, examId: exam.id, status: "IN_PROGRESS" },
+            orderBy: { startTimestamp: "desc" },
+            select: {
+                id: true,
+                examId: true,
+                status: true,
+                startTimestamp: true,
+                scheduledEndAt: true,
+                clientOffsetMs: true,
+            },
+        });
+        if (existingAttempt) {
+            return { attempt: existingAttempt, resumedExisting: true };
+        }
 
-    return buildCreatedAttempt("advancedV2", exam.id, attempt.id, {
-        v2Attempt: attempt,
+        const now = Date.now();
+        const createdAttempt = await tx.examV2Attempt.create({
+            data: {
+                userId,
+                examId: exam.id,
+                scheduledEndAt: new Date(now + exam.durationMinutes * 60 * 1000),
+                clientOffsetMs: clientOffsetMs ?? 0,
+                lastHeartbeatAt: new Date(now),
+            },
+            select: {
+                id: true,
+                examId: true,
+                status: true,
+                startTimestamp: true,
+                scheduledEndAt: true,
+                clientOffsetMs: true,
+            },
+        });
+
+        return { attempt: createdAttempt, resumedExisting: false };
+    }, { maxWait: 10_000, timeout: 10_000 });
+
+    return buildCreatedAttempt("advancedV2", exam.id, result.attempt.id, {
+        v2Attempt: result.attempt,
+        resumedExisting: result.resumedExisting,
     });
 }
 

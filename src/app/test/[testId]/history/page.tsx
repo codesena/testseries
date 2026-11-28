@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import {
+    getAssessmentAttemptPath,
     getAssessmentLabel,
     getAssessmentReportPath,
     getAssessmentStartPath,
@@ -90,6 +91,7 @@ export default async function TestAttemptHistoryPage({
             responses: { select: { selectedAnswer: true, timeSpentSeconds: true } },
         },
     });
+    const activeAttempt = attempts.find((attempt) => attempt.status === "IN_PROGRESS") ?? null;
 
     return (
         <div className="min-h-screen flex flex-col">
@@ -140,11 +142,15 @@ export default async function TestAttemptHistoryPage({
                                 : `Attempted ${attemptsAsc.length} time${attemptsAsc.length === 1 ? "" : "s"}`}
                         </span>
                         <Link
-                            href={getAssessmentStartPath(variant, test.id)}
-                            className="inline-flex items-center justify-center h-9 rounded-full border px-3 text-xs whitespace-nowrap ui-click"
-                            style={{ borderColor: "var(--border)", background: "var(--muted)" }}
+                            href={activeAttempt
+                                ? getAssessmentAttemptPath(variant, activeAttempt.id)
+                                : getAssessmentStartPath(variant, test.id)}
+                            className="inline-flex items-center justify-center h-9 rounded-full border px-3 text-xs font-semibold whitespace-nowrap ui-click"
+                            style={activeAttempt
+                                ? { borderColor: "rgba(59, 130, 246, 0.5)", background: "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))", color: "#e0f2fe" }
+                                : { borderColor: "var(--border)", background: "var(--muted)" }}
                         >
-                            Start paper
+                            {activeAttempt ? "Resume current paper" : attempts.length > 0 ? "Start new attempt" : "Start paper"}
                         </Link>
                     </div>
                 </section>
@@ -169,7 +175,9 @@ export default async function TestAttemptHistoryPage({
                         return (
                             <Link
                                 key={a.id}
-                                href={getAssessmentReportPath(variant, a.id)}
+                                href={a.status === "IN_PROGRESS"
+                                    ? getAssessmentAttemptPath(variant, a.id)
+                                    : getAssessmentReportPath(variant, a.id)}
                                 className="rounded-2xl border p-3 sm:p-4 ui-click"
                                 style={{ borderColor: "var(--border)", background: "var(--card)" }}
                             >
@@ -222,7 +230,7 @@ export default async function TestAttemptHistoryPage({
                                             color: "#e0f2fe",
                                         }}
                                     >
-                                        View report
+                                        {a.status === "IN_PROGRESS" ? "Resume current paper" : "View report"}
                                     </span>
                                 </div>
                             </Link>

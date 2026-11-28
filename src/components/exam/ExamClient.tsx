@@ -172,6 +172,7 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
         () => questions.find((q) => q.id === activeQuestionId) ?? null,
         [questions, activeQuestionId],
     );
+    const isLastQuestion = questions.length > 0 && questions[questions.length - 1]?.id === activeQuestionId;
 
     useEffect(() => {
         activeQuestionIdRef.current = activeQuestionId;
@@ -849,7 +850,7 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
         goNext();
     }
 
-    function saveAndNext() {
+    function saveAndNext(advance = true) {
         if (!activeQuestionId) return;
         const answer = answersByQid[activeQuestionId] ?? null;
 
@@ -859,7 +860,9 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
                 : answer != null && !(typeof answer === "string" && answer.trim() === "");
 
         if (!hasAnswer) {
-            setSaveNextNotice("Please select an option before Save & Next. If you want to skip, use Mark for Review & Next.");
+            setSaveNextNotice(advance
+                ? "Please select an option before Save & Next. If you want to skip, use Mark for Review & Next."
+                : "Please select an option before saving.");
             return;
         }
 
@@ -898,7 +901,7 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
             },
         );
 
-        goNext();
+        if (advance) goNext();
     }
 
     function markForReviewAndNext() {
@@ -1307,9 +1310,9 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
                                                     background: "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))",
                                                     color: "#e0f2fe",
                                                 }}
-                                                onClick={saveAndNext}
+                                                onClick={() => saveAndNext(!isLastQuestion)}
                                             >
-                                                Save & Next
+                                                {isLastQuestion ? "Save" : "Save & Next"}
                                             </button>
                                             <button
                                                 className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-full border px-2 text-xs whitespace-nowrap ui-click"
@@ -1353,9 +1356,9 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
                                                 background: "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))",
                                                 color: "#e0f2fe",
                                             }}
-                                            onClick={saveAndNext}
+                                            onClick={() => saveAndNext(!isLastQuestion)}
                                         >
-                                            Save & Next
+                                            {isLastQuestion ? "Save" : "Save & Next"}
                                         </button>
                                         <button
                                             className="inline-flex min-h-10 items-center justify-center rounded-full border px-3 text-sm whitespace-nowrap ui-click"

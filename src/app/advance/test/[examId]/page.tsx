@@ -8,6 +8,7 @@ import {
 } from "@/components/common/SlimPageHeader";
 import { StartV2AttemptButton } from "@/components/StartV2AttemptButton";
 import {
+    getAssessmentAttemptPath,
     getAssessmentHistoryPath,
     getAssessmentLabel,
 } from "@/lib/assessment";
@@ -118,6 +119,12 @@ export default async function AdvancedTestStartPage({
     });
 
     if (!exam) return notFound();
+
+    const activeAttempt = await prisma.examV2Attempt.findFirst({
+        where: { userId, examId: exam.id, status: "IN_PROGRESS" },
+        orderBy: { startTimestamp: "desc" },
+        select: { id: true },
+    });
 
     const subjectStats = exam.subjects.map((subject) => {
         const sectionStats = subject.sections.map((section) => {
@@ -275,6 +282,11 @@ export default async function AdvancedTestStartPage({
                         className="mt-6 rounded-2xl border p-4"
                         style={{ borderColor: "var(--border)", background: "color-mix(in srgb, var(--muted) 55%, transparent)" }}
                     >
+                        {activeAttempt ? (
+                            <div className="mb-3 rounded-xl border p-3 text-sm" style={{ borderColor: "rgba(59,130,246,0.45)", background: "color-mix(in srgb, #2563eb 10%, transparent)" }}>
+                                You have a paper in progress. Resume it to continue; a new attempt will be available after submission.
+                            </div>
+                        ) : null}
                         {hasCustomInstructions ? (
                             <>
                                 <div className="font-medium">General Instructions & Marking Scheme</div>
@@ -343,7 +355,17 @@ export default async function AdvancedTestStartPage({
                     </div>
 
                     <div className="mt-6 flex flex-wrap items-center gap-3">
-                        <StartV2AttemptButton examId={exam.id} />
+                        {activeAttempt ? (
+                            <Link
+                                href={getAssessmentAttemptPath("advancedV2", activeAttempt.id)}
+                                className="inline-flex items-center justify-center h-10 rounded-full border px-4 text-sm font-semibold whitespace-nowrap ui-click"
+                                style={{ borderColor: "rgba(59, 130, 246, 0.5)", background: "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))", color: "#e0f2fe" }}
+                            >
+                                Resume current paper
+                            </Link>
+                        ) : (
+                            <StartV2AttemptButton examId={exam.id} />
+                        )}
                         <Link
                             href="/"
                             className="inline-flex items-center justify-center h-10 rounded-full border px-4 text-sm whitespace-nowrap ui-click"

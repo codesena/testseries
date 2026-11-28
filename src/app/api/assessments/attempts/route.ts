@@ -38,7 +38,7 @@ export async function POST(req: Request) {
             clientOffsetMs: parsed.data.clientOffsetMs,
         });
 
-        return json(created, { status: 201 });
+        return json(created, { status: created.resumedExisting ? 200 : 201 });
     } catch (error) {
         if (error instanceof AssessmentAttemptError) {
             return json({ error: error.message }, { status: error.status });

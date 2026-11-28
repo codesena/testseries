@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
+    getAssessmentAttemptPath,
     getAssessmentHistoryPath,
     getAssessmentLabel,
     getTestSeriesVariant,
 } from "@/lib/assessment";
 import { SlimPageHeader, getSlimHeaderPillStyle, slimHeaderPillClassName } from "@/components/common/SlimPageHeader";
 import { prisma } from "@/server/db";
+import { getAuthUserId } from "@/server/auth";
 import { StartAttemptButton } from "@/components/StartAttemptButton";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +33,14 @@ export default async function TestStartPage({
     if (!test) return notFound();
 
     const variant = getTestSeriesVariant(test.isAdvancedFormat);
+    const userId = await getAuthUserId();
+    const activeAttempt = userId
+        ? await prisma.studentAttempt.findFirst({
+            where: { studentId: userId, testId: test.id, status: "IN_PROGRESS" },
+            orderBy: { startTimestamp: "desc" },
+            select: { id: true },
+        })
+        : null;
 
     return (
         <div className="min-h-screen flex flex-col">
@@ -77,6 +87,11 @@ export default async function TestStartPage({
                         className="mt-6 rounded-2xl border p-4"
                         style={{ borderColor: "var(--border)", background: "color-mix(in srgb, var(--muted) 55%, transparent)" }}
                     >
+                        {activeAttempt ? (
+                            <div className="mb-3 rounded-xl border p-3 text-sm" style={{ borderColor: "rgba(59,130,246,0.45)", background: "color-mix(in srgb, #2563eb 10%, transparent)" }}>
+                                You have a paper in progress. Resume it to continue; a new attempt will be available after submission.
+                            </div>
+                        ) : null}
                         <div className="font-medium">Instructions</div>
                         <ul className="mt-2 text-sm opacity-80 list-disc pl-5 space-y-1">
                             <li>Use the Enter Fullscreen button inside the exam header when ready.</li>
@@ -87,7 +102,17 @@ export default async function TestStartPage({
                     </div>
 
                     <div className="mt-6 flex flex-wrap items-center gap-3">
-                        <StartAttemptButton testId={test.id} isAdvancedFormat={test.isAdvancedFormat} />
+                        {activeAttempt ? (
+                            <Link
+                                href={getAssessmentAttemptPath(variant, activeAttempt.id)}
+                                className="inline-flex items-center justify-center h-10 rounded-full border px-4 text-sm font-semibold whitespace-nowrap ui-click"
+                                style={{ borderColor: "rgba(59, 130, 246, 0.5)", background: "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))", color: "#e0f2fe" }}
+                            >
+                                Resume current paper
+                            </Link>
+                        ) : (
+                            <StartAttemptButton testId={test.id} isAdvancedFormat={test.isAdvancedFormat} />
+                        )}
                         <Link
                             href="/"
                             className="inline-flex items-center justify-center h-10 rounded-full border px-4 text-sm whitespace-nowrap ui-click"

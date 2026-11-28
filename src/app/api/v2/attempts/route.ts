@@ -41,7 +41,8 @@ export async function POST(req: Request) {
             attemptPath: created.attemptPath,
             reportPath: created.reportPath,
             variant: created.variant,
-        }, { status: 201 });
+            resumedExisting: created.resumedExisting,
+        }, { status: created.resumedExisting ? 200 : 201 });
     } catch (error) {
         if (error instanceof AssessmentAttemptError) {
             return json({ error: error.message }, { status: error.status });

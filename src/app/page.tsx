@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
     getAssessmentFamily,
+    getAssessmentAttemptPath,
     getAssessmentHistoryPath,
     getAssessmentLabel,
     getAssessmentReportPath,
@@ -26,6 +27,7 @@ type AssessmentCardItem = {
     createdAt: Date;
     durationMinutes: number;
     attemptCount: number;
+    activeAttemptId?: string;
     code?: string;
     questionCount?: number;
     subjectCount?: number;
@@ -44,6 +46,7 @@ type HistoryItem = {
     totalTimeSeconds: number;
     attemptNo: number;
     attemptCount: number;
+    attemptPath: string;
     reportPath: string;
 };
 
@@ -115,6 +118,8 @@ export default async function Home(props: {
         v2AttemptsAsc,
         recentLegacyAttempts,
         recentV2Attempts,
+        activeLegacyAttempts,
+        activeV2Attempts,
     ] = await Promise.all([
         prisma.testSeries.findMany({
             orderBy: { createdAt: "desc" },
@@ -219,7 +224,31 @@ export default async function Home(props: {
                 },
             },
         }),
+        prisma.studentAttempt.findMany({
+            where: { studentId: userId, status: "IN_PROGRESS" },
+            orderBy: { startTimestamp: "desc" },
+            select: { id: true, testId: true },
+        }),
+        prisma.examV2Attempt.findMany({
+            where: { userId, status: "IN_PROGRESS" },
+            orderBy: { startTimestamp: "desc" },
+            select: { id: true, examId: true },
+        }),
     ]);
+
+    const activeLegacyAttemptByTestId = new Map<string, string>();
+    for (const attempt of activeLegacyAttempts) {
+        if (!activeLegacyAttemptByTestId.has(attempt.testId)) {
+            activeLegacyAttemptByTestId.set(attempt.testId, attempt.id);
+        }
+    }
+
+    const activeV2AttemptByExamId = new Map<string, string>();
+    for (const attempt of activeV2Attempts) {
+        if (!activeV2AttemptByExamId.has(attempt.examId)) {
+            activeV2AttemptByExamId.set(attempt.examId, attempt.id);
+        }
+    }
 
     const attemptNumberByLegacyId = new Map<string, number>();
     const attemptCountByTestId = new Map<string, number>();
@@ -247,6 +276,7 @@ export default async function Home(props: {
             createdAt: test.createdAt,
             durationMinutes: test.totalDurationMinutes,
             attemptCount: attemptCountByTestId.get(test.id) ?? 0,
+            activeAttemptId: activeLegacyAttemptByTestId.get(test.id),
             questionCount: test._count.questions,
         })),
         ...advancedExams.map((exam) => ({
@@ -257,6 +287,7 @@ export default async function Home(props: {
             createdAt: exam.createdAt,
             durationMinutes: exam.durationMinutes,
             attemptCount: v2AttemptCountByExamId.get(exam.id) ?? 0,
+            activeAttemptId: activeV2AttemptByExamId.get(exam.id),
             code: exam.code,
             subjectCount: exam._count.subjects,
             questionCount: exam.subjects.reduce(
@@ -331,6 +362,7 @@ export default async function Home(props: {
                 totalTimeSeconds,
                 attemptNo: attemptNumberByLegacyId.get(attempt.id) ?? 0,
                 attemptCount: attemptCountByTestId.get(attempt.test.id) ?? 0,
+                attemptPath: getAssessmentAttemptPath(variant, attempt.id),
                 reportPath: getAssessmentReportPath(variant, attempt.id),
             };
         }),
@@ -365,6 +397,7 @@ export default async function Home(props: {
                 totalTimeSeconds,
                 attemptNo: attemptNumberByV2Id.get(attempt.id) ?? 0,
                 attemptCount: v2AttemptCountByExamId.get(attempt.exam.id) ?? 0,
+                attemptPath: getAssessmentAttemptPath("advancedV2", attempt.id),
                 reportPath: getAssessmentReportPath("advancedV2", attempt.id),
             };
         }),
@@ -457,7 +490,11 @@ export default async function Home(props: {
                                                 className="inline-flex items-center justify-center h-9 rounded-full border px-3 text-xs whitespace-nowrap"
                                                 style={{ borderColor: "var(--border)", background: "var(--muted)" }}
                                             >
-                                                {hasAttempts ? `Attempted ${assessment.attemptCount}x` : "Unattempted"}
+                                                {assessment.activeAttemptId
+                                                    ? "In progress"
+                                                    : hasAttempts
+                                                        ? `Attempted ${assessment.attemptCount}x`
+                                                        : "Unattempted"}
                                             </span>
 
                                             <Link
@@ -477,19 +514,25 @@ export default async function Home(props: {
                                             </Link>
 
                                             <Link
-                                                href={getAssessmentStartPath(assessment.variant, assessment.id)}
-                                                className={`inline-flex items-center justify-center h-9 rounded-full border px-4 text-xs whitespace-nowrap ui-click ${hasAttempts ? "font-medium" : "font-semibold"}`}
+                                                href={assessment.activeAttemptId
+                                                    ? getAssessmentAttemptPath(assessment.variant, assessment.activeAttemptId)
+                                                    : getAssessmentStartPath(assessment.variant, assessment.id)}
+                                                className={`inline-flex items-center justify-center h-9 rounded-full border px-4 text-xs whitespace-nowrap ui-click ${assessment.activeAttemptId || !hasAttempts ? "font-semibold" : "font-medium"}`}
                                                 style={
-                                                    hasAttempts
-                                                        ? { borderColor: "var(--border)", background: "transparent" }
-                                                        : {
+                                                    assessment.activeAttemptId || !hasAttempts
+                                                        ? {
                                                             borderColor: "rgba(59, 130, 246, 0.5)",
                                                             background: "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))",
                                                             color: "#e0f2fe",
                                                         }
+                                                        : { borderColor: "var(--border)", background: "transparent" }
                                                 }
                                             >
-                                                {hasAttempts ? "Retake Paper" : "Start Paper"}
+                                                {assessment.activeAttemptId
+                                                    ? "Resume current paper"
+                                                    : hasAttempts
+                                                        ? "Retake Paper"
+                                                        : "Start Paper"}
                                             </Link>
                                         </div>
                                     </div>
@@ -531,7 +574,7 @@ export default async function Home(props: {
                         {historyItems.map((attempt) => (
                             <Link
                                 key={`${attempt.variant}:${attempt.id}`}
-                                href={attempt.reportPath}
+                                href={attempt.status === "IN_PROGRESS" ? attempt.attemptPath : attempt.reportPath}
                                 className="rounded-lg border p-3 sm:p-4 ui-click"
                                 style={{ borderColor: "var(--border)", background: "var(--card)" }}
                             >
@@ -561,7 +604,7 @@ export default async function Home(props: {
                                         className="inline-flex items-center justify-center h-9 rounded-full border px-3 text-xs font-medium whitespace-nowrap self-start sm:self-auto ui-click"
                                         style={{ borderColor: "var(--border)", background: "var(--muted)" }}
                                     >
-                                        View report
+                                        {attempt.status === "IN_PROGRESS" ? "Resume current paper" : "View report"}
                                     </span>
                                 </div>
                             </Link>

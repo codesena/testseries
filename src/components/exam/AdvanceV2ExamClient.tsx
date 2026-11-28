@@ -445,6 +445,7 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
         () => questions.findIndex((question) => question.questionId === activeQuestionId),
         [questions, activeQuestionId],
     );
+    const isLastQuestion = questions.length > 0 && activeIndex === questions.length - 1;
 
     const answeredCount = useMemo(
         () => Object.values(statusByQid).filter((s) => s === "ANSWERED_SAVED" || s === "ANSWERED_MARKED_FOR_REVIEW").length,
@@ -616,12 +617,14 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
         }
     };
 
-    const saveAndNext = async () => {
+    const saveAndNext = async (advance = true) => {
         if (!activeQuestionId) return;
         const value = answersByQid[activeQuestionId];
         const answered = hasAnswer(value);
         if (!answered) {
-            setSaveNextNotice("Please select an option before Save & Next. If you want to skip, use Mark for Review & Next.");
+            setSaveNextNotice(advance
+                ? "Please select an option before Save & Next. If you want to skip, use Mark for Review & Next."
+                : "Please select an option before saving.");
             return;
         }
 
@@ -630,7 +633,7 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
         const currentId = activeQuestionId;
         const sealedTime = computeAndSealTimeForQuestion(currentId);
         setStatusByQid((prev) => ({ ...prev, [currentId]: nextStatus }));
-        goNext();
+        if (advance) goNext();
         void pushResponse(currentId, nextStatus, undefined, sealedTime);
     };
 
@@ -1056,10 +1059,10 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                                                 background: "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))",
                                                 color: "#e0f2fe",
                                             }}
-                                            onClick={() => void saveAndNext()}
+                                            onClick={() => void saveAndNext(!isLastQuestion)}
                                             disabled={saving}
                                         >
-                                            Save & Next
+                                            {isLastQuestion ? "Save" : "Save & Next"}
                                         </button>
                                         <button
                                             className="inline-flex min-h-11 items-center justify-center rounded-full border px-2 text-xs whitespace-nowrap ui-click"
@@ -1103,10 +1106,10 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                                                 background: "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))",
                                                 color: "#e0f2fe",
                                             }}
-                                            onClick={() => void saveAndNext()}
+                                            onClick={() => void saveAndNext(!isLastQuestion)}
                                             disabled={saving}
                                         >
-                                            Save & Next
+                                            {isLastQuestion ? "Save" : "Save & Next"}
                                         </button>
                                         <button
                                             className="inline-flex min-h-10 items-center justify-center rounded-full border px-3 text-sm whitespace-nowrap ui-click"
