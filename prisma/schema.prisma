@@ -128,6 +128,8 @@ model TestSeries {
   title                String
   totalDurationMinutes Int            @default(180)
   isAdvancedFormat     Boolean        @default(false)
+  reviewed             Boolean        @default(false)
+  source               String?        @db.Text
   createdAt            DateTime       @default(now())
 
   questions TestQuestion[]
@@ -171,6 +173,8 @@ model ExamV2 {
   instructionsRichText String?
   durationMinutes      Int
   isActive             Boolean  @default(true)
+  reviewed             Boolean  @default(false)
+  source               String?  @db.Text
   createdAt            DateTime @default(now())
 
   subjects ExamV2Subject[]

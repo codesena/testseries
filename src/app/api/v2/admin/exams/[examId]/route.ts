@@ -19,8 +19,10 @@ const PatchBodySchema = z
         isActive: z.boolean().optional(),
         title: z.string().trim().min(3).max(256).optional(),
         instructionsRichText: z.string().max(20000).nullable().optional(),
+        reviewed: z.boolean().optional(),
+        source: z.string().trim().max(1000).nullable().optional(),
     })
-    .refine((data) => data.isActive !== undefined || data.title !== undefined || data.instructionsRichText !== undefined, {
+    .refine((data) => data.isActive !== undefined || data.title !== undefined || data.instructionsRichText !== undefined || data.reviewed !== undefined || data.source !== undefined, {
         message: "At least one field is required",
     });
 
@@ -262,8 +264,10 @@ export async function PATCH(
             isActive: body.data.isActive,
             title: body.data.title,
             instructionsRichText: body.data.instructionsRichText,
+            reviewed: body.data.reviewed,
+            source: body.data.source,
         },
-        select: { id: true, isActive: true, title: true, instructionsRichText: true },
+        select: { id: true, isActive: true, title: true, instructionsRichText: true, reviewed: true, source: true },
     });
 
     return json({ ok: true, exam: updated });

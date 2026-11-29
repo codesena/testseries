@@ -31,7 +31,13 @@ const Paper = z.object({
     isAdvancedFormat: z.boolean().optional(),
     questions: z.array(Question),
 });
-const PaperTitle = z.object({ title: z.string().trim().min(1).max(256) });
+const PaperPatch = z.object({
+    title: z.string().trim().min(1).max(256).optional(),
+    reviewed: z.boolean().optional(),
+    source: z.string().trim().max(1000).nullable().optional(),
+}).refine((body) => body.title !== undefined || body.reviewed !== undefined || body.source !== undefined, {
+    message: "At least one paper field is required",
+});
 
 async function gate() {
     const auth = await getAuthUser();
@@ -66,8 +72,8 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ testId: strin
     const params = Params.safeParse(await ctx.params);
     if (!params.success) return json({ error: "Invalid test id" }, { status: 400 });
 
-    const body = PaperTitle.safeParse(await req.json().catch(() => null));
-    if (!body.success) return json({ error: "Invalid paper title", details: body.error.flatten() }, { status: 400 });
+    const body = PaperPatch.safeParse(await req.json().catch(() => null));
+    if (!body.success) return json({ error: "Invalid paper details", details: body.error.flatten() }, { status: 400 });
 
     const existing = await prisma.testSeries.findUnique({
         where: { id: params.data.testId },
@@ -77,8 +83,8 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ testId: strin
 
     const paper = await prisma.testSeries.update({
         where: { id: params.data.testId },
-        data: { title: body.data.title },
-        select: { id: true, title: true },
+        data: { title: body.data.title, reviewed: body.data.reviewed, source: body.data.source },
+        select: { id: true, title: true, reviewed: true, source: true },
     });
 
     return json({ ok: true, paper });

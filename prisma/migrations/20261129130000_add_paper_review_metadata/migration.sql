@@ -1,0 +1,7 @@
+ALTER TABLE "TestSeries"
+ADD COLUMN "reviewed" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN "source" TEXT;
+
+ALTER TABLE "ExamV2"
+ADD COLUMN "reviewed" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN "source" TEXT;
