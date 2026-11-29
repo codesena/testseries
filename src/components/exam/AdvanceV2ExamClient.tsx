@@ -947,30 +947,37 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                                     </div>
                                     </QuestionMediaLayout>
 
-                                    <div className="grid min-w-0 gap-2 sm:grid-cols-2">
+                                    <div className="grid min-w-0 gap-1.5 sm:grid-cols-2">
                                         {(activeQuestion.questionType === "SINGLE_CORRECT" || activeQuestion.questionType === "MATCHING_LIST")
                                             ? activeQuestion.options.map((opt) => (
                                                 <button
                                                     type="button"
                                                     key={opt.optionKey}
-                                                    className={`w-full min-w-0 rounded-lg border p-3 cursor-pointer ui-click text-left select-none ${selectedSingle === opt.optionKey ? "bg-[var(--muted)]" : "bg-transparent"}`}
-                                                    style={{ borderColor: "var(--border)", userSelect: "none", WebkitUserSelect: "none" }}
+                                                    aria-pressed={selectedSingle === opt.optionKey}
+                                                    className="w-full min-w-0 cursor-pointer select-none rounded-lg border p-2 text-left transition-all ui-click focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50 hover:shadow-sm"
+                                                    style={{
+                                                        borderColor: selectedSingle === opt.optionKey ? "rgba(59,130,246,0.85)" : "var(--border)",
+                                                        background: selectedSingle === opt.optionKey ? "rgba(59,130,246,0.12)" : "transparent",
+                                                        boxShadow: selectedSingle === opt.optionKey ? "inset 3px 0 0 rgba(59,130,246,0.95)" : undefined,
+                                                        userSelect: "none",
+                                                        WebkitUserSelect: "none",
+                                                    }}
                                                     onMouseDown={(e) => e.preventDefault()}
                                                     onPointerDown={(e) => e.preventDefault()}
                                                     onClick={() => selectSingleLikeOption(opt.optionKey)}
                                                 >
-                                                    <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-3">
-                                                        <input
-                                                            type="radio"
-                                                            name={`single-like-${activeQuestion.questionId}`}
-                                                            checked={selectedSingle === opt.optionKey}
-                                                            readOnly
-                                                            className="pointer-events-none mt-1 shrink-0"
-                                                        />
-                                                        <div className="grid min-w-0 max-w-full grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2 [overflow-wrap:anywhere]" style={{ userSelect: "none", WebkitUserSelect: "none" }}>
-                                                            <span className="text-sm opacity-75">{opt.optionKey}.</span>
-                                                            <OptionContent text={sanitizeRenderableText(opt.labelRich)} className="min-w-0 text-sm" />
-                                                        </div>
+                                                    <div className="flex min-w-0 items-start gap-2 [overflow-wrap:anywhere]" style={{ userSelect: "none", WebkitUserSelect: "none" }}>
+                                                        <span
+                                                            className="inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md border px-1 text-[11px] font-semibold transition-colors"
+                                                            style={{
+                                                                borderColor: selectedSingle === opt.optionKey ? "rgba(59,130,246,0.85)" : "var(--border)",
+                                                                background: selectedSingle === opt.optionKey ? "#3b82f6" : "var(--muted)",
+                                                                color: selectedSingle === opt.optionKey ? "#ffffff" : "var(--muted-foreground)",
+                                                            }}
+                                                        >
+                                                            {opt.optionKey}
+                                                        </span>
+                                                        <OptionContent text={sanitizeRenderableText(opt.labelRich)} className="min-w-0 flex-1 text-sm leading-normal" />
                                                     </div>
                                                     {(() => {
                                                         const optionImageUrls = asStringArrayFromAsset(opt.assets);
@@ -995,23 +1002,31 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                                                     <button
                                                         type="button"
                                                         key={opt.optionKey}
-                                                        className={`w-full min-w-0 rounded-lg border p-3 cursor-pointer ui-click text-left select-none ${checked ? "bg-[var(--muted)]" : "bg-transparent"}`}
-                                                        style={{ borderColor: "var(--border)", userSelect: "none", WebkitUserSelect: "none" }}
+                                                        aria-pressed={checked}
+                                                        className="w-full min-w-0 cursor-pointer select-none rounded-lg border p-2 text-left transition-all ui-click focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50 hover:shadow-sm"
+                                                        style={{
+                                                            borderColor: checked ? "rgba(59,130,246,0.85)" : "var(--border)",
+                                                            background: checked ? "rgba(59,130,246,0.12)" : "transparent",
+                                                            boxShadow: checked ? "inset 3px 0 0 rgba(59,130,246,0.95)" : undefined,
+                                                            userSelect: "none",
+                                                            WebkitUserSelect: "none",
+                                                        }}
                                                         onMouseDown={(e) => e.preventDefault()}
                                                         onPointerDown={(e) => e.preventDefault()}
                                                         onClick={() => toggleMultiOption(opt.optionKey)}
                                                     >
-                                                        <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-3">
-                                                            <input
-                                                                type="checkbox"
-                                                                checked={checked}
-                                                                readOnly
-                                                                className="pointer-events-none mt-1 shrink-0"
-                                                            />
-                                                            <div className="grid min-w-0 max-w-full grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2 [overflow-wrap:anywhere]" style={{ userSelect: "none", WebkitUserSelect: "none" }}>
-                                                                <span className="text-sm opacity-75">{opt.optionKey}.</span>
-                                                                <OptionContent text={sanitizeRenderableText(opt.labelRich)} className="min-w-0 text-sm" />
-                                                            </div>
+                                                        <div className="flex min-w-0 items-start gap-2 [overflow-wrap:anywhere]" style={{ userSelect: "none", WebkitUserSelect: "none" }}>
+                                                            <span
+                                                                className="inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md border px-1 text-[11px] font-semibold transition-colors"
+                                                                style={{
+                                                                    borderColor: checked ? "rgba(59,130,246,0.85)" : "var(--border)",
+                                                                    background: checked ? "#3b82f6" : "var(--muted)",
+                                                                    color: checked ? "#ffffff" : "var(--muted-foreground)",
+                                                                }}
+                                                            >
+                                                                {opt.optionKey}
+                                                            </span>
+                                                            <OptionContent text={sanitizeRenderableText(opt.labelRich)} className="min-w-0 flex-1 text-sm leading-normal" />
                                                         </div>
                                                         {(() => {
                                                             const optionImageUrls = asStringArrayFromAsset(opt.assets);

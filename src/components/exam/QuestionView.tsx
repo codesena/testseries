@@ -154,7 +154,7 @@ export const QuestionView = memo(function QuestionView({
                 <QuestionContent text={question.questionText} imageUrls={question.imageUrls ?? []} />
             </div>
 
-            <div className="mt-5 grid min-w-0 gap-2 sm:grid-cols-2">
+            <div className="mt-4 grid min-w-0 gap-1.5 sm:grid-cols-2">
                 {scheme === "MAINS_NUMERICAL" || scheme === "ADV_NAT" ? (
                     <label
                         className="rounded border p-3 ui-click"
@@ -182,15 +182,18 @@ export const QuestionView = memo(function QuestionView({
                         return (
                             <label
                                 key={o.key}
-                                className={`block w-full min-w-0 rounded-lg border p-3 cursor-pointer ui-click ${checked ? "bg-[var(--muted)]" : "bg-transparent"
-                                    }`}
-                                style={{ borderColor: "var(--border)" }}
+                                className="group block w-full min-w-0 cursor-pointer rounded-lg border p-2 text-left transition-all focus-within:ring-2 focus-within:ring-blue-500/50 ui-click hover:shadow-sm"
+                                style={{
+                                    borderColor: checked ? "rgba(59,130,246,0.85)" : "var(--border)",
+                                    background: checked ? "rgba(59,130,246,0.12)" : "transparent",
+                                    boxShadow: checked ? "inset 3px 0 0 rgba(59,130,246,0.95)" : undefined,
+                                }}
                             >
-                                <div className="flex min-w-0 items-start gap-3">
+                                <div className="flex min-w-0 items-start gap-2">
                                     <input
                                         type={scheme === "ADV_MULTI_CORRECT" ? "checkbox" : "radio"}
                                         name={scheme === "ADV_MULTI_CORRECT" ? undefined : "opt"}
-                                        className="mt-1 shrink-0"
+                                        className="sr-only"
                                         checked={checked}
                                         onChange={() => {
                                             if (scheme === "ADV_MULTI_CORRECT") {
@@ -203,8 +206,17 @@ export const QuestionView = memo(function QuestionView({
                                             }
                                         }}
                                     />
-                                    <div className="shrink-0 text-xs font-mono opacity-70">{o.key}.</div>
-                                    <div className="min-w-0 flex-1 text-sm leading-relaxed">
+                                    <span
+                                        className="inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md border px-1 text-[11px] font-semibold transition-colors"
+                                        style={{
+                                            borderColor: checked ? "rgba(59,130,246,0.85)" : "var(--border)",
+                                            background: checked ? "#3b82f6" : "var(--muted)",
+                                            color: checked ? "#ffffff" : "var(--muted-foreground)",
+                                        }}
+                                    >
+                                        {o.key}
+                                    </span>
+                                    <div className="min-w-0 flex-1 text-sm leading-normal">
                                         {o.text ? <OptionContent text={o.text} /> : null}
 
                                         {optionImageUrls.length ? (
