@@ -6,6 +6,8 @@ import Link from "next/link";
 import { PaperJsonEditor } from "./PaperJsonEditor";
 import { OptionContent, QuestionContent } from "@/components/common/MathText";
 import { MediaImageGroup } from "@/components/common/QuestionMediaLayout";
+import { AddQuestionJsonButton } from "./AddQuestionJsonButton";
+import { QuestionDeleteButton } from "./QuestionDeleteButton";
 
 type PaperQuestion = {
     id: string;
@@ -52,8 +54,8 @@ const mathjaxConfig = {
         a11y: { explorer: false },
     },
     chtml: {
-        displayOverflow: "linebreak",
-        linebreaks: { inline: true, width: "100%" },
+        displayOverflow: "scroll",
+        linebreaks: { inline: false, width: "100%" },
     },
     loader: { load: ["[tex]/mhchem"] },
     tex: {
@@ -154,10 +156,12 @@ export function AdminPaperViewerClient({
     testId,
     testTitle,
     questions,
+    subjects,
 }: {
     testId: string;
     testTitle: string;
     questions: PaperQuestion[];
+    subjects: Array<{ id: number; name: string }>;
 }) {
     const [viewerQuestions, setViewerQuestions] = useState<PaperQuestion[]>(questions);
     const [paperTitle, setPaperTitle] = useState(testTitle);
@@ -801,9 +805,19 @@ export function AdminPaperViewerClient({
                                     Papers
                                 </Link>
 
+                                <button
+                                    type="button"
+                                    className="inline-flex shrink-0 items-center justify-center h-8 rounded-full border px-3 text-[11px] sm:text-xs whitespace-nowrap ui-click"
+                                    style={{ borderColor: "var(--border)", background: "var(--muted)" }}
+                                    onClick={() => setPaperJsonOpen(true)}
+                                >
+                                    {mode === "view" ? "View whole JSON" : "Edit whole JSON"}
+                                </button>
+
+                                {mode === "edit" ? <AddQuestionJsonButton paperType="main" paperId={testId} subjects={subjects} /> : null}
+
                                 {mode === "edit" ? (
                                     <>
-                                        <button type="button" className="inline-flex shrink-0 items-center justify-center h-8 rounded-full border px-3 text-[11px] sm:text-xs whitespace-nowrap ui-click" style={{ borderColor: "rgba(59,130,246,.5)", background: "rgba(37,99,235,.18)" }} onClick={() => setPaperJsonOpen(true)}>Paper JSON</button>
                                         <div
                                             className="h-8 inline-flex items-center rounded-full border px-3 w-[10.5rem] sm:w-[12rem] md:w-[13rem] shrink-0"
                                             style={uploadFolderSaved
@@ -950,14 +964,20 @@ export function AdminPaperViewerClient({
                                         </div>
                                         <div className="flex flex-wrap items-center gap-2 justify-start sm:justify-end">
                                             {mode === "edit" ? (
-                                                <button
-                                                    type="button"
-                                                    className="inline-flex items-center justify-center h-9 rounded-full border px-3 text-xs whitespace-nowrap ui-click"
-                                                    style={{ borderColor: "var(--border)", background: "var(--muted)" }}
-                                                    onClick={() => void openEdit(q.id)}
-                                                >
-                                                    Edit question
-                                                </button>
+                                                <>
+                                                    <button
+                                                        type="button"
+                                                        className="inline-flex items-center justify-center h-9 rounded-full border px-3 text-xs whitespace-nowrap ui-click"
+                                                        style={{ borderColor: "var(--border)", background: "var(--muted)" }}
+                                                        onClick={() => void openEdit(q.id)}
+                                                    >
+                                                        Edit question
+                                                    </button>
+                                                    <QuestionDeleteButton
+                                                        endpoint={`/api/admin/tests/${testId}/questions/${q.id}`}
+                                                        confirmText={`Remove Q${q.index} from this paper? The question and its recorded attempt history will be retained.`}
+                                                    />
+                                                </>
                                             ) : null}
                                             {issueSavedForQuestionId[q.id] ? (
                                                 <span
@@ -1509,7 +1529,7 @@ export function AdminPaperViewerClient({
 
             </div>
 
-            <PaperJsonEditor endpoint={`/api/admin/tests/${testId}`} open={paperJsonOpen} onClose={() => setPaperJsonOpen(false)} onSaved={() => window.location.reload()} />
+            <PaperJsonEditor endpoint={`/api/admin/tests/${testId}`} open={paperJsonOpen} readOnly={mode === "view"} onClose={() => setPaperJsonOpen(false)} onSaved={() => window.location.reload()} />
         </MathJaxContext>
     );
 }

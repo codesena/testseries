@@ -10,6 +10,8 @@ import { PaperJsonEditor } from "./PaperJsonEditor";
 import { OptionContent } from "@/components/common/MathText";
 import { composeInstructionSections, splitInstructionSections } from "@/lib/instructions";
 import { svgSourceFromAsset } from "@/lib/svg";
+import { AddQuestionJsonButton } from "./AddQuestionJsonButton";
+import { QuestionDeleteButton } from "./QuestionDeleteButton";
 
 type QuestionType = "SINGLE_CORRECT" | "MULTI_CORRECT" | "MATCHING_LIST" | "NAT_INTEGER" | "NAT_DECIMAL";
 
@@ -23,6 +25,7 @@ type AdvancedPaperQuestion = {
     questionType: QuestionType;
     questionText: string;
     imageUrls: string[];
+    imageSvg: string | null;
     options: Array<{ key: string; text: string; imageUrl: string | null; imageSvg: string | null }>;
     correctAnswer: unknown;
     markingSchemeName: string | null;
@@ -32,6 +35,7 @@ type EditPayload = {
     questionType: QuestionType;
     questionText: string;
     questionImageUrls: string[];
+    questionImageSvg: string | null;
     markingSchemeName?: string;
     options: Array<{ optionKey: string; labelRich: string; imageUrls: string[]; imageSvg: string | null }>;
     correctAnswerText: string;
@@ -66,8 +70,8 @@ const mathjaxConfig = {
         a11y: { explorer: false },
     },
     chtml: {
-        displayOverflow: "linebreak",
-        linebreaks: { inline: true, width: "100%" },
+        displayOverflow: "scroll",
+        linebreaks: { inline: false, width: "100%" },
     },
     loader: { load: ["[tex]/mhchem"] },
     tex: {
@@ -296,6 +300,7 @@ function toEditPayload(q: AdvancedPaperQuestion): EditPayload {
         questionType: q.questionType,
         questionText: q.questionText,
         questionImageUrls: q.imageUrls,
+        questionImageSvg: q.imageSvg,
         options: q.options.map((o) => ({
             optionKey: o.key,
             labelRich: o.text,
@@ -335,6 +340,7 @@ function coerceEditPayload(value: unknown): EditPayload | null {
         questionType,
         questionText: String(obj.questionText ?? ""),
         questionImageUrls: asStringArray(obj.questionImageUrls),
+        questionImageSvg: typeof obj.questionImageSvg === "string" ? obj.questionImageSvg : null,
         markingSchemeName: String(obj.markingSchemeName ?? "").trim(),
         options,
         correctAnswerText: String(obj.correctAnswerText ?? ""),
@@ -351,6 +357,7 @@ export function AdminAdvancedPaperViewerClient({
     durationMinutes,
     examInstructions,
     questions,
+    availableSections,
 }: {
     examId: string;
     examTitle: string;
@@ -358,6 +365,7 @@ export function AdminAdvancedPaperViewerClient({
     durationMinutes: number;
     examInstructions: string | null;
     questions: AdvancedPaperQuestion[];
+    availableSections: Array<{ subject: "PHYSICS" | "CHEMISTRY" | "MATHEMATICS"; subjectName: string; sectionCode: string; title: string }>;
 }) {
     const initialInstructionSections = splitInstructionSections(examInstructions);
     const [viewerQuestions, setViewerQuestions] = useState<AdvancedPaperQuestion[]>(questions);
@@ -702,6 +710,7 @@ export function AdminAdvancedPaperViewerClient({
             questionType: payload.questionType,
             questionText: payload.questionText,
             imageUrls: payload.questionImageUrls,
+            imageSvg: payload.questionImageSvg,
             markingSchemeName: payload.markingSchemeName?.trim() || source.markingSchemeName,
             options: payload.options.map((o) => ({
                 key: o.optionKey,
@@ -773,6 +782,7 @@ export function AdminAdvancedPaperViewerClient({
                 questionType: data.question.questionType,
                 questionText: data.question.stemRich,
                 imageUrls: parseAssetsToUrls(data.question.stemAssets),
+                imageSvg: svgSourceFromAsset(data.question.stemAssets),
                 markingSchemeName: data.question.marksScheme?.name ?? (payload.markingSchemeName?.trim() || null),
                 options: data.question.options.map((o) => ({
                     key: o.optionKey,
@@ -1077,9 +1087,19 @@ export function AdminAdvancedPaperViewerClient({
                                     Papers
                                 </Link>
 
+                                <button
+                                    type="button"
+                                    className="inline-flex shrink-0 items-center justify-center h-8 rounded-full border px-3 text-[11px] sm:text-xs whitespace-nowrap ui-click"
+                                    style={{ borderColor: "var(--border)", background: "var(--muted)" }}
+                                    onClick={() => setPaperJsonOpen(true)}
+                                >
+                                    {mode === "view" ? "View whole JSON" : "Edit whole JSON"}
+                                </button>
+
+                                {mode === "edit" ? <AddQuestionJsonButton paperType="advanced" paperId={examId} sections={availableSections} /> : null}
+
                                 {mode === "edit" ? (
                                     <>
-                                        <button type="button" className="inline-flex shrink-0 items-center justify-center h-8 rounded-full border px-3 text-[11px] sm:text-xs whitespace-nowrap ui-click" style={{ borderColor: "rgba(59,130,246,.5)", background: "rgba(37,99,235,.18)" }} onClick={() => setPaperJsonOpen(true)}>Paper JSON</button>
                                         <div
                                             className="h-8 inline-flex items-center rounded-full border px-3 w-[10.5rem] sm:w-[12rem] md:w-[13rem] shrink-0"
                                             style={uploadFolderSaved
@@ -1321,14 +1341,20 @@ export function AdminAdvancedPaperViewerClient({
                                         </div>
                                         <div className="flex flex-wrap items-center gap-2 justify-start sm:justify-end">
                                             {mode === "edit" ? (
-                                                <button
-                                                    type="button"
-                                                    className="inline-flex items-center justify-center h-8 rounded-full border px-3 text-xs ui-click"
-                                                    style={{ borderColor: "var(--border)", background: "var(--muted)", opacity: 1 }}
-                                                    onClick={() => void openEdit(q.id)}
-                                                >
-                                                    Edit question
-                                                </button>
+                                                <>
+                                                    <button
+                                                        type="button"
+                                                        className="inline-flex items-center justify-center h-8 rounded-full border px-3 text-xs ui-click"
+                                                        style={{ borderColor: "var(--border)", background: "var(--muted)", opacity: 1 }}
+                                                        onClick={() => void openEdit(q.id)}
+                                                    >
+                                                        Edit question
+                                                    </button>
+                                                    <QuestionDeleteButton
+                                                        endpoint={`/api/v2/admin/exams/${examId}/questions/${q.id}`}
+                                                        confirmText={`Remove Q${q.index} from this paper? This is blocked if candidate answers have already been recorded.`}
+                                                    />
+                                                </>
                                             ) : null}
                                             {issueSavedForQuestionId[q.id] ? (
                                                 <span
@@ -1432,6 +1458,7 @@ export function AdminAdvancedPaperViewerClient({
                                     <QuestionMediaLayout
                                         className="mt-3"
                                         imageUrls={display.imageUrls}
+                                        imageSvg={display.imageSvg}
                                         altBase="Question image"
                                         hasText={Boolean(display.questionText.trim())}
                                     >
@@ -1759,6 +1786,7 @@ export function AdminAdvancedPaperViewerClient({
                                                                 <div className="mb-1 text-[11px] opacity-70">Question preview</div>
                                                                 <QuestionMediaLayout
                                                                     imageUrls={editPayload.questionImageUrls}
+                                            imageSvg={editPayload.questionImageSvg}
                                                                     altBase="Question image"
                                                                     hasText={Boolean(editPayload.questionText.trim())}
                                                                     maxImageHeight={320}
@@ -2005,7 +2033,7 @@ export function AdminAdvancedPaperViewerClient({
                     </div>
                 ) : null}
             </div>
-            <PaperJsonEditor endpoint={`/api/v2/admin/exams/${examId}`} open={paperJsonOpen} onClose={() => setPaperJsonOpen(false)} onSaved={() => window.location.reload()} />
+            <PaperJsonEditor endpoint={`/api/v2/admin/exams/${examId}`} open={paperJsonOpen} readOnly={mode === "view"} onClose={() => setPaperJsonOpen(false)} onSaved={() => window.location.reload()} />
         </MathJaxContext>
     );
 }

@@ -160,6 +160,7 @@ export default async function AdminAdvancedPaperViewPage(
                         questionText: q.stemRich,
                         topicName: extractTopicName(q.payload),
                         imageUrls: asStringArrayFromAsset(q.stemAssets),
+                        imageSvg: svgSourceFromAsset(q.stemAssets),
                         options: q.options.map((o) => ({
                             key: o.optionKey,
                             text: o.labelRich,
@@ -185,6 +186,12 @@ export default async function AdminAdvancedPaperViewPage(
             durationMinutes={exam.durationMinutes}
             examInstructions={exam.instructionsRichText}
             questions={questions}
+            availableSections={exam.subjects.flatMap((subject) => subject.sections.map((section) => ({
+                subject: subject.subject,
+                subjectName: subjectNameMap[subject.subject] ?? subject.subject,
+                sectionCode: section.sectionCode,
+                title: section.title,
+            })))}
         />
     );
 }

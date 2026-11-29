@@ -33,50 +33,42 @@ function splitSegments(value: string): Segment[] {
 }
 
 export function MathText({ text, className = "" }: { text: string; className?: string }) {
-    const lines = normalizeLatexSource(text).replace(/<br\s*\/?\s*>/gi, "\n").split(/\r?\n/);
+    const normalizedText = normalizeLatexSource(text).replace(/<br\s*\/?\s*>/gi, "\n");
     return (
-        <div className={`math-text min-w-0 w-full max-w-full space-y-1 [overflow-wrap:anywhere] ${className}`}>
-            {lines.map((line, lineIndex) => (
-                <div
-                    key={`math-line-${lineIndex}`}
-                    className={`min-w-0 w-full max-w-full [overflow-wrap:anywhere] ${line ? "" : "min-h-[1em]"}`}
-                >
-                    {splitSegments(line).map((segment, index) =>
-                        segment.kind === "math" ? (
-                            (() => {
-                                // Keep bordered LaTeX arrays in display mode so MathJax can
-                                // line-break their cells instead of expanding the page width.
-                                const responsiveArray =
-                                    /\\begin\{array\}\s*\{[^}]*\|[^}]*\}/.test(segment.value) &&
-                                    segment.value.includes("&");
-                                // MathJax inline layout cannot reliably wrap very long formulas.
-                                // Render them as display equations so the configured linebreaker
-                                // gets the full question width and keeps every term visible.
-                                const longExpression = segment.value.trim().length >= 48;
-                                const display = segment.display || responsiveArray || longExpression;
-                                const delimiter = display ? "$$" : "$";
-                                return (
-                                    <MathJax
-                                        key={`math-segment-${lineIndex}-${index}`}
-                                        className={responsiveArray ? "math-text-array-table" : undefined}
-                                        inline={!display}
-                                        dynamic
-                                    >
-                                        {`${delimiter}${segment.value || "\\,\u00a0"}${delimiter}`}
-                                    </MathJax>
-                                );
-                            })()
-                        ) : (
-                            <span
-                                key={`text-segment-${lineIndex}-${index}`}
-                                className="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]"
+        <div className={`math-text min-w-0 w-full max-w-full [overflow-wrap:anywhere] ${className}`}>
+            {splitSegments(normalizedText).map((segment, index) =>
+                segment.kind === "math" ? (
+                    (() => {
+                        const responsiveArray =
+                            /\\begin\{array\}\s*\{[^}]*\|[^}]*\}/.test(segment.value) &&
+                            segment.value.includes("&");
+                        const display = segment.display || responsiveArray;
+                        const delimiter = display ? "$$" : "$";
+                        const ScrollWrapper = display ? "div" : "span";
+                        return (
+                            <ScrollWrapper
+                                key={`math-segment-${index}`}
+                                className={`math-scroll${display ? " math-scroll-display" : ""}`}
                             >
-                                {segment.value || "\u00a0"}
-                            </span>
-                        ),
-                    )}
-                </div>
-            ))}
+                                <MathJax
+                                    className={responsiveArray ? "math-text-array-table" : undefined}
+                                    inline={!display}
+                                    dynamic
+                                >
+                                    {`${delimiter}${segment.value || "\\,\u00a0"}${delimiter}`}
+                                </MathJax>
+                            </ScrollWrapper>
+                        );
+                    })()
+                ) : (
+                    <span
+                        key={`text-segment-${index}`}
+                        className="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]"
+                    >
+                        {segment.value || "\u00a0"}
+                    </span>
+                ),
+            )}
         </div>
     );
 }

@@ -75,6 +75,15 @@ mjx-container,
   font-size: 1.25em !important;
 }
 
+mjx-container:not([display="true"]) {
+  display: inline-block !important;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: clip;
+  vertical-align: middle;
+  -webkit-overflow-scrolling: touch;
+}
+
 /* MathJax Explorer injects this inline help icon beside equations. */
 mjx-container > mjx-help {
   display: none !important;
@@ -87,15 +96,63 @@ mjx-container > mjx-help {
 }
 
 .math-text mjx-container {
-  max-width: 100%;
+  max-width: none;
 }
 
-/* Exam content should never create its own horizontal scroll area. */
+.math-scroll {
+  display: inline-block;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: clip;
+  overscroll-behavior-x: contain;
+  vertical-align: middle;
+  -webkit-overflow-scrolling: touch;
+}
+
+.math-scroll-display {
+  display: block;
+  width: 100%;
+}
+
+.math-scroll mjx-container {
+  display: inline-block !important;
+  width: max-content !important;
+  min-width: max-content !important;
+  max-width: none !important;
+  overflow: visible !important;
+}
+
+.math-scroll mjx-container[display="true"] {
+  display: block !important;
+  margin: 0 !important;
+  text-align: left !important;
+}
+
+.rich-stem-table-wrapper,
+.exam-question-table-wrap {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.rich-stem-table,
+.exam-question-table {
+  width: max-content;
+  min-width: 100%;
+  max-width: none;
+  table-layout: auto;
+}
+
+/* Keep overflow inside the question pane, where it can be swiped horizontally. */
 .exam-question-scroll {
   min-width: 0;
   max-width: 100%;
-  overflow-x: hidden !important;
-  overscroll-behavior-x: none;
+  overflow-x: auto !important;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .exam-question-scroll :where(.exam-question-view, .exam-question-stem, .math-text, .rich-stem-table-wrapper, .exam-question-table-wrap) {
@@ -103,28 +160,26 @@ mjx-container > mjx-help {
   max-width: 100%;
 }
 
-.exam-question-scroll mjx-container {
-  min-width: 0 !important;
-  max-width: 100% !important;
+.exam-question-scroll :where(.rich-stem-table-wrapper, .exam-question-table-wrap) {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
-.exam-question-scroll mjx-container[display="true"] {
-  display: block !important;
-  width: 100% !important;
-}
-
-.exam-question-scroll :where(table, thead, tbody, tr, th, td) {
+.exam-question-scroll :where(thead, tbody, tr) {
   min-width: 0;
-  max-width: 100%;
 }
 
 .exam-question-scroll :where(table) {
-  width: 100%;
-  table-layout: fixed;
+  width: max-content;
+  min-width: 100%;
+  max-width: none;
+  table-layout: auto;
 }
 
 .exam-question-scroll :where(th, td) {
-  overflow-wrap: anywhere;
+  max-width: none;
+  overflow-wrap: normal;
   word-break: normal;
 }
 
@@ -134,33 +189,36 @@ mjx-container > mjx-help {
   pointer-events: none !important;
 }
 
-/* Keep long formulas inside report cards; only the formula area scrolls on narrow screens. */
+/* Let report math and tables scroll when rendered content is wider than the card. */
 .report-question-math {
   min-width: 0;
   max-width: 100%;
-  overflow-x: clip;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
   overflow-wrap: anywhere;
+  -webkit-overflow-scrolling: touch;
 }
 
 .report-question-math mjx-container {
-  max-width: 100%;
-  overflow-x: clip;
-  overflow-y: visible;
+  max-width: none;
+  overflow-x: auto;
+  overflow-y: clip;
 }
 
 .report-question-math .overflow-x-auto {
-  overflow-x: clip;
+  overflow-x: auto;
 }
 
 .report-question-math table {
-  width: 100%;
-  min-width: 0;
-  table-layout: fixed;
+  width: max-content;
+  min-width: 100%;
+  max-width: none;
+  table-layout: auto;
 }
 
 .report-question-math th,
 .report-question-math td {
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
 }
 
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 950px) {
@@ -460,29 +518,27 @@ mjx-container > mjx-help {
   }
 
   .exam-question-scroll mjx-container {
-    min-width: 0 !important;
-    max-width: 100% !important;
     font-size: 1.05em !important;
   }
 
-  .exam-question-scroll mjx-container[display="true"] {
-    display: block !important;
-    width: 100% !important;
-    margin: 0.25rem 0 !important;
+  .exam-question-scroll .math-scroll mjx-container {
+    width: max-content !important;
+    min-width: max-content !important;
+    max-width: none !important;
   }
 
   .math-text-array-table {
     display: block !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: 100% !important;
+    width: max-content !important;
+    min-width: max-content !important;
+    max-width: none !important;
   }
 
   .math-text-array-table mjx-container[display="true"] {
     display: block !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: 100% !important;
+    width: max-content !important;
+    min-width: max-content !important;
+    max-width: none !important;
     margin: 0.25rem 0 !important;
     text-align: left !important;
   }
@@ -490,9 +546,9 @@ mjx-container > mjx-help {
   .math-text-array-table mjx-mtable,
   .math-text-array-table mjx-table,
   .math-text-array-table mjx-itable {
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: 100% !important;
+    width: max-content !important;
+    min-width: max-content !important;
+    max-width: none !important;
     box-sizing: border-box;
   }
 
@@ -508,10 +564,10 @@ mjx-container > mjx-help {
 
   .math-text-array-table mjx-mtd,
   .math-text-array-table mjx-mtext {
-    min-width: 0 !important;
-    max-width: 100% !important;
-    white-space: normal !important;
-    overflow-wrap: anywhere !important;
+    min-width: max-content !important;
+    max-width: none !important;
+    white-space: nowrap !important;
+    overflow-wrap: normal !important;
   }
 
   .rich-stem-table-wrapper,
@@ -519,21 +575,24 @@ mjx-container > mjx-help {
     width: 100%;
     min-width: 0;
     max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
   }
 
   .rich-stem-table,
   .exam-question-table {
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-    table-layout: fixed;
+    width: max-content;
+    min-width: 100%;
+    max-width: none;
+    table-layout: auto;
   }
 
   .rich-stem-table-cell,
   .exam-question-table-cell {
     min-width: 0;
     padding: 0.3rem 0.35rem !important;
-    overflow-wrap: anywhere;
+    overflow-wrap: normal;
     word-break: normal;
     vertical-align: top;
   }

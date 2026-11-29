@@ -106,6 +106,7 @@ export default async function AdminPaperViewPage(
     if (!test) notFound();
 
     const questionIds = test.questions.map((item) => item.question.id);
+    const availableSubjects = await prisma.subjectCategory.findMany({ orderBy: { id: "asc" }, select: { id: true, name: true } });
     const [studentIssueRows, adminIssueRows] = await Promise.all([
         questionIds.length
             ? prisma.questionIssueReport.findMany({
@@ -148,6 +149,7 @@ export default async function AdminPaperViewPage(
             testId={test.id}
             testTitle={test.title}
             questions={questions}
+            subjects={availableSubjects}
         />
     );
 }

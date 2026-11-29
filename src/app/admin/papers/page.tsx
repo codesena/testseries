@@ -11,6 +11,7 @@ import { isAdminUsername } from "@/server/admin";
 import { NewPaperJsonButton } from "@/components/admin/NewPaperJsonButton";
 import { PaperMetadataEditor } from "@/components/admin/PaperMetadataEditor";
 import { AdminNavigation } from "@/components/admin/AdminNavigation";
+import { PaperDeleteButton } from "@/components/admin/PaperDeleteButton";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -46,12 +47,12 @@ export default async function AdminPapersPage() {
             },
         }),
         prisma.examV2.findMany({
-            where: { isActive: true },
             orderBy: { createdAt: "desc" },
             select: {
                 id: true,
                 title: true,
                 code: true,
+                isActive: true,
                 createdAt: true,
                 reviewed: true,
                 source: true,
@@ -155,13 +156,16 @@ export default async function AdminPapersPage() {
                                             candidates={mainCandidatesByPaper.get(t.id) ?? []}
                                         />
                                     </div>
-                                    <Link
-                                        href={getAssessmentAdminPaperPath(variant, t.id)}
-                                        className="inline-flex h-9 w-full items-center justify-center rounded-full border px-3 text-xs whitespace-nowrap ui-click md:col-span-2 md:w-auto md:justify-self-end lg:col-span-1 lg:justify-self-auto"
-                                        style={{ borderColor: "var(--border)", background: "var(--muted)" }}
-                                    >
-                                        Open paper
-                                    </Link>
+                                    <div className="flex flex-wrap items-center gap-2 md:col-span-2 md:justify-self-end lg:col-span-1 lg:flex-col lg:items-end lg:justify-self-auto">
+                                        <Link
+                                            href={getAssessmentAdminPaperPath(variant, t.id)}
+                                            className="inline-flex h-9 w-full items-center justify-center rounded-full border px-3 text-xs whitespace-nowrap ui-click md:w-auto"
+                                            style={{ borderColor: "var(--border)", background: "var(--muted)" }}
+                                        >
+                                            Open paper
+                                        </Link>
+                                        <PaperDeleteButton endpoint={`/api/admin/tests/${t.id}`} paperTitle={t.title} />
+                                    </div>
                                 </div>
                             </div>
                         );
@@ -183,7 +187,7 @@ export default async function AdminPapersPage() {
                                     <div className="min-w-0">
                                         <div className="font-medium leading-snug break-words">{p.title}</div>
                                         <div className="mt-1 text-xs opacity-60">
-                                            {getAssessmentLabel("advancedV2")} · {p.code} · {questionCount} question{questionCount === 1 ? "" : "s"} · Created {fmtDate(p.createdAt)}
+                                            {getAssessmentLabel("advancedV2")} · {p.code}{p.isActive ? "" : " · Inactive"} · {questionCount} question{questionCount === 1 ? "" : "s"} · Created {fmtDate(p.createdAt)}
                                         </div>
                                     </div>
                                     <div className="min-w-0">
@@ -194,13 +198,16 @@ export default async function AdminPapersPage() {
                                             candidates={advancedCandidatesByPaper.get(p.id) ?? []}
                                         />
                                     </div>
-                                    <Link
-                                        href={getAssessmentAdminPaperPath("advancedV2", p.id)}
-                                        className="inline-flex h-9 w-full items-center justify-center rounded-full border px-3 text-xs whitespace-nowrap ui-click md:col-span-2 md:w-auto md:justify-self-end lg:col-span-1 lg:justify-self-auto"
-                                        style={{ borderColor: "var(--border)", background: "var(--muted)" }}
-                                    >
-                                        Open paper
-                                    </Link>
+                                    <div className="flex flex-wrap items-center gap-2 md:col-span-2 md:justify-self-end lg:col-span-1 lg:flex-col lg:items-end lg:justify-self-auto">
+                                        <Link
+                                            href={getAssessmentAdminPaperPath("advancedV2", p.id)}
+                                            className="inline-flex h-9 w-full items-center justify-center rounded-full border px-3 text-xs whitespace-nowrap ui-click md:w-auto"
+                                            style={{ borderColor: "var(--border)", background: "var(--muted)" }}
+                                        >
+                                            Open paper
+                                        </Link>
+                                        <PaperDeleteButton endpoint={`/api/v2/admin/exams/${p.id}`} paperTitle={p.title} />
+                                    </div>
                                 </div>
                             </div>
                         );

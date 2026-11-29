@@ -90,6 +90,26 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ testId: strin
     return json({ ok: true, paper });
 }
 
+export async function DELETE(_req: Request, ctx: { params: Promise<{ testId: string }> }) {
+    const access = await gate();
+    if (!access.ok) return access.res;
+
+    const params = Params.safeParse(await ctx.params);
+    if (!params.success) return json({ error: "Invalid test id" }, { status: 400 });
+
+    const test = await prisma.testSeries.findUnique({
+        where: { id: params.data.testId },
+        select: { id: true, title: true, _count: { select: { attempts: true } } },
+    });
+    if (!test) return json({ error: "Paper not found" }, { status: 404 });
+    if (test._count.attempts > 0) {
+        return json({ error: `Cannot delete this paper because it has ${test._count.attempts} attempt(s).` }, { status: 409 });
+    }
+
+    await prisma.testSeries.delete({ where: { id: test.id }, select: { id: true } });
+    return json({ ok: true, deletedTestId: test.id, title: test.title });
+}
+
 export async function PUT(req: Request, ctx: { params: Promise<{ testId: string }> }) {
     const access = await gate();
     if (!access.ok) return access.res;

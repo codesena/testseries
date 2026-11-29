@@ -22,8 +22,8 @@ const mathjaxConfig = {
         a11y: { explorer: false },
     },
     chtml: {
-        displayOverflow: "linebreak",
-        linebreaks: { inline: true, width: "100%" },
+        displayOverflow: "scroll",
+        linebreaks: { inline: false, width: "100%" },
     },
     loader: { load: ["[tex]/mhchem"] },
     tex: {

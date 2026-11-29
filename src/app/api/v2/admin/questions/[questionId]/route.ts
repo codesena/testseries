@@ -24,6 +24,7 @@ const UpdateSchema = z.object({
     questionType: QuestionTypeSchema,
     questionText: z.string().trim().min(1),
     questionImageUrls: z.array(z.string().trim().min(1)).default([]),
+    questionImageSvg: z.string().max(250_000).nullable().optional().refine((value) => value == null || isSafeSvgSource(value), "Question SVG must be self-contained markup without scripts or external references"),
     options: z.array(z.object({
         optionKey: z.string().trim().min(1).max(16),
         // Allow empty option text so admins can keep placeholders while editing.
@@ -160,6 +161,7 @@ export async function GET(
         questionType: question.questionType,
         questionText: question.stemRich,
         questionImageUrls: parseAssetsToUrls(question.stemAssets),
+        questionImageSvg: svgSourceFromAsset(question.stemAssets),
         markingSchemeName: question.marksScheme?.questionType === question.questionType
             ? question.marksScheme.name
             : "",
@@ -246,7 +248,7 @@ export async function PUT(
             where: { id: existing.id },
             data: {
                 stemRich: body.data.questionText,
-                stemAssets: toAssetsValue(body.data.questionImageUrls),
+                stemAssets: toAssetsValue(body.data.questionImageUrls, body.data.questionImageSvg),
                 payload: payloadBase as Prisma.InputJsonValue,
                 marksSchemeId: nextMarkingSchemeId,
             },
