@@ -16,6 +16,10 @@ import {
 import { formatDateTimeIST } from "@/lib/time";
 
 const mathjaxConfig = {
+    chtml: {
+        displayOverflow: "linebreak",
+        linebreaks: { inline: true, width: "100%" },
+    },
     loader: { load: ["[tex]/mhchem"] },
     tex: {
         packages: { "[+]": ["mhchem"] },
@@ -520,7 +524,7 @@ export function AttemptReportClient({ attemptId, adminMode = false }: { attemptI
                                                             >
                                                                 <div className="flex items-start gap-3">
                                                                     <div className="mt-0.5 text-xs font-mono opacity-70">{o.key}.</div>
-                                                                    <div className="report-question-math min-w-0 max-w-full flex-1 overflow-x-auto text-sm leading-relaxed">
+                                                                    <div className="report-question-math min-w-0 max-w-full flex-1 text-sm leading-relaxed">
                                                                         <OptionContent text={o.text} />
 
                                                                         {optionImageUrls.length ? (

@@ -35,16 +35,24 @@ function splitSegments(value: string): Segment[] {
 export function MathText({ text, className = "" }: { text: string; className?: string }) {
     const lines = normalizeLatexSource(text).replace(/<br\s*\/?\s*>/gi, "\n").split(/\r?\n/);
     return (
-        <div className={`space-y-1 ${className}`}>
+        <div className={`math-text min-w-0 max-w-full space-y-1 [overflow-wrap:anywhere] ${className}`}>
             {lines.map((line, lineIndex) => (
-                <div key={`math-line-${lineIndex}`} className={line ? undefined : "min-h-[1em]"}>
+                <div
+                    key={`math-line-${lineIndex}`}
+                    className={`min-w-0 max-w-full [overflow-wrap:anywhere] ${line ? "" : "min-h-[1em]"}`}
+                >
                     {splitSegments(line).map((segment, index) =>
                         segment.kind === "math" ? (
                             <MathJax key={`math-segment-${lineIndex}-${index}`} inline dynamic>
                                 {`$${segment.value || "\\,\u00a0"}$`}
                             </MathJax>
                         ) : (
-                            <span key={`text-segment-${lineIndex}-${index}`} className="whitespace-pre-wrap">{segment.value || "\u00a0"}</span>
+                            <span
+                                key={`text-segment-${lineIndex}-${index}`}
+                                className="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]"
+                            >
+                                {segment.value || "\u00a0"}
+                            </span>
                         ),
                     )}
                 </div>
@@ -78,7 +86,7 @@ export function QuestionContent({
 export function OptionContent({ text, imageUrls = [], className = "" }: { text: string; imageUrls?: string[]; className?: string }) {
     const urls = imageUrls.map((url) => url.trim()).filter(Boolean);
     return (
-        <div className={`min-w-0 ${className}`}>
+        <div className={`min-w-0 max-w-full [overflow-wrap:anywhere] ${className}`}>
             <MathText text={text} />
             {urls.length ? (
                 <MediaImageGroup

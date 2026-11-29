@@ -59,6 +59,10 @@ const ADV_UPLOAD_PREFIX = "jeeadvanced/advance";
 const DEFAULT_UPLOAD_FOLDER = "paper-x";
 
 const mathjaxConfig = {
+    chtml: {
+        displayOverflow: "linebreak",
+        linebreaks: { inline: true, width: "100%" },
+    },
     loader: { load: ["[tex]/mhchem"] },
     tex: {
         packages: { "[+]": ["mhchem"] },
@@ -1481,7 +1485,7 @@ export function AdminAdvancedPaperViewerClient({
                                                 const optionImageUrls = o.imageUrl ? splitUrlList(o.imageUrl) : [];
                                                 const correct = isCorrectOption(display, o.key);
                                                 return (
-                                                    <div key={o.key} className="rounded border p-3" style={{ borderColor: correct ? "rgba(16,185,129,0.7)" : "var(--border)", background: correct ? "rgba(16,185,129,0.12)" : "transparent" }}>
+                                                    <div key={o.key} className="rounded-lg border p-3" style={{ borderColor: correct ? "rgba(16,185,129,0.7)" : "var(--border)", background: correct ? "rgba(16,185,129,0.12)" : "transparent" }}>
                                                         <div className="text-sm">
                                                             <span className="opacity-75">({o.key}) </span>
                                                             <OptionContent text={o.text} />

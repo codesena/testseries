@@ -154,7 +154,7 @@ export const QuestionView = memo(function QuestionView({
                 <QuestionContent text={question.questionText} imageUrls={question.imageUrls ?? []} />
             </div>
 
-            <div className="mt-5 grid gap-2 sm:grid-cols-2">
+            <div className="mt-5 grid min-w-0 gap-2 sm:grid-cols-2">
                 {scheme === "MAINS_NUMERICAL" || scheme === "ADV_NAT" ? (
                     <label
                         className="rounded border p-3 ui-click"
@@ -182,15 +182,15 @@ export const QuestionView = memo(function QuestionView({
                         return (
                             <label
                                 key={o.key}
-                                className={`rounded border p-3 cursor-pointer ui-click ${checked ? "bg-[var(--muted)]" : "bg-transparent"
+                                className={`block w-full min-w-0 rounded-lg border p-3 cursor-pointer ui-click ${checked ? "bg-[var(--muted)]" : "bg-transparent"
                                     }`}
                                 style={{ borderColor: "var(--border)" }}
                             >
-                                <div className="flex items-start gap-3">
+                                <div className="flex min-w-0 items-start gap-3">
                                     <input
                                         type={scheme === "ADV_MULTI_CORRECT" ? "checkbox" : "radio"}
                                         name={scheme === "ADV_MULTI_CORRECT" ? undefined : "opt"}
-                                        className="mt-1"
+                                        className="mt-1 shrink-0"
                                         checked={checked}
                                         onChange={() => {
                                             if (scheme === "ADV_MULTI_CORRECT") {
@@ -203,13 +203,9 @@ export const QuestionView = memo(function QuestionView({
                                             }
                                         }}
                                     />
-                                    <div className="min-w-0 flex-1">
-                                        <div className="flex items-baseline gap-2 min-w-0">
-                                            <span className="text-xs opacity-70 shrink-0">
-                                                ({o.key})
-                                            </span>
-                                            {o.text ? <OptionContent text={o.text} className="text-sm" /> : null}
-                                        </div>
+                                    <div className="shrink-0 text-xs font-mono opacity-70">{o.key}.</div>
+                                    <div className="min-w-0 flex-1 text-sm leading-relaxed">
+                                        {o.text ? <OptionContent text={o.text} /> : null}
 
                                         {optionImageUrls.length ? (
                                             <MediaImageGroup

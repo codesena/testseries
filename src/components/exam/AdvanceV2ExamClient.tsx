@@ -63,6 +63,10 @@ type FlatQuestion = {
 type QuestionTypeKey = V2Question["questionType"];
 
 const mathjaxConfig = {
+    chtml: {
+        displayOverflow: "linebreak",
+        linebreaks: { inline: true, width: "100%" },
+    },
     loader: { load: ["[tex]/mhchem"] },
     tex: {
         packages: { "[+]": ["mhchem"] },
@@ -943,29 +947,30 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                                     </div>
                                     </QuestionMediaLayout>
 
-                                    <div className="grid gap-2 sm:grid-cols-2">
+                                    <div className="grid min-w-0 gap-2 sm:grid-cols-2">
                                         {(activeQuestion.questionType === "SINGLE_CORRECT" || activeQuestion.questionType === "MATCHING_LIST")
                                             ? activeQuestion.options.map((opt) => (
                                                 <button
                                                     type="button"
                                                     key={opt.optionKey}
-                                                    className={`w-full rounded border p-3 cursor-pointer ui-click text-left select-none ${selectedSingle === opt.optionKey ? "bg-[var(--muted)]" : "bg-transparent"}`}
+                                                    className={`w-full min-w-0 rounded-lg border p-3 cursor-pointer ui-click text-left select-none ${selectedSingle === opt.optionKey ? "bg-[var(--muted)]" : "bg-transparent"}`}
                                                     style={{ borderColor: "var(--border)", userSelect: "none", WebkitUserSelect: "none" }}
                                                     onMouseDown={(e) => e.preventDefault()}
                                                     onPointerDown={(e) => e.preventDefault()}
                                                     onClick={() => selectSingleLikeOption(opt.optionKey)}
                                                 >
-                                                    <div className="flex items-center gap-3">
+                                                    <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-3">
                                                         <input
                                                             type="radio"
                                                             name={`single-like-${activeQuestion.questionId}`}
                                                             checked={selectedSingle === opt.optionKey}
                                                             readOnly
-                                                            className="pointer-events-none"
+                                                            className="pointer-events-none mt-1 shrink-0"
                                                         />
-                                                        <span style={{ userSelect: "none", WebkitUserSelect: "none" }}>
-                                                            {opt.optionKey}. <OptionContent text={sanitizeRenderableText(opt.labelRich)} className="inline" />
-                                                        </span>
+                                                        <div className="grid min-w-0 max-w-full grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2 [overflow-wrap:anywhere]" style={{ userSelect: "none", WebkitUserSelect: "none" }}>
+                                                            <span className="text-sm opacity-75">{opt.optionKey}.</span>
+                                                            <OptionContent text={sanitizeRenderableText(opt.labelRich)} className="min-w-0 text-sm" />
+                                                        </div>
                                                     </div>
                                                     {(() => {
                                                         const optionImageUrls = asStringArrayFromAsset(opt.assets);
@@ -990,22 +995,23 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                                                     <button
                                                         type="button"
                                                         key={opt.optionKey}
-                                                        className={`w-full rounded border p-3 cursor-pointer ui-click text-left select-none ${checked ? "bg-[var(--muted)]" : "bg-transparent"}`}
+                                                        className={`w-full min-w-0 rounded-lg border p-3 cursor-pointer ui-click text-left select-none ${checked ? "bg-[var(--muted)]" : "bg-transparent"}`}
                                                         style={{ borderColor: "var(--border)", userSelect: "none", WebkitUserSelect: "none" }}
                                                         onMouseDown={(e) => e.preventDefault()}
                                                         onPointerDown={(e) => e.preventDefault()}
                                                         onClick={() => toggleMultiOption(opt.optionKey)}
                                                     >
-                                                        <div className="flex items-center gap-3">
+                                                        <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-3">
                                                             <input
                                                                 type="checkbox"
                                                                 checked={checked}
                                                                 readOnly
-                                                                className="pointer-events-none"
+                                                                className="pointer-events-none mt-1 shrink-0"
                                                             />
-                                                            <span style={{ userSelect: "none", WebkitUserSelect: "none" }}>
-                                                                {opt.optionKey}. <OptionContent text={sanitizeRenderableText(opt.labelRich)} className="inline" />
-                                                            </span>
+                                                            <div className="grid min-w-0 max-w-full grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2 [overflow-wrap:anywhere]" style={{ userSelect: "none", WebkitUserSelect: "none" }}>
+                                                                <span className="text-sm opacity-75">{opt.optionKey}.</span>
+                                                                <OptionContent text={sanitizeRenderableText(opt.labelRich)} className="min-w-0 text-sm" />
+                                                            </div>
                                                         </div>
                                                         {(() => {
                                                             const optionImageUrls = asStringArrayFromAsset(opt.assets);

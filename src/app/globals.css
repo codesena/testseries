@@ -75,18 +75,43 @@ mjx-container,
   font-size: 1.25em !important;
 }
 
+.math-text {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.math-text mjx-container {
+  max-width: 100%;
+}
+
 /* Keep long formulas inside report cards; only the formula area scrolls on narrow screens. */
 .report-question-math {
   min-width: 0;
   max-width: 100%;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
+  overflow-x: clip;
+  overflow-wrap: anywhere;
 }
 
 .report-question-math mjx-container {
   max-width: 100%;
-  overflow-x: auto;
-  overflow-y: hidden;
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+.report-question-math .overflow-x-auto {
+  overflow-x: clip;
+}
+
+.report-question-math table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+
+.report-question-math th,
+.report-question-math td {
+  overflow-wrap: anywhere;
 }
 
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 950px) {

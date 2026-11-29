@@ -15,6 +15,10 @@ import {
 } from "@/components/common/SlimPageHeader";
 
 const mathjaxConfig = {
+    chtml: {
+        displayOverflow: "linebreak",
+        linebreaks: { inline: true, width: "100%" },
+    },
     loader: { load: ["[tex]/mhchem"] },
     tex: {
         packages: { "[+]": ["mhchem"] },
@@ -629,8 +633,8 @@ export function AdvanceV2ReportClient({ attemptId, adminMode = false }: { attemp
                                                             </div>
                                                         ))}
 
-                                                        <div className="overflow-x-auto rounded-lg border" style={{ borderColor: "var(--border)" }}>
-                                                            <table className="w-full min-w-[540px] border-collapse text-sm sm:text-base">
+                                                        <div className="rounded-lg border" style={{ borderColor: "var(--border)" }}>
+                                                            <table className="w-full table-fixed border-collapse text-sm sm:text-base">
                                                                 <thead>
                                                                     <tr style={{ background: "var(--muted)" }}>
                                                                         <th className="w-1/2 border px-3 py-2 text-left font-semibold" style={{ borderColor: "var(--border)" }}>List-I</th>
@@ -694,7 +698,7 @@ export function AdvanceV2ReportClient({ attemptId, adminMode = false }: { attemp
                                                         >
                                                             <div className="flex items-start gap-3">
                                                                 <div className="mt-0.5 text-xs font-mono opacity-70">{o.optionKey}.</div>
-                                                                <div className="report-question-math min-w-0 max-w-full flex-1 overflow-x-auto text-sm leading-relaxed">
+                                                                <div className="report-question-math min-w-0 max-w-full flex-1 text-sm leading-relaxed">
                                                                     <OptionContent text={sanitizeRenderableText(o.labelRich)} />
 
                                                                     {optionImageUrls.length ? (

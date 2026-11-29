@@ -21,6 +21,10 @@ import { QuestionPalette } from "@/components/exam/QuestionPalette";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 const mathjaxConfig = {
+    chtml: {
+        displayOverflow: "linebreak",
+        linebreaks: { inline: true, width: "100%" },
+    },
     loader: { load: ["[tex]/mhchem"] },
     tex: {
         packages: { "[+]": ["mhchem"] },
@@ -1156,7 +1160,7 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
     );
 
     return (
-        <MathJaxContext version={3} config={mathjaxConfig}>
+        <MathJaxContext config={mathjaxConfig}>
             <div className="min-h-[100dvh] flex flex-col lg:h-[100dvh] lg:min-h-0 lg:overflow-hidden">
                 <header
                     className="exam-topbar sticky top-0 z-50 hidden shrink-0 border-b backdrop-blur-md sm:block"

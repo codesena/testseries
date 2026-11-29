@@ -7,6 +7,10 @@ import { MediaImageGroup } from "@/components/common/QuestionMediaLayout";
 import type { QuestionOption } from "@/lib/types";
 
 const mathjaxConfig = {
+    chtml: {
+        displayOverflow: "linebreak",
+        linebreaks: { inline: true, width: "100%" },
+    },
     loader: { load: ["[tex]/mhchem"] },
     tex: {
         packages: { "[+]": ["mhchem"] },

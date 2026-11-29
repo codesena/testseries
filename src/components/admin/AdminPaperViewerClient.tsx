@@ -44,6 +44,10 @@ const MAINS_UPLOAD_PREFIX = "jeemains/mains";
 const DEFAULT_UPLOAD_FOLDER = "paper-x";
 
 const mathjaxConfig = {
+    chtml: {
+        displayOverflow: "linebreak",
+        linebreaks: { inline: true, width: "100%" },
+    },
     loader: { load: ["[tex]/mhchem"] },
     tex: {
         packages: { "[+]": ["mhchem"] },
@@ -1041,7 +1045,7 @@ export function AdminPaperViewerClient({
                                         <QuestionContent text={display.questionText} imageUrls={display.imageUrls} />
                                     </div>
 
-                                    <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                                    <div className="mt-4 grid min-w-0 gap-2 sm:grid-cols-2">
                                         {display.markingSchemeType === "MAINS_NUMERICAL" || display.markingSchemeType === "ADV_NAT" ? (
                                             <div className="rounded border p-3 text-sm" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
                                                 Correct answer: <span className="font-medium">{formatAnswer(display.correctAnswer)}</span>
@@ -1054,7 +1058,7 @@ export function AdminPaperViewerClient({
                                                 return (
                                                     <div
                                                         key={o.key}
-                                                        className={`rounded border p-3 ${correct ? "ring-1 ring-emerald-500" : ""}`}
+                                                        className={`min-w-0 rounded-lg border p-3 ${correct ? "ring-1 ring-emerald-500" : ""}`}
                                                         style={{ borderColor: "var(--border)", background: "var(--card)" }}
                                                     >
                                                         <div className="flex items-start gap-3">
@@ -1121,7 +1125,7 @@ export function AdminPaperViewerClient({
                                             {editUiMode === "form" ? (
                                                 editPayload ? (
                                                     <div className="mt-2 grid gap-2">
-                                                        <div className="grid gap-2 sm:grid-cols-2">
+                                                        <div className="grid min-w-0 gap-2 sm:grid-cols-2">
                                                             <label className="block">
                                                                 <div className="text-xs opacity-70">Topic</div>
                                                                 <input
@@ -1152,7 +1156,7 @@ export function AdminPaperViewerClient({
                                                         <label className="block">
                                                             <div className="text-xs opacity-70">Question text (supports LaTeX)</div>
                                                             <textarea
-                                                                className="mt-1 w-full min-h-[96px] rounded border px-2.5 py-2 bg-transparent ui-field text-sm"
+                                                                className="mt-1 w-full min-w-0 min-h-[96px] rounded border px-2.5 py-2 bg-transparent ui-field text-sm"
                                                                 style={{ borderColor: "var(--border)", background: "var(--card)" }}
                                                                 value={typeof editPayload.questionText === "string" ? editPayload.questionText : ""}
                                                                 onChange={(e) => updateEditPayload((payload) => { payload.questionText = e.target.value; })}
@@ -1199,7 +1203,7 @@ export function AdminPaperViewerClient({
                                                                 onDrop={onQuestionDrop}
                                                                 onPaste={onQuestionPaste}
                                                             >
-                                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                                                                <div className="grid min-w-0 grid-cols-1 gap-1.5 sm:grid-cols-2">
                                                                     <textarea
                                                                         className="w-full min-h-[72px] rounded border px-2.5 py-1.5 bg-transparent ui-field text-xs"
                                                                         style={{ borderColor: "var(--border)", background: "var(--muted)" }}
@@ -1239,14 +1243,14 @@ export function AdminPaperViewerClient({
                                                         </label>
 
                                                         {!isNumericalEditQuestion ? (
-                                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5">
+                                                            <div className="grid min-w-0 grid-cols-1 gap-1.5 md:grid-cols-2">
                                                                 {(["A", "B", "C", "D"] as const).map((key) => {
                                                                     const option = editOptions.find((opt) => opt.key === key) ?? { key, text: "", imageUrl: null };
                                                                     return (
-                                                                        <div key={`option-editor-${key}`} className="rounded border p-2" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+                                                                        <div key={`option-editor-${key}`} className="min-w-0 rounded border p-2" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
                                                                             <div className="text-xs font-medium">Option {key}</div>
                                                                             <textarea
-                                                                                className="mt-1 w-full min-h-[44px] rounded border px-2 py-1.5 bg-transparent ui-field text-sm"
+                                                                                className="mt-1 w-full min-w-0 min-h-[44px] rounded border px-2 py-1.5 bg-transparent ui-field text-sm"
                                                                                 style={{ borderColor: "var(--border)", background: "var(--muted)" }}
                                                                                 value={option.text}
                                                                                 onChange={(e) => updateEditOptionField(key, { text: e.target.value })}
