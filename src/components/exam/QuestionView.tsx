@@ -151,7 +151,7 @@ export const QuestionView = memo(function QuestionView({
             </div>
 
             <div className="exam-question-stem min-w-0 max-w-full [overflow-wrap:anywhere] text-base leading-relaxed">
-                <QuestionContent text={question.questionText} imageUrls={question.imageUrls ?? []} />
+                <QuestionContent text={question.questionText} imageUrls={question.imageUrls ?? []} imageSvg={question.imageSvg} />
             </div>
 
             <div className="mt-4 grid min-w-0 gap-1.5 sm:grid-cols-2">

@@ -46,6 +46,7 @@ export type IssueQuestionGroup = {
     topicName: string | null;
     questionText: string | null;
     imageUrls: string[] | null;
+    imageSvg: string | null;
     options: unknown;
     reports: IssueReportItem[];
     latestCreatedAt: string;
@@ -191,8 +192,8 @@ export function IssueReportsClient({ groups }: { groups: IssueQuestionGroup[] })
                             ) : null}
 
                             <div className="mt-3 min-w-0 text-base leading-relaxed">
-                                {questionText || g.imageUrls?.length ? (
-                                    <QuestionContent text={questionText} imageUrls={g.imageUrls ?? []} />
+                                {questionText || g.imageUrls?.length || g.imageSvg ? (
+                                    <QuestionContent text={questionText} imageUrls={g.imageUrls ?? []} imageSvg={g.imageSvg} />
                                 ) : (
                                     <div className="text-sm opacity-70">Question not found.</div>
                                 )}

@@ -67,6 +67,7 @@ type ReportPayload = {
             topicName: string;
             questionText: string;
             imageUrls: string[] | null;
+            imageSvg: string | null;
             options: QuestionOption[];
             markingSchemeType: string;
             selectedAnswer: unknown;
@@ -500,7 +501,7 @@ export function AttemptReportClient({ attemptId, adminMode = false }: { attemptI
 
                                         <>
                                             <div className="report-question-math mt-3 min-w-0 max-w-full text-base leading-relaxed">
-                                                <QuestionContent text={q.questionText} imageUrls={q.imageUrls ?? []} />
+                                                <QuestionContent text={q.questionText} imageUrls={q.imageUrls ?? []} imageSvg={q.imageSvg} />
                                             </div>
 
                                             {q.options?.length ? (

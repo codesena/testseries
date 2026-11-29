@@ -4,6 +4,7 @@ import { getAuthUser } from "@/server/auth";
 import { isAdminUsername } from "@/server/admin";
 import { prisma } from "@/server/db";
 import { json } from "@/server/json";
+import { isSafeSvgSource } from "@/lib/svg";
 import { z } from "zod";
 
 export const runtime = "nodejs";
@@ -17,6 +18,7 @@ const Question = z.object({
     topicName: z.string().trim().min(1),
     questionText: z.string().trim().min(1),
     imageUrls: z.unknown().nullable().optional(),
+    imageSvg: z.string().max(250_000).nullable().optional().refine((value) => value == null || isSafeSvgSource(value), "SVG must be valid, self-contained markup without scripts or external references"),
     options: z.unknown(),
     correctAnswer: z.unknown(),
     markingSchemeType: z.nativeEnum(MarkingSchemeType),
@@ -49,7 +51,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ testId: string
             id: true, title: true, totalDurationMinutes: true, isAdvancedFormat: true,
             questions: { orderBy: { orderIndex: "asc" }, select: {
                 orderIndex: true,
-                question: { select: { id: true, subjectId: true, topicName: true, questionText: true, imageUrls: true, options: true, correctAnswer: true, markingSchemeType: true, difficultyRank: true, subject: { select: { name: true } } } },
+                question: { select: { id: true, subjectId: true, topicName: true, questionText: true, imageUrls: true, imageSvg: true, options: true, correctAnswer: true, markingSchemeType: true, difficultyRank: true, subject: { select: { name: true } } } },
             } },
         },
     });
@@ -97,7 +99,7 @@ export async function PUT(req: Request, ctx: { params: Promise<{ testId: string 
             const questionLinks: Prisma.TestQuestionCreateManyInput[] = [];
             for (const [index, item] of body.data.questions.entries()) {
                 const imageUrls: Prisma.InputJsonValue | Prisma.NullableJsonNullValueInput = item.imageUrls == null ? Prisma.JsonNull : item.imageUrls as Prisma.InputJsonValue;
-                const data = { subjectId: item.subjectId, topicName: item.topicName, questionText: item.questionText, imageUrls, options: item.options as Prisma.InputJsonValue, correctAnswer: item.correctAnswer as Prisma.InputJsonValue, markingSchemeType: item.markingSchemeType, difficultyRank: item.difficultyRank ?? null };
+                const data = { subjectId: item.subjectId, topicName: item.topicName, questionText: item.questionText, imageUrls, imageSvg: item.imageSvg ?? null, options: item.options as Prisma.InputJsonValue, correctAnswer: item.correctAnswer as Prisma.InputJsonValue, markingSchemeType: item.markingSchemeType, difficultyRank: item.difficultyRank ?? null };
                 const questionId = item.id ?? randomUUID();
                 if (item.id) {
                     await tx.question.update({ where: { id: item.id }, data });

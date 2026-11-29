@@ -105,6 +105,7 @@ model Question {
   topicName         String
   questionText      String
   imageUrls         Json?
+  imageSvg          String?           @db.Text
   options           Json
   correctAnswer     Json
   markingSchemeType MarkingSchemeType

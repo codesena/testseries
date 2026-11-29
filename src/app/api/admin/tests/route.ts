@@ -3,12 +3,13 @@ import { getAuthUser } from "@/server/auth";
 import { isAdminUsername } from "@/server/admin";
 import { prisma } from "@/server/db";
 import { json } from "@/server/json";
+import { isSafeSvgSource } from "@/lib/svg";
 import { z } from "zod";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const Question = z.object({ subjectId: z.number().int(), topicName: z.string().min(1), questionText: z.string().min(1), imageUrls: z.unknown().nullable().optional(), options: z.unknown(), correctAnswer: z.unknown(), markingSchemeType: z.nativeEnum(MarkingSchemeType), difficultyRank: z.number().int().nullable().optional(), orderIndex: z.number().int().nonnegative().optional() });
+const Question = z.object({ subjectId: z.number().int(), topicName: z.string().min(1), questionText: z.string().min(1), imageUrls: z.unknown().nullable().optional(), imageSvg: z.string().max(250_000).nullable().optional().refine((value) => value == null || isSafeSvgSource(value), "SVG must be valid, self-contained markup without scripts or external references"), options: z.unknown(), correctAnswer: z.unknown(), markingSchemeType: z.nativeEnum(MarkingSchemeType), difficultyRank: z.number().int().nullable().optional(), orderIndex: z.number().int().nonnegative().optional() });
 const Paper = z.object({ title: z.string().min(1).max(256), totalDurationMinutes: z.number().int().positive(), isAdvancedFormat: z.boolean().optional(), questions: z.array(Question) });
 
 async function gate() {
@@ -38,6 +39,7 @@ export async function POST(req: Request) {
                                 topicName: item.topicName,
                                 questionText: item.questionText,
                                 imageUrls: item.imageUrls == null ? Prisma.JsonNull : item.imageUrls as Prisma.InputJsonValue,
+                                imageSvg: item.imageSvg ?? null,
                                 options: item.options as Prisma.InputJsonValue,
                                 correctAnswer: item.correctAnswer as Prisma.InputJsonValue,
                                 markingSchemeType: item.markingSchemeType,

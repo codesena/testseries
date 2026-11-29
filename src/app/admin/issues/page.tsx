@@ -95,6 +95,7 @@ export default async function AdminIssueReportsPage() {
                     topicName: true,
                     questionText: true,
                     imageUrls: true,
+                    imageSvg: true,
                     options: true,
                     subject: { select: { name: true } },
                 },
@@ -118,6 +119,7 @@ export default async function AdminIssueReportsPage() {
                     topicName: true,
                     questionText: true,
                     imageUrls: true,
+                    imageSvg: true,
                     options: true,
                     subject: { select: { name: true } },
                 },
@@ -148,6 +150,7 @@ export default async function AdminIssueReportsPage() {
             topicName: string | null;
             questionText: string | null;
             imageUrls: string[] | null;
+            imageSvg: string | null;
             options: unknown;
             reports: Array<{
                 id: string;
@@ -200,6 +203,7 @@ export default async function AdminIssueReportsPage() {
                 topicName: r.question?.topicName ?? null,
                 questionText: r.question?.questionText ?? null,
                 imageUrls: coerceImageUrls(r.question?.imageUrls),
+                imageSvg: r.question?.imageSvg ?? null,
                 options: r.question?.options ?? null,
                 reports: [reportItem],
                 latestCreatedAt: createdAtIso,
@@ -240,6 +244,7 @@ export default async function AdminIssueReportsPage() {
                 topicName: r.question?.topicName ?? null,
                 questionText: r.question?.questionText ?? null,
                 imageUrls: coerceImageUrls(r.question?.imageUrls),
+                imageSvg: r.question?.imageSvg ?? null,
                 options: r.question?.options ?? null,
                 reports: [reportItem],
                 latestCreatedAt: createdAtIso,

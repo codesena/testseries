@@ -176,6 +176,7 @@ export async function GET(
             topicName: true,
             questionText: true,
             imageUrls: true,
+            imageSvg: true,
             options: true,
             markingSchemeType: true,
         },
@@ -204,6 +205,7 @@ export async function GET(
                 imageUrls: Array.isArray(q.imageUrls)
                     ? (q.imageUrls as unknown[]).map(String)
                     : null,
+                imageSvg: q.imageSvg,
                 options: orderedOptions,
                 markingSchemeType: q.markingSchemeType,
             };

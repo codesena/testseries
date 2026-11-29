@@ -15,6 +15,7 @@ type PaperQuestion = {
     topicName: string;
     questionText: string;
     imageUrls: string[];
+    imageSvg: string | null;
     options: Array<{ key: string; text: string; imageUrl: string | null }>;
     markingSchemeType: "MAINS_SINGLE" | "MAINS_NUMERICAL" | "ADV_MULTI_CORRECT" | "ADV_NAT";
     correctAnswer: unknown;
@@ -24,6 +25,7 @@ type EditPreview = {
     topicName: string;
     questionText: string;
     imageUrls: string[];
+    imageSvg: string | null;
     options: Array<{ key: string; text: string; imageUrl: string | null }>;
     markingSchemeType: "MAINS_SINGLE" | "MAINS_NUMERICAL" | "ADV_MULTI_CORRECT" | "ADV_NAT";
     correctAnswer: unknown;
@@ -401,6 +403,7 @@ export function AdminPaperViewerClient({
                     topicName: string;
                     questionText: string;
                     imageUrls: unknown;
+                    imageSvg: string | null;
                     options: unknown;
                     correctAnswer: unknown;
                     markingSchemeType: "MAINS_SINGLE" | "MAINS_NUMERICAL" | "ADV_MULTI_CORRECT" | "ADV_NAT";
@@ -454,6 +457,7 @@ export function AdminPaperViewerClient({
                     topicName: string;
                     questionText: string;
                     imageUrls: unknown;
+                    imageSvg: string | null;
                     options: unknown;
                     correctAnswer: unknown;
                     markingSchemeType: "MAINS_SINGLE" | "MAINS_NUMERICAL" | "ADV_MULTI_CORRECT" | "ADV_NAT";
@@ -469,6 +473,7 @@ export function AdminPaperViewerClient({
                     topicName: data.question.topicName,
                     questionText: data.question.questionText,
                     imageUrls: asStringArray(data.question.imageUrls),
+                    imageSvg: data.question.imageSvg,
                     options: coerceOptions(data.question.options),
                     markingSchemeType: data.question.markingSchemeType,
                     correctAnswer: data.question.correctAnswer,
@@ -530,6 +535,7 @@ export function AdminPaperViewerClient({
                 topicName: typeof payload.topicName === "string" ? payload.topicName : "",
                 questionText: typeof payload.questionText === "string" ? payload.questionText : "",
                 imageUrls: asStringArray(payload.imageUrls),
+                imageSvg: typeof payload.imageSvg === "string" ? payload.imageSvg : null,
                 options: coerceOptions(payload.options),
                 markingSchemeType: scheme,
                 correctAnswer: payload.correctAnswer,
@@ -915,6 +921,7 @@ export function AdminPaperViewerClient({
                                     topicName: preview.topicName,
                                     questionText: preview.questionText,
                                     imageUrls: preview.imageUrls,
+                                    imageSvg: preview.imageSvg,
                                     options: preview.options,
                                     markingSchemeType: preview.markingSchemeType,
                                     correctAnswer: preview.correctAnswer,
@@ -1047,7 +1054,7 @@ export function AdminPaperViewerClient({
                                     ) : null}
 
                                     <div className="mt-4 text-base leading-relaxed">
-                                        <QuestionContent text={display.questionText} imageUrls={display.imageUrls} />
+                                        <QuestionContent text={display.questionText} imageUrls={display.imageUrls} imageSvg={display.imageSvg} />
                                     </div>
 
                                     <div className="mt-4 grid min-w-0 gap-2 sm:grid-cols-2">
@@ -1238,11 +1245,25 @@ export function AdminPaperViewerClient({
                                                                     </label>
                                                                 </div>
                                                             </div>
+                                                            <div className="mt-2">
+                                                                <div className="text-xs opacity-70">Question SVG source (stored in the database)</div>
+                                                                <textarea
+                                                                    className="mt-1 w-full min-w-0 min-h-[140px] rounded border px-2.5 py-2 bg-transparent ui-field font-mono text-xs"
+                                                                    style={{ borderColor: "var(--border)", background: "var(--card)" }}
+                                                                    value={typeof editPayload.imageSvg === "string" ? editPayload.imageSvg : ""}
+                                                                    onChange={(e) => updateEditPayload((payload) => { payload.imageSvg = e.target.value || null; })}
+                                                                    disabled={loadingEdit || savingEdit}
+                                                                    placeholder="Paste one complete <svg>...</svg> diagram here (up to 250 KB)"
+                                                                    spellCheck={false}
+                                                                />
+                                                                <div className="mt-1 text-[10px] opacity-60">SVG scripts, external references, and files larger than 250 KB are not rendered.</div>
+                                                            </div>
                                                             <div className="mt-2 rounded border p-2" style={{ borderColor: "var(--border)", background: "var(--muted)" }}>
                                                                 <div className="mb-1 text-[11px] opacity-70">Question preview</div>
                                                                 <QuestionContent
                                                                     text={String(editPayload.questionText ?? "")}
                                                                     imageUrls={asStringArray(editPayload.imageUrls)}
+                                                                    imageSvg={typeof editPayload.imageSvg === "string" ? editPayload.imageSvg : null}
                                                                 />
                                                             </div>
                                                         </label>

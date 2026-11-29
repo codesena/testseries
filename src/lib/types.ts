@@ -15,6 +15,7 @@ export type AttemptQuestion = {
     topicName: string;
     questionText: string;
     imageUrls: string[] | null;
+    imageSvg: string | null;
     options: QuestionOption[];
     markingSchemeType: string;
 };

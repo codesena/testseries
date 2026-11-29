@@ -3,6 +3,7 @@ import { getAuthUser } from "@/server/auth";
 import { isAdminUsername } from "@/server/admin";
 import { prisma } from "@/server/db";
 import { json } from "@/server/json";
+import { isSafeSvgSource } from "@/lib/svg";
 import { z } from "zod";
 
 export const runtime = "nodejs";
@@ -15,6 +16,7 @@ const UpdateSchema = z.object({
     topicName: z.string().trim().min(1).max(400),
     questionText: z.string().trim().min(1),
     imageUrls: z.unknown().nullable(),
+    imageSvg: z.string().max(250_000).nullable().optional().refine((value) => value == null || isSafeSvgSource(value), "SVG must be valid, self-contained markup without scripts or external references"),
     options: z.unknown(),
     correctAnswer: z.unknown(),
     markingSchemeType: z.nativeEnum(MarkingSchemeType),
@@ -48,6 +50,7 @@ export async function GET(
             topicName: true,
             questionText: true,
             imageUrls: true,
+            imageSvg: true,
             options: true,
             correctAnswer: true,
             markingSchemeType: true,
@@ -103,6 +106,7 @@ export async function PUT(
             topicName: body.data.topicName,
             questionText: body.data.questionText,
             imageUrls: imageUrlsInput,
+            imageSvg: body.data.imageSvg,
             options: body.data.options as Prisma.InputJsonValue,
             correctAnswer: body.data.correctAnswer as Prisma.InputJsonValue,
             markingSchemeType: body.data.markingSchemeType,
@@ -114,6 +118,7 @@ export async function PUT(
             topicName: true,
             questionText: true,
             imageUrls: true,
+            imageSvg: true,
             options: true,
             correctAnswer: true,
             markingSchemeType: true,

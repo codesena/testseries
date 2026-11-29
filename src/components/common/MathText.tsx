@@ -84,16 +84,19 @@ export function MathText({ text, className = "" }: { text: string; className?: s
 export function QuestionContent({
     text,
     imageUrls = [],
+    imageSvg,
     className = "",
 }: {
     text: string;
     imageUrls?: string[];
+    imageSvg?: string | null;
     className?: string;
 }) {
     const urls = imageUrls.map((url) => url.trim()).filter(Boolean);
     return (
         <QuestionMediaLayout
             imageUrls={urls}
+            imageSvg={imageSvg}
             altBase="Question image"
             hasText={Boolean(text.trim())}
             className={`exam-question-media-layout min-w-0 max-w-full [overflow-wrap:anywhere] leading-relaxed ${className}`.trim()}

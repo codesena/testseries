@@ -3,12 +3,14 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { optimizeImageDelivery } from "@/lib/image-delivery";
+import { svgSourceToDataUrl } from "@/lib/svg";
 import styles from "./QuestionMediaLayout.module.css";
 
 export type MediaImageVariant = "question" | "option" | "inline";
 
 export type MediaImageGroupProps = {
     imageUrls: string[];
+    imageSvgs?: string[];
     altBase: string;
     variant?: MediaImageVariant;
     maxColumns?: number;
@@ -25,6 +27,7 @@ function cleanUrls(imageUrls: string[]) {
 /** Renders an image set without a carousel or horizontal scrolling. */
 export function MediaImageGroup({
     imageUrls,
+    imageSvgs = [],
     altBase,
     variant = "question",
     maxColumns,
@@ -34,11 +37,18 @@ export function MediaImageGroup({
     onImageAspectRatio,
 }: MediaImageGroupProps) {
     const urls = cleanUrls(imageUrls);
+    const images = [
+        ...urls.map((url) => ({ key: url, src: optimizeImageDelivery(url) })),
+        ...imageSvgs.flatMap((svg, index) => {
+            const src = svgSourceToDataUrl(svg);
+            return src ? [{ key: `svg:${index}`, src }] : [];
+        }),
+    ];
     const [imageRatios, setImageRatios] = useState<Record<string, number>>({});
     const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
     const closeButtonRef = useRef<HTMLButtonElement>(null);
     const triggerButtonRef = useRef<HTMLButtonElement | null>(null);
-    const lightboxUrl = lightboxIndex === null ? null : urls[lightboxIndex] ?? null;
+    const lightboxUrl = lightboxIndex === null ? null : images[lightboxIndex]?.src ?? null;
 
     useEffect(() => {
         if (variant !== "question" || lightboxIndex === null || !lightboxUrl) return;
@@ -62,9 +72,9 @@ export function MediaImageGroup({
         };
     }, [lightboxIndex, lightboxUrl, variant]);
 
-    if (!urls.length) return null;
+    if (!images.length) return null;
 
-    const columns = Math.min(urls.length, maxColumns ?? (variant === "option" ? 2 : urls.length));
+    const columns = Math.min(images.length, maxColumns ?? (variant === "option" ? 2 : images.length));
     const groupClass = variant === "option"
         ? styles.optionImages
         : variant === "inline"
@@ -84,18 +94,18 @@ export function MediaImageGroup({
         <>
             <div
                 className={`${groupClass} ${className}`.trim()}
-                data-responsive-columns={maxColumns == null && urls.length > 1 ? "true" : undefined}
+                data-responsive-columns={maxColumns == null && images.length > 1 ? "true" : undefined}
                 style={{
                     "--media-columns": columns,
                     "--media-image-height": `${maxImageHeight}px`,
                     "--media-frame-ratio": frameAspectRatio,
                 } as CSSProperties}
             >
-                {urls.map((url, index) => (
+                {images.map((image, index) => (
                     <div
                         className={styles.imageFrame}
-                        key={`${url}-${index}`}
-                        style={{ "--media-frame-ratio": imageRatios[url] ?? frameAspectRatio } as CSSProperties}
+                        key={`${image.key}-${index}`}
+                        style={{ "--media-frame-ratio": imageRatios[image.key] ?? frameAspectRatio } as CSSProperties}
                     >
                         {variant === "question" ? (
                             <button
@@ -110,25 +120,25 @@ export function MediaImageGroup({
                             >
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img
-                                    src={optimizeImageDelivery(url)}
+                                    src={image.src}
                                     alt={`${altBase} ${index + 1}`}
                                     className={styles.image}
                                     loading="lazy"
                                     decoding="async"
                                     referrerPolicy="no-referrer"
-                                    onLoad={(event) => handleImageLoad(url, event.currentTarget)}
+                                    onLoad={(event) => handleImageLoad(image.key, event.currentTarget)}
                                 />
                             </button>
                         ) : (
                             /* eslint-disable-next-line @next/next/no-img-element */
                             <img
-                                src={optimizeImageDelivery(url)}
+                                src={image.src}
                                 alt={`${altBase} ${index + 1}`}
                                 className={styles.image}
                                 loading="lazy"
                                 decoding="async"
                                 referrerPolicy="no-referrer"
-                                onLoad={(event) => handleImageLoad(url, event.currentTarget)}
+                                onLoad={(event) => handleImageLoad(image.key, event.currentTarget)}
                             />
                         )}
                     </div>
@@ -175,6 +185,7 @@ export function MediaImageGroup({
 export type QuestionMediaLayoutProps = {
     children: ReactNode;
     imageUrls: string[];
+    imageSvg?: string | null;
     altBase?: string;
     hasText?: boolean;
     className?: string;
@@ -190,6 +201,7 @@ export type QuestionMediaLayoutProps = {
 export function QuestionMediaLayout({
     children,
     imageUrls,
+    imageSvg,
     altBase = "Question image",
     hasText = true,
     className = "",
@@ -201,13 +213,15 @@ export function QuestionMediaLayout({
     horizontalAspectThreshold = 2,
 }: QuestionMediaLayoutProps) {
     const urls = cleanUrls(imageUrls);
-    const signature = urls.join("\u0000");
+    const svgSources = imageSvg?.trim() ? [imageSvg] : [];
+    const signature = `${urls.join("\u0000")}\u0000${svgSources.map((svg) => `${svg.length}:${svg.slice(0, 64)}`).join("\u0000")}`;
     const [imageRatios, setImageRatios] = useState<{ signature: string; ratios: Record<string, number> }>({ signature: "", ratios: {} });
-    if (!urls.length) return <div className={className}>{children}</div>;
+    if (!urls.length && !svgSources.length) return <div className={className}>{children}</div>;
 
-    const isMultipleImageQuestion = urls.length > 1;
+    const isMultipleImageQuestion = urls.length + svgSources.length > 1;
     const currentRatios = imageRatios.signature === signature ? imageRatios.ratios : {};
-    const singleImageIsWide = !isMultipleImageQuestion && (currentRatios[urls[0]] ?? 0) >= horizontalAspectThreshold;
+    const singleImageKey = urls[0] ?? "svg:0";
+    const singleImageIsWide = !isMultipleImageQuestion && (currentRatios[singleImageKey] ?? 0) >= horizontalAspectThreshold;
     const placeImagesAboveText = isMultipleImageQuestion || singleImageIsWide;
 
     return (
@@ -215,6 +229,7 @@ export function QuestionMediaLayout({
             {hasText ? <div className={`${styles.questionText} ${textClassName}`.trim()}>{children}</div> : null}
             <MediaImageGroup
                 imageUrls={urls}
+                imageSvgs={svgSources}
                 altBase={altBase}
                 variant="question"
                 maxColumns={maxColumns}

@@ -58,6 +58,7 @@ type ConsolidatedQuestion = {
     topicName: string;
     questionText: string;
     imageUrls: string[] | null;
+    imageSvg: string | null;
     markingSchemeType: string;
     options: QuestionOption[];
     correctAnswer: unknown;
@@ -238,7 +239,7 @@ export function ConsolidatedReportView({ data }: { data: ConsolidatedReportData 
                         </div>
 
                         <div className="mt-3 text-base leading-relaxed">
-                            <QuestionContent text={q.questionText} imageUrls={q.imageUrls ?? []} />
+                            <QuestionContent text={q.questionText} imageUrls={q.imageUrls ?? []} imageSvg={q.imageSvg} />
                         </div>
 
                         {q.options.length ? (
