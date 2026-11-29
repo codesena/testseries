@@ -12,7 +12,7 @@ function asStringArray(value: unknown): string[] {
     return value.map(String).map((v) => v.trim()).filter(Boolean);
 }
 
-function coerceQuestionOptions(value: unknown): Array<{ key: string; text: string; imageUrl: string | null }> {
+function coerceQuestionOptions(value: unknown): Array<{ key: string; text: string; imageUrl: string | null; imageSvg: string | null }> {
     let parsed = value;
 
     if (typeof parsed === "string") {
@@ -24,17 +24,19 @@ function coerceQuestionOptions(value: unknown): Array<{ key: string; text: strin
     }
 
     if (Array.isArray(parsed)) {
-        const out: Array<{ key: string; text: string; imageUrl: string | null }> = [];
+        const out: Array<{ key: string; text: string; imageUrl: string | null; imageSvg: string | null }> = [];
         for (const item of parsed) {
             if (!item || typeof item !== "object") continue;
             const maybeKey = (item as { key?: unknown }).key;
             if (typeof maybeKey !== "string") continue;
             const maybeText = (item as { text?: unknown }).text;
             const maybeImageUrl = (item as { imageUrl?: unknown }).imageUrl;
+            const maybeImageSvg = (item as { imageSvg?: unknown }).imageSvg;
             out.push({
                 key: maybeKey,
                 text: typeof maybeText === "string" ? maybeText : "",
                 imageUrl: typeof maybeImageUrl === "string" ? maybeImageUrl.trim() : null,
+                imageSvg: typeof maybeImageSvg === "string" ? maybeImageSvg : null,
             });
         }
         return out;
@@ -43,20 +45,22 @@ function coerceQuestionOptions(value: unknown): Array<{ key: string; text: strin
     if (parsed && typeof parsed === "object") {
         return Object.entries(parsed as Record<string, unknown>).map(([key, raw]) => {
             if (typeof raw === "string") {
-                return { key, text: raw, imageUrl: null as string | null };
+                return { key, text: raw, imageUrl: null as string | null, imageSvg: null as string | null };
             }
 
             if (raw && typeof raw === "object") {
                 const maybeText = (raw as { text?: unknown }).text;
                 const maybeImageUrl = (raw as { imageUrl?: unknown }).imageUrl;
+                const maybeImageSvg = (raw as { imageSvg?: unknown }).imageSvg;
                 return {
                     key,
                     text: typeof maybeText === "string" ? maybeText : "",
                     imageUrl: typeof maybeImageUrl === "string" ? maybeImageUrl.trim() : null,
+                    imageSvg: typeof maybeImageSvg === "string" ? maybeImageSvg : null,
                 };
             }
 
-            return { key, text: "", imageUrl: null as string | null };
+            return { key, text: "", imageUrl: null as string | null, imageSvg: null as string | null };
         });
     }
 

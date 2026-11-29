@@ -9,6 +9,7 @@ import { OptionContent } from "@/components/common/MathText";
 import { MediaImageGroup, QuestionMediaLayout } from "@/components/common/QuestionMediaLayout";
 import { MobilePaletteToggle, MobileQuestionPaletteSheet } from "@/components/exam/MobileQuestionPalette";
 import { normalizeLatexSource } from "@/lib/latex";
+import { svgSourceFromAsset } from "@/lib/svg";
 
 type V2Question = {
     questionId: string;
@@ -1012,7 +1013,7 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                                                         >
                                                             {opt.optionKey}
                                                         </span>
-                                                        <OptionContent text={sanitizeRenderableText(opt.labelRich)} className="exam-option-content min-w-0 flex-1 text-sm leading-normal" />
+                                                        <OptionContent text={sanitizeRenderableText(opt.labelRich)} imageSvg={svgSourceFromAsset(opt.assets)} className="exam-option-content min-w-0 flex-1 text-sm leading-normal" />
                                                     </div>
                                                     {(() => {
                                                         const optionImageUrls = asStringArrayFromAsset(opt.assets);
@@ -1059,7 +1060,7 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                                                             >
                                                                 {opt.optionKey}
                                                             </span>
-                                                            <OptionContent text={sanitizeRenderableText(opt.labelRich)} className="exam-option-content min-w-0 flex-1 text-sm leading-normal" />
+                                                            <OptionContent text={sanitizeRenderableText(opt.labelRich)} imageSvg={svgSourceFromAsset(opt.assets)} className="exam-option-content min-w-0 flex-1 text-sm leading-normal" />
                                                         </div>
                                                         {(() => {
                                                             const optionImageUrls = asStringArrayFromAsset(opt.assets);

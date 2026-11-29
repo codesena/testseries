@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/server/db";
 import { json } from "@/server/json";
 import { ensureAdminGate } from "@/server/exam-v2/admin";
+import { isSafeSvgSource, svgSourceFromAsset } from "@/lib/svg";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,6 +29,7 @@ const UpdateSchema = z.object({
         // Allow empty option text so admins can keep placeholders while editing.
         labelRich: z.string().trim(),
         imageUrls: z.array(z.string().trim().min(1)).default([]),
+        imageSvg: z.string().max(250_000).nullable().optional().refine((value) => value == null || isSafeSvgSource(value), "Option SVG must be self-contained markup without scripts or external references"),
     })).default([]),
     correctAnswerText: z.string().trim().optional(),
     markingSchemeName: z.preprocess(
@@ -61,10 +63,14 @@ function parseCorrectAnswer(
     return Number.isFinite(parsed) ? parsed : null;
 }
 
-function toAssetsValue(urls: string[]): Prisma.InputJsonValue | Prisma.NullableJsonNullValueInput {
+function toAssetsValue(urls: string[], imageSvg?: string | null): Prisma.InputJsonValue | Prisma.NullableJsonNullValueInput {
     const cleaned = urls.map((u) => u.trim()).filter(Boolean);
-    if (!cleaned.length) return Prisma.JsonNull;
-    return { imageUrls: cleaned };
+    const svg = imageSvg?.trim();
+    if (!cleaned.length && !svg) return Prisma.JsonNull;
+    return {
+        ...(cleaned.length ? { imageUrls: cleaned } : {}),
+        ...(svg ? { imageSvg: svg } : {}),
+    };
 }
 
 function parseAssetsToUrls(value: unknown): string[] {
@@ -161,6 +167,7 @@ export async function GET(
             optionKey: o.optionKey,
             labelRich: o.labelRich,
             imageUrls: parseAssetsToUrls(o.assets),
+            imageSvg: svgSourceFromAsset(o.assets),
         })),
         correctAnswerText: toCorrectAnswerText(question.questionType, payloadObj?.correctAnswer),
         availableMarkingSchemes: availableMarkingSchemes.map((s) => s.name),
@@ -269,7 +276,7 @@ export async function PUT(
                     where: { id: existingOption.id },
                     data: {
                         labelRich: option.labelRich,
-                        assets: toAssetsValue(option.imageUrls),
+                        assets: toAssetsValue(option.imageUrls, option.imageSvg),
                         sortOrder: idx,
                         isCorrect,
                     },
@@ -281,7 +288,7 @@ export async function PUT(
                         questionId: existing.id,
                         optionKey: option.optionKey,
                         labelRich: option.labelRich,
-                        assets: toAssetsValue(option.imageUrls),
+                        assets: toAssetsValue(option.imageUrls, option.imageSvg),
                         sortOrder: idx,
                         isCorrect,
                     },

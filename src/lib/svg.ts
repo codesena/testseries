@@ -23,3 +23,33 @@ export function svgSourceToDataUrl(svgSource: string): string | null {
     if (!isSafeSvgSource(svg)) return null;
     return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
+
+/** Validate SVG source fields stored in either array or keyed option JSON. */
+export function areOptionSvgSourcesSafe(options: unknown): boolean {
+    let value = options;
+    if (typeof value === "string") {
+        try {
+            value = JSON.parse(value);
+        } catch {
+            return true;
+        }
+    }
+
+    const rows = Array.isArray(value)
+        ? value
+        : value && typeof value === "object"
+            ? Object.values(value as Record<string, unknown>)
+            : [];
+
+    return rows.every((row) => {
+        if (!row || typeof row !== "object") return true;
+        const imageSvg = (row as Record<string, unknown>).imageSvg;
+        return imageSvg == null || (typeof imageSvg === "string" && isSafeSvgSource(imageSvg));
+    });
+}
+
+export function svgSourceFromAsset(value: unknown): string | null {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+    const source = (value as Record<string, unknown>).imageSvg;
+    return typeof source === "string" && isSafeSvgSource(source) ? source : null;
+}

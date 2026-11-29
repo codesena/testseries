@@ -9,6 +9,7 @@ import { MediaImageGroup, QuestionMediaLayout } from "@/components/common/Questi
 import { PaperJsonEditor } from "./PaperJsonEditor";
 import { OptionContent } from "@/components/common/MathText";
 import { composeInstructionSections, splitInstructionSections } from "@/lib/instructions";
+import { svgSourceFromAsset } from "@/lib/svg";
 
 type QuestionType = "SINGLE_CORRECT" | "MULTI_CORRECT" | "MATCHING_LIST" | "NAT_INTEGER" | "NAT_DECIMAL";
 
@@ -22,7 +23,7 @@ type AdvancedPaperQuestion = {
     questionType: QuestionType;
     questionText: string;
     imageUrls: string[];
-    options: Array<{ key: string; text: string; imageUrl: string | null }>;
+    options: Array<{ key: string; text: string; imageUrl: string | null; imageSvg: string | null }>;
     correctAnswer: unknown;
     markingSchemeName: string | null;
 };
@@ -32,7 +33,7 @@ type EditPayload = {
     questionText: string;
     questionImageUrls: string[];
     markingSchemeName?: string;
-    options: Array<{ optionKey: string; labelRich: string; imageUrls: string[] }>;
+    options: Array<{ optionKey: string; labelRich: string; imageUrls: string[]; imageSvg: string | null }>;
     correctAnswerText: string;
     availableMarkingSchemes?: string[];
 };
@@ -299,6 +300,7 @@ function toEditPayload(q: AdvancedPaperQuestion): EditPayload {
             optionKey: o.key,
             labelRich: o.text,
             imageUrls: o.imageUrl ? splitUrlList(o.imageUrl) : [],
+            imageSvg: o.imageSvg,
         })),
         markingSchemeName: q.markingSchemeName ?? "",
         correctAnswerText: formatAnswer(q.correctAnswer),
@@ -324,9 +326,10 @@ function coerceEditPayload(value: unknown): EditPayload | null {
                 optionKey,
                 labelRich: String(row.labelRich ?? ""),
                 imageUrls: asStringArray(row.imageUrls),
+                imageSvg: typeof row.imageSvg === "string" ? row.imageSvg : null,
             };
         })
-        .filter((item): item is { optionKey: string; labelRich: string; imageUrls: string[] } => Boolean(item));
+        .filter((item): item is { optionKey: string; labelRich: string; imageUrls: string[]; imageSvg: string | null } => Boolean(item));
 
     return {
         questionType,
@@ -617,7 +620,7 @@ export function AdminAdvancedPaperViewerClient({
         setEditError(null);
     }
 
-    function updateEditOptionField(optionKey: string, patch: { labelRich?: string; imageUrls?: string[] }) {
+    function updateEditOptionField(optionKey: string, patch: { labelRich?: string; imageUrls?: string[]; imageSvg?: string | null }) {
         updateEditPayload((payload) => {
             const current = Array.isArray(payload.options) ? payload.options : [];
             const options = current
@@ -630,9 +633,10 @@ export function AdminAdvancedPaperViewerClient({
                         optionKey: key,
                         labelRich: String(row.labelRich ?? ""),
                         imageUrls: asStringArray(row.imageUrls),
+                        imageSvg: typeof row.imageSvg === "string" ? row.imageSvg : null,
                     };
                 })
-                .filter((x): x is { optionKey: string; labelRich: string; imageUrls: string[] } => Boolean(x));
+                .filter((x): x is { optionKey: string; labelRich: string; imageUrls: string[]; imageSvg: string | null } => Boolean(x));
 
             const idx = options.findIndex((o) => o.optionKey === optionKey);
             if (idx >= 0) {
@@ -640,9 +644,10 @@ export function AdminAdvancedPaperViewerClient({
                     ...options[idx],
                     labelRich: patch.labelRich !== undefined ? patch.labelRich : options[idx].labelRich,
                     imageUrls: patch.imageUrls !== undefined ? patch.imageUrls : options[idx].imageUrls,
+                    imageSvg: patch.imageSvg !== undefined ? patch.imageSvg : options[idx].imageSvg,
                 };
             } else {
-                options.push({ optionKey, labelRich: patch.labelRich ?? "", imageUrls: patch.imageUrls ?? [] });
+                options.push({ optionKey, labelRich: patch.labelRich ?? "", imageUrls: patch.imageUrls ?? [], imageSvg: patch.imageSvg ?? null });
             }
 
             payload.options = options;
@@ -702,6 +707,7 @@ export function AdminAdvancedPaperViewerClient({
                 key: o.optionKey,
                 text: o.labelRich,
                 imageUrl: o.imageUrls.join("\n") || null,
+                imageSvg: o.imageSvg,
             })),
             correctAnswer: parseCorrectAnswerForUi(payload.questionType, payload.correctAnswerText),
         };
@@ -772,6 +778,7 @@ export function AdminAdvancedPaperViewerClient({
                     key: o.optionKey,
                     text: o.labelRich,
                     imageUrl: parseAssetsToUrls(o.assets).join("\n") || null,
+                    imageSvg: svgSourceFromAsset(o.assets),
                 })),
                 correctAnswer: payloadObj?.correctAnswer ?? sourceQuestion.correctAnswer,
             };
@@ -1493,7 +1500,7 @@ export function AdminAdvancedPaperViewerClient({
                                                     <div key={o.key} className="rounded-lg border p-3" style={{ borderColor: correct ? "rgba(16,185,129,0.7)" : "var(--border)", background: correct ? "rgba(16,185,129,0.12)" : "transparent" }}>
                                                         <div className="text-sm">
                                                             <span className="opacity-75">({o.key}) </span>
-                                                            <OptionContent text={o.text} />
+                                                            <OptionContent text={o.text} imageSvg={o.imageSvg} />
                                                         </div>
                                                         {optionImageUrls.length ? (
                                                             <MediaImageGroup
@@ -1777,9 +1784,19 @@ export function AdminAdvancedPaperViewerClient({
                                                                         <div className="mt-1 rounded border px-2 py-1 text-xs" style={{ borderColor: "var(--border)", background: "var(--muted)" }}>
                                                                             <div className="mb-1 opacity-70">Preview</div>
                                                                             <div className="text-sm leading-relaxed">
-                                                                                <OptionContent text={option.labelRich} />
+                                                                                <OptionContent text={option.labelRich} imageSvg={option.imageSvg} />
                                                                             </div>
                                                                         </div>
+                                                                        <textarea
+                                                                            className="mt-1 w-full min-h-[90px] rounded border px-2 py-1.5 bg-transparent ui-field font-mono text-[10px]"
+                                                                            style={{ borderColor: "var(--border)", background: "var(--card)" }}
+                                                                            value={option.imageSvg ?? ""}
+                                                                            onChange={(e) => updateEditOptionField(option.optionKey, { imageSvg: e.target.value || null })}
+                                                                            disabled={loadingEdit || savingEdit}
+                                                                            placeholder={`Option ${option.optionKey} SVG source (<svg>...</svg>)`}
+                                                                            spellCheck={false}
+                                                                        />
+                                                                        <div className="mt-1 text-[10px] opacity-60">Optional self-contained SVG; maximum 250 KB.</div>
 
                                                                         <div
                                                                             className="mt-1 grid grid-cols-1 sm:grid-cols-2 gap-1.5 rounded border p-1.5"

@@ -106,11 +106,21 @@ export function QuestionContent({
     );
 }
 
-export function OptionContent({ text, imageUrls = [], className = "" }: { text: string; imageUrls?: string[]; className?: string }) {
+export function OptionContent({ text, imageUrls = [], imageSvg, className = "" }: { text: string; imageUrls?: string[]; imageSvg?: string | null; className?: string }) {
     const urls = imageUrls.map((url) => url.trim()).filter(Boolean);
     return (
         <div className={`min-w-0 max-w-full [overflow-wrap:anywhere] ${className}`}>
             <MathText text={text} />
+            {imageSvg ? (
+                <MediaImageGroup
+                    imageUrls={[]}
+                    imageSvgs={[imageSvg]}
+                    altBase="Option image"
+                    variant="option"
+                    maxImageHeight={320}
+                    className="mt-2"
+                />
+            ) : null}
             {urls.length ? (
                 <MediaImageGroup
                     imageUrls={urls}

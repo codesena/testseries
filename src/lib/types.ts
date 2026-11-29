@@ -7,7 +7,7 @@ export type TestListItem = {
     _count: { questions: number };
 };
 
-export type QuestionOption = { key: string; text: string; imageUrl?: string | null };
+export type QuestionOption = { key: string; text: string; imageUrl?: string | null; imageSvg?: string | null };
 
 export type AttemptQuestion = {
     id: string;

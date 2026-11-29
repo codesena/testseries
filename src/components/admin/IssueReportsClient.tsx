@@ -73,10 +73,12 @@ function toOptionFromValue(key: string, raw: unknown): QuestionOption {
         const row = raw as Record<string, unknown>;
         const maybeText = row.text;
         const maybeImageUrl = row.imageUrl;
+        const maybeImageSvg = row.imageSvg;
         return {
             key,
             text: typeof maybeText === "string" ? maybeText : "",
             imageUrl: typeof maybeImageUrl === "string" ? maybeImageUrl : null,
+            imageSvg: typeof maybeImageSvg === "string" ? maybeImageSvg : null,
         };
     }
 
@@ -213,9 +215,9 @@ export function IssueReportsClient({ groups }: { groups: IssueQuestionGroup[] })
                                                 <div className="flex items-start gap-3">
                                                     <div className="mt-0.5 text-xs opacity-70 shrink-0">({o.key})</div>
                                                     <div className="min-w-0 flex-1">
-                                                        {o.text ? (
+                                                        {o.text || o.imageSvg ? (
                                                             <div className="text-sm min-w-0 overflow-x-auto">
-                                                                <OptionContent text={o.text} />
+                                                                <OptionContent text={o.text} imageSvg={o.imageSvg} />
                                                             </div>
                                                         ) : null}
 

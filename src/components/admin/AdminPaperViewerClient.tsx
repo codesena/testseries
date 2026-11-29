@@ -16,7 +16,7 @@ type PaperQuestion = {
     questionText: string;
     imageUrls: string[];
     imageSvg: string | null;
-    options: Array<{ key: string; text: string; imageUrl: string | null }>;
+    options: Array<{ key: string; text: string; imageUrl: string | null; imageSvg: string | null }>;
     markingSchemeType: "MAINS_SINGLE" | "MAINS_NUMERICAL" | "ADV_MULTI_CORRECT" | "ADV_NAT";
     correctAnswer: unknown;
 };
@@ -26,7 +26,7 @@ type EditPreview = {
     questionText: string;
     imageUrls: string[];
     imageSvg: string | null;
-    options: Array<{ key: string; text: string; imageUrl: string | null }>;
+    options: Array<{ key: string; text: string; imageUrl: string | null; imageSvg: string | null }>;
     markingSchemeType: "MAINS_SINGLE" | "MAINS_NUMERICAL" | "ADV_MULTI_CORRECT" | "ADV_NAT";
     correctAnswer: unknown;
 };
@@ -98,33 +98,36 @@ function isCorrectOption(markingSchemeType: PaperQuestion["markingSchemeType"], 
     return false;
 }
 
-function coerceOptions(value: unknown): Array<{ key: string; text: string; imageUrl: string | null }> {
+function coerceOptions(value: unknown): Array<{ key: string; text: string; imageUrl: string | null; imageSvg: string | null }> {
     if (Array.isArray(value)) {
-        const out: Array<{ key: string; text: string; imageUrl: string | null }> = [];
+        const out: Array<{ key: string; text: string; imageUrl: string | null; imageSvg: string | null }> = [];
         for (const item of value) {
             if (!item || typeof item !== "object") continue;
             const k = (item as { key?: unknown }).key;
             if (typeof k !== "string") continue;
             const t = (item as { text?: unknown }).text;
             const i = (item as { imageUrl?: unknown }).imageUrl;
-            out.push({ key: k, text: typeof t === "string" ? t : "", imageUrl: typeof i === "string" ? i : null });
+            const svg = (item as { imageSvg?: unknown }).imageSvg;
+            out.push({ key: k, text: typeof t === "string" ? t : "", imageUrl: typeof i === "string" ? i : null, imageSvg: typeof svg === "string" ? svg : null });
         }
         return out;
     }
 
     if (value && typeof value === "object") {
         return Object.entries(value as Record<string, unknown>).map(([key, raw]) => {
-            if (typeof raw === "string") return { key, text: raw, imageUrl: null as string | null };
+            if (typeof raw === "string") return { key, text: raw, imageUrl: null as string | null, imageSvg: null as string | null };
             if (raw && typeof raw === "object") {
                 const t = (raw as { text?: unknown }).text;
                 const i = (raw as { imageUrl?: unknown }).imageUrl;
+                const svg = (raw as { imageSvg?: unknown }).imageSvg;
                 return {
                     key,
                     text: typeof t === "string" ? t : "",
                     imageUrl: typeof i === "string" ? i : null,
+                    imageSvg: typeof svg === "string" ? svg : null,
                 };
             }
-            return { key, text: "", imageUrl: null as string | null };
+            return { key, text: "", imageUrl: null as string | null, imageSvg: null as string | null };
         });
     }
 
@@ -293,7 +296,7 @@ export function AdminPaperViewerClient({
         setEditError(null);
     }
 
-    function updateEditOptionField(optionKey: string, patch: { text?: string; imageUrl?: string | null }) {
+    function updateEditOptionField(optionKey: string, patch: { text?: string; imageUrl?: string | null; imageSvg?: string | null }) {
         updateEditPayload((payload) => {
             const nextOptions = coerceOptions(payload.options);
             const existingIndex = nextOptions.findIndex((opt) => opt.key === optionKey);
@@ -304,18 +307,20 @@ export function AdminPaperViewerClient({
                     ...prev,
                     text: patch.text !== undefined ? patch.text : prev.text,
                     imageUrl: patch.imageUrl !== undefined ? patch.imageUrl : prev.imageUrl,
+                    imageSvg: patch.imageSvg !== undefined ? patch.imageSvg : prev.imageSvg,
                 };
             } else {
                 nextOptions.push({
                     key: optionKey,
                     text: patch.text ?? "",
                     imageUrl: patch.imageUrl ?? null,
+                    imageSvg: patch.imageSvg ?? null,
                 });
             }
 
-            const asObject: Record<string, { text: string; imageUrl: string | null }> = {};
+            const asObject: Record<string, { text: string; imageUrl: string | null; imageSvg: string | null }> = {};
             for (const opt of nextOptions) {
-                asObject[opt.key] = { text: opt.text, imageUrl: opt.imageUrl };
+                asObject[opt.key] = { text: opt.text, imageUrl: opt.imageUrl, imageSvg: opt.imageSvg };
             }
             payload.options = asObject;
         });
@@ -1076,7 +1081,7 @@ export function AdminPaperViewerClient({
                                                         <div className="flex items-start gap-3">
                                                             <div className="text-xs font-mono opacity-70">{o.key}.</div>
                                                             <div className="min-w-0 flex-1 text-sm leading-relaxed">
-                                                                <OptionContent text={o.text} />
+                                                                {o.text || o.imageSvg ? <OptionContent text={o.text} imageSvg={o.imageSvg} /> : null}
 
                                                                 {optionImageUrls.length ? (
                                                                     <MediaImageGroup
@@ -1271,7 +1276,7 @@ export function AdminPaperViewerClient({
                                                         {!isNumericalEditQuestion ? (
                                                             <div className="grid min-w-0 grid-cols-1 gap-1.5 md:grid-cols-2">
                                                                 {(["A", "B", "C", "D"] as const).map((key) => {
-                                                                    const option = editOptions.find((opt) => opt.key === key) ?? { key, text: "", imageUrl: null };
+                                                                    const option = editOptions.find((opt) => opt.key === key) ?? { key, text: "", imageUrl: null, imageSvg: null };
                                                                     return (
                                                                         <div key={`option-editor-${key}`} className="min-w-0 rounded border p-2" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
                                                                             <div className="text-xs font-medium">Option {key}</div>
@@ -1286,9 +1291,19 @@ export function AdminPaperViewerClient({
                                                                             <div className="mt-1 rounded border px-2 py-1 text-xs" style={{ borderColor: "var(--border)", background: "var(--muted)" }}>
                                                                                 <div className="mb-1 opacity-70">Preview</div>
                                                                                 <div className="text-sm leading-relaxed">
-                                                                                    <OptionContent text={option.text} />
+                                                                                    <OptionContent text={option.text} imageSvg={option.imageSvg} />
                                                                                 </div>
                                                                             </div>
+                                                                            <textarea
+                                                                                className="mt-1 w-full min-w-0 min-h-[90px] rounded border px-2 py-1.5 bg-transparent ui-field font-mono text-[10px]"
+                                                                                style={{ borderColor: "var(--border)", background: "var(--card)" }}
+                                                                                value={option.imageSvg ?? ""}
+                                                                                onChange={(e) => updateEditOptionField(key, { imageSvg: e.target.value || null })}
+                                                                                disabled={loadingEdit || savingEdit}
+                                                                                placeholder={`Option ${key} SVG source (<svg>...</svg>)`}
+                                                                                spellCheck={false}
+                                                                            />
+                                                                            <div className="mt-1 text-[10px] opacity-60">Optional self-contained SVG for this option; maximum 250 KB.</div>
                                                                             <div
                                                                                 className="mt-1 grid grid-cols-1 sm:grid-cols-2 gap-1.5 rounded border p-1.5"
                                                                                 style={{ borderColor: "var(--border)", background: "var(--muted)" }}

@@ -531,7 +531,7 @@ export function AttemptReportClient({ attemptId, adminMode = false }: { attemptI
                                                                 <div className="flex items-start gap-3">
                                                                     <div className="mt-0.5 text-xs font-mono opacity-70">{o.key}.</div>
                                                                     <div className="report-question-math min-w-0 max-w-full flex-1 text-sm leading-relaxed">
-                                                                        <OptionContent text={o.text} />
+                                                                        <OptionContent text={o.text} imageSvg={o.imageSvg} />
 
                                                                         {optionImageUrls.length ? (
                                                                             <MediaImageGroup

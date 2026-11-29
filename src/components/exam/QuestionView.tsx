@@ -220,7 +220,7 @@ export const QuestionView = memo(function QuestionView({
                                         {o.key}
                                     </span>
                                     <div className="min-w-0 flex-1 text-sm leading-normal">
-                                        {o.text ? <OptionContent text={o.text} className="exam-option-content" /> : null}
+                                        {o.text || o.imageSvg ? <OptionContent text={o.text} imageSvg={o.imageSvg} className="exam-option-content" /> : null}
 
                                         {optionImageUrls.length ? (
                                             <MediaImageGroup

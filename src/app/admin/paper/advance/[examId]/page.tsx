@@ -3,6 +3,7 @@ import { getAuthUser } from "@/server/auth";
 import { isAdminUsername } from "@/server/admin";
 import { prisma } from "@/server/db";
 import { extractQuestionOrderFromPayload } from "@/lib/examV2QuestionOrder";
+import { svgSourceFromAsset } from "@/lib/svg";
 import { AdminAdvancedPaperViewerClient } from "@/components/admin/AdminAdvancedPaperViewerClient";
 
 export const runtime = "nodejs";
@@ -163,6 +164,7 @@ export default async function AdminAdvancedPaperViewPage(
                             key: o.optionKey,
                             text: o.labelRich,
                             imageUrl: asStringArrayFromAsset(o.assets).join("\n") || null,
+                            imageSvg: svgSourceFromAsset(o.assets),
                         })),
                         markingSchemeName: q.marksScheme?.name ?? null,
                         correctAnswer: extractCorrectAnswer({

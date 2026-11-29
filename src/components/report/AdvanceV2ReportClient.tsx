@@ -5,6 +5,7 @@ import { MathJax, MathJaxContext } from "better-react-mathjax";
 import { useEffect, useMemo, useState } from "react";
 import { apiGet } from "@/lib/api";
 import { formatDateTimeIST } from "@/lib/time";
+import { svgSourceFromAsset } from "@/lib/svg";
 import { MediaImageGroup, QuestionMediaLayout } from "@/components/common/QuestionMediaLayout";
 import { RichStemContent } from "@/components/common/RichStemContent";
 import { OptionContent } from "@/components/common/MathText";
@@ -704,7 +705,7 @@ export function AdvanceV2ReportClient({ attemptId, adminMode = false }: { attemp
                                                             <div className="flex items-start gap-3">
                                                                 <div className="mt-0.5 text-xs font-mono opacity-70">{o.optionKey}.</div>
                                                                 <div className="report-question-math min-w-0 max-w-full flex-1 text-sm leading-relaxed">
-                                                                    <OptionContent text={sanitizeRenderableText(o.labelRich)} />
+                                                                    <OptionContent text={sanitizeRenderableText(o.labelRich)} imageSvg={svgSourceFromAsset(o.assets)} />
 
                                                                     {optionImageUrls.length ? (
                                                                         <MediaImageGroup

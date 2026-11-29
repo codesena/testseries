@@ -260,7 +260,7 @@ export function ConsolidatedReportView({ data }: { data: ConsolidatedReportData 
                                             <div className="flex items-start gap-2">
                                                 <span className="text-xs opacity-70 shrink-0">({o.key})</span>
                                                 <div className="min-w-0 flex-1">
-                                                    {o.text ? <OptionContent text={o.text} /> : null}
+                                                    {o.text || o.imageSvg ? <OptionContent text={o.text} imageSvg={o.imageSvg} /> : null}
 
                                                     {optionImageUrls.length ? (
                                                         <MediaImageGroup

@@ -4,7 +4,7 @@ import { getAuthUser } from "@/server/auth";
 import { isAdminUsername } from "@/server/admin";
 import { prisma } from "@/server/db";
 import { json } from "@/server/json";
-import { isSafeSvgSource } from "@/lib/svg";
+import { areOptionSvgSourcesSafe, isSafeSvgSource } from "@/lib/svg";
 import { z } from "zod";
 
 export const runtime = "nodejs";
@@ -19,7 +19,7 @@ const Question = z.object({
     questionText: z.string().trim().min(1),
     imageUrls: z.unknown().nullable().optional(),
     imageSvg: z.string().max(250_000).nullable().optional().refine((value) => value == null || isSafeSvgSource(value), "SVG must be valid, self-contained markup without scripts or external references"),
-    options: z.unknown(),
+    options: z.unknown().refine(areOptionSvgSourcesSafe, "Option SVGs must be self-contained markup without scripts or external references"),
     correctAnswer: z.unknown(),
     markingSchemeType: z.nativeEnum(MarkingSchemeType),
     difficultyRank: z.number().int().nullable().optional(),
