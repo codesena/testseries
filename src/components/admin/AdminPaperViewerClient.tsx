@@ -44,6 +44,11 @@ const MAINS_UPLOAD_PREFIX = "jeemains/mains";
 const DEFAULT_UPLOAD_FOLDER = "paper-x";
 
 const mathjaxConfig = {
+    options: {
+        enableExplorer: false,
+        enableExplorerHelp: false,
+        a11y: { explorer: false },
+    },
     chtml: {
         displayOverflow: "linebreak",
         linebreaks: { inline: true, width: "100%" },

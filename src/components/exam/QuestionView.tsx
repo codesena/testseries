@@ -108,13 +108,13 @@ export const QuestionView = memo(function QuestionView({
     }
 
     return (
-        <div className="space-y-3">
+        <div className="exam-question-view space-y-2 sm:space-y-3">
             <div className="exam-question-header-row grid min-h-8 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 sm:flex sm:flex-wrap sm:gap-y-1.5">
                 <div className="min-w-0 text-sm font-medium">
                     <span className="opacity-70">Q{questionNumber ?? "?"}</span>
                 </div>
                 <div className="exam-mobile-timer-group inline-flex min-w-0 items-center justify-self-center gap-1.5 sm:hidden">
-                    <span className="max-w-28 truncate text-[10px] opacity-75">{question.subject.name}</span>
+                    <span className="exam-mobile-subject max-w-28 truncate text-[10px] opacity-75">{question.subject.name}</span>
                     <span
                         className="exam-mobile-timer inline-flex h-8 min-w-0 items-center rounded-full border px-2.5 text-[11px] font-mono whitespace-nowrap"
                         style={{
@@ -129,13 +129,13 @@ export const QuestionView = memo(function QuestionView({
                 </div>
                 <div className="flex shrink-0 items-center justify-self-end gap-1 whitespace-nowrap sm:ml-auto sm:gap-2">
                     <span
-                        className={`inline-flex min-h-7 items-center rounded-full border px-1.5 text-[9px] font-medium whitespace-nowrap sm:px-2.5 sm:text-[11px] ${statusBadgeClass(paletteStatus)}`}
+                        className={`exam-question-status inline-flex min-h-7 items-center rounded-full border px-1.5 text-[9px] font-medium whitespace-nowrap sm:px-2.5 sm:text-[11px] ${statusBadgeClass(paletteStatus)}`}
                         style={{ borderColor: "var(--border)" }}
                     >
                         {statusLabel(paletteStatus)}
                     </span>
                     <button
-                        className="inline-flex min-h-8 items-center justify-center rounded-full border px-2 text-[10px] whitespace-nowrap ui-click sm:px-2.5 sm:text-[11px]"
+                        className="exam-question-issue inline-flex min-h-8 items-center justify-center rounded-full border px-2 text-[10px] whitespace-nowrap ui-click sm:px-2.5 sm:text-[11px]"
                         style={{ borderColor: "var(--border)", background: "transparent" }}
                         onClick={() => {
                             setIssueOpen(true);
@@ -144,13 +144,13 @@ export const QuestionView = memo(function QuestionView({
                         }}
                         type="button"
                     >
-                        <span className="sm:hidden">Issue</span>
-                        <span className="hidden sm:inline">Report issue</span>
+                        <span className="exam-mobile-issue-label sm:hidden">Issue</span>
+                        <span className="exam-desktop-issue-label hidden sm:inline">Report issue</span>
                     </button>
                 </div>
             </div>
 
-            <div className="text-base leading-relaxed">
+            <div className="exam-question-stem min-w-0 max-w-full [overflow-wrap:anywhere] text-base leading-relaxed">
                 <QuestionContent text={question.questionText} imageUrls={question.imageUrls ?? []} />
             </div>
 
@@ -183,6 +183,9 @@ export const QuestionView = memo(function QuestionView({
                             <label
                                 key={o.key}
                                 className="group block w-full min-w-0 cursor-pointer rounded-lg border p-2 text-left transition-all focus-within:ring-2 focus-within:ring-blue-500/50 ui-click hover:shadow-sm"
+                                onClickCapture={() => {
+                                    if (scheme !== "ADV_MULTI_CORRECT") onSetAnswer(o.key);
+                                }}
                                 style={{
                                     borderColor: checked ? "rgba(59,130,246,0.85)" : "var(--border)",
                                     background: checked ? "rgba(59,130,246,0.12)" : "transparent",
@@ -217,7 +220,7 @@ export const QuestionView = memo(function QuestionView({
                                         {o.key}
                                     </span>
                                     <div className="min-w-0 flex-1 text-sm leading-normal">
-                                        {o.text ? <OptionContent text={o.text} /> : null}
+                                        {o.text ? <OptionContent text={o.text} className="exam-option-content" /> : null}
 
                                         {optionImageUrls.length ? (
                                             <MediaImageGroup

@@ -15,6 +15,11 @@ import {
 } from "@/components/common/SlimPageHeader";
 
 const mathjaxConfig = {
+    options: {
+        enableExplorer: false,
+        enableExplorerHelp: false,
+        a11y: { explorer: false },
+    },
     chtml: {
         displayOverflow: "linebreak",
         linebreaks: { inline: true, width: "100%" },

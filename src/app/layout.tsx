@@ -25,6 +25,7 @@ export default function RootLayout({
     <html
       lang="en"
       className={`${appSans.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
       <head>
         <link rel="preconnect" href="https://res.cloudinary.com" crossOrigin="" />

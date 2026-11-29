@@ -8,6 +8,11 @@ import { apiPost } from "@/lib/api";
 import type { QuestionOption } from "@/lib/types";
 
 const mathjaxConfig = {
+    options: {
+        enableExplorer: false,
+        enableExplorerHelp: false,
+        a11y: { explorer: false },
+    },
     chtml: {
         displayOverflow: "linebreak",
         linebreaks: { inline: true, width: "100%" },

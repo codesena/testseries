@@ -7,6 +7,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { RichStemContent } from "@/components/common/RichStemContent";
 import { OptionContent } from "@/components/common/MathText";
 import { MediaImageGroup, QuestionMediaLayout } from "@/components/common/QuestionMediaLayout";
+import { MobilePaletteToggle, MobileQuestionPaletteSheet } from "@/components/exam/MobileQuestionPalette";
 import { normalizeLatexSource } from "@/lib/latex";
 
 type V2Question = {
@@ -63,6 +64,11 @@ type FlatQuestion = {
 type QuestionTypeKey = V2Question["questionType"];
 
 const mathjaxConfig = {
+    options: {
+        enableExplorer: false,
+        enableExplorerHelp: false,
+        a11y: { explorer: false },
+    },
     chtml: {
         displayOverflow: "linebreak",
         linebreaks: { inline: true, width: "100%" },
@@ -244,6 +250,7 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
     const [submitting, setSubmitting] = useState(false);
     const [timeLabel, setTimeLabel] = useState<string>("--:--");
     const [submitConfirmOpen, setSubmitConfirmOpen] = useState(false);
+    const [paletteOpen, setPaletteOpen] = useState(false);
     const [saveNextNotice, setSaveNextNotice] = useState<string | null>(null);
     const baseTimeByQidRef = useRef<Record<string, number>>({});
     const activeEnteredAtRef = useRef<number | null>(null);
@@ -688,7 +695,7 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
 
     const paletteContent = (
         <>
-            <div className="rounded-xl border p-2.5" style={{ borderColor: "var(--border)", background: "var(--muted)" }}>
+            <div className="exam-palette-progress rounded-xl border p-2.5" style={{ borderColor: "var(--border)", background: "var(--muted)" }}>
                 <div className="flex items-center justify-between gap-2 text-xs">
                     <span className="font-medium">Progress</span>
                     <span className="opacity-75">{progressPercent}% · {markedCount} marked</span>
@@ -704,7 +711,7 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                 </div>
             </div>
 
-            <div className="mt-2.5 grid grid-cols-3 gap-1.5">
+            <div className="exam-palette-subjects mt-2.5 grid grid-cols-3 gap-1.5">
                 {subjects.map((subject) => {
                     const active = activeSubject === subject;
                     return (
@@ -716,6 +723,7 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                                 }`}
                             style={{ borderColor: "var(--border)" }}
                             onClick={() => {
+                                setPaletteOpen(false);
                                 setActiveSubject(subject);
                                 const first = questions.find((q) => q.subject === subject);
                                 if (first) {
@@ -742,6 +750,7 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                                 }`}
                             style={{ borderColor: "var(--border)" }}
                             onClick={() => {
+                                setPaletteOpen(false);
                                 setActiveQuestionType(type);
                                 const first = filteredQuestions.find((q) => q.questionType === type);
                                 if (first) {
@@ -765,6 +774,7 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                             key={q.questionId}
                             type="button"
                             onClick={() => {
+                                setPaletteOpen(false);
                                 void goToQuestion(q.questionId);
                             }}
                             className={`min-h-9 min-w-9 sm:min-h-10 sm:min-w-10 rounded-lg border aspect-square text-xs flex items-center justify-center ui-click ${statusTone(status)} ${active ? "ring-2 ring-sky-500/75" : ""}`}
@@ -799,7 +809,7 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
 
     return (
         <MathJaxContext config={mathjaxConfig}>
-            <div className="min-h-[100dvh] flex flex-col lg:h-[100dvh] lg:min-h-0 lg:overflow-hidden">
+            <div className="exam-app-shell min-h-[100dvh] flex flex-col lg:h-[100dvh] lg:min-h-0 lg:overflow-hidden">
                 <header
                     className="exam-topbar sticky top-0 z-50 hidden shrink-0 border-b backdrop-blur-md sm:block"
                     style={{
@@ -850,13 +860,13 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                     </div>
                 </header>
 
-                <div className={`flex-1 transition lg:min-h-0 lg:overflow-hidden ${submitConfirmOpen ? "blur-sm pointer-events-none select-none" : ""}`}>
-                    <div className="max-w-[1680px] mx-auto w-full px-3 sm:px-6 py-2 sm:py-3 lg:h-full">
-                        <div className="grid grid-cols-1 gap-3 lg:h-full lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_280px]">
+                <div className={`exam-app-content flex-1 transition lg:min-h-0 lg:overflow-hidden ${submitConfirmOpen ? "blur-sm pointer-events-none select-none" : ""}`}>
+                    <div className="exam-app-frame max-w-[1680px] mx-auto w-full px-3 sm:px-6 py-2 sm:py-3 lg:h-full">
+                        <div className="exam-app-grid grid grid-cols-1 gap-3 lg:h-full lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_280px]">
                             <main className="exam-question-panel flex h-[calc(100dvh-1rem)] min-h-96 min-w-0 flex-col rounded-2xl border p-3 sm:h-[calc(100dvh-7rem)] sm:p-4 lg:h-full lg:min-h-0" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
                                 <div
                                     ref={questionContentRef}
-                                    className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain pb-3"
+                                    className="exam-question-scroll min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain pb-3"
                                 >
                                     <div className="exam-question-header-row grid min-h-8 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 sm:flex sm:flex-wrap sm:gap-y-1.5">
                                         <div className="min-w-0 text-xs font-medium sm:mr-auto sm:text-sm">
@@ -865,7 +875,7 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                                             <span className="hidden sm:inline">{formatSectionLabel(activeQuestion.sectionCode)}</span>
                                         </div>
                                         <div className="exam-mobile-timer-group inline-flex min-w-0 items-center justify-self-center gap-1.5 sm:hidden">
-                                            <span className="max-w-28 truncate text-[10px] opacity-75">{activeQuestion.subject}</span>
+                                            <span className="exam-mobile-subject max-w-28 truncate text-[10px] opacity-75">{activeQuestion.subject}</span>
                                             <span
                                                 className="exam-mobile-timer inline-flex h-8 min-w-0 items-center rounded-full border px-2.5 text-[11px] font-mono whitespace-nowrap"
                                                 style={{
@@ -886,7 +896,7 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                                                 {statusLabel(statusByQid[activeQuestion.questionId] ?? "NOT_VISITED")}
                                             </span>
                                             <span
-                                                className="inline-flex min-h-7 items-center rounded-full border px-1.5 text-[9px] font-medium whitespace-nowrap sm:px-2.5 sm:text-[11px]"
+                                                className="exam-question-type-badge inline-flex min-h-7 items-center rounded-full border px-1.5 text-[9px] font-medium whitespace-nowrap sm:px-2.5 sm:text-[11px]"
                                                 style={{ borderColor: "var(--border)", background: "var(--muted)" }}
                                             >
                                                 {questionTypeLabel(activeQuestion.questionType)}
@@ -898,8 +908,9 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                                         imageUrls={questionImageUrls}
                                         altBase="Question image"
                                         hasText={Boolean(activeQuestion.stemRich.trim())}
+                                        className="exam-question-media-layout"
                                     >
-                                    <div className="text-base whitespace-pre-wrap leading-relaxed">
+                                    <div className="exam-question-stem min-w-0 max-w-full [overflow-wrap:anywhere] text-base whitespace-pre-wrap leading-relaxed">
                                         {activeQuestion.questionType === "MATCHING_LIST" && parsedMatchingStem ? (
                                             <div className="space-y-3">
                                                 {parsedMatchingStem.intro.map((line, idx) => (
@@ -908,23 +919,23 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                                                     </div>
                                                 ))}
 
-                                                <div className="overflow-x-auto rounded-lg border" style={{ borderColor: "var(--border)" }}>
-                                                    <table className="w-full min-w-[540px] border-collapse text-sm sm:text-base">
+                                                <div className="exam-question-table-wrap min-w-0 max-w-full rounded-lg border" style={{ borderColor: "var(--border)" }}>
+                                                    <table className="exam-question-table w-full table-fixed border-collapse text-sm sm:text-base">
                                                         <thead>
                                                             <tr style={{ background: "var(--muted)" }}>
-                                                                <th className="w-1/2 border px-3 py-2 text-left font-semibold" style={{ borderColor: "var(--border)" }}>List-I</th>
-                                                                <th className="w-1/2 border px-3 py-2 text-left font-semibold" style={{ borderColor: "var(--border)" }}>List-II</th>
+                                                                <th className="exam-question-table-cell w-1/2 border px-3 py-2 text-left font-semibold" style={{ borderColor: "var(--border)" }}>List-I</th>
+                                                                <th className="exam-question-table-cell w-1/2 border px-3 py-2 text-left font-semibold" style={{ borderColor: "var(--border)" }}>List-II</th>
                                                             </tr>
                                                         </thead>
                                                         <tbody>
                                                             {Array.from({ length: Math.max(parsedMatchingStem.listI.length, parsedMatchingStem.listII.length) }).map((_, idx) => (
                                                                 <tr key={`row-${idx}`}>
-                                                                    <td className="align-top border px-3 py-2" style={{ borderColor: "var(--border)" }}>
+                                                                    <td className="exam-question-table-cell align-top border px-3 py-2" style={{ borderColor: "var(--border)" }}>
                                                                         {parsedMatchingStem.listI[idx]
                                                                             ? <RichStemContent text={sanitizeRenderableText(normalizeMatchingLineForMathJax(parsedMatchingStem.listI[idx]))} />
                                                                             : null}
                                                                     </td>
-                                                                    <td className="align-top border px-3 py-2" style={{ borderColor: "var(--border)" }}>
+                                                                    <td className="exam-question-table-cell align-top border px-3 py-2" style={{ borderColor: "var(--border)" }}>
                                                                         {parsedMatchingStem.listII[idx]
                                                                             ? <RichStemContent text={sanitizeRenderableText(normalizeMatchingLineForMathJax(parsedMatchingStem.listII[idx]))} />
                                                                             : null}
@@ -962,9 +973,7 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                                                         userSelect: "none",
                                                         WebkitUserSelect: "none",
                                                     }}
-                                                    onMouseDown={(e) => e.preventDefault()}
-                                                    onPointerDown={(e) => e.preventDefault()}
-                                                    onClick={() => selectSingleLikeOption(opt.optionKey)}
+                                                    onClickCapture={() => selectSingleLikeOption(opt.optionKey)}
                                                 >
                                                     <div className="flex min-w-0 items-start gap-2 [overflow-wrap:anywhere]" style={{ userSelect: "none", WebkitUserSelect: "none" }}>
                                                         <span
@@ -977,7 +986,7 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                                                         >
                                                             {opt.optionKey}
                                                         </span>
-                                                        <OptionContent text={sanitizeRenderableText(opt.labelRich)} className="min-w-0 flex-1 text-sm leading-normal" />
+                                                        <OptionContent text={sanitizeRenderableText(opt.labelRich)} className="exam-option-content min-w-0 flex-1 text-sm leading-normal" />
                                                     </div>
                                                     {(() => {
                                                         const optionImageUrls = asStringArrayFromAsset(opt.assets);
@@ -1011,9 +1020,7 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                                                             userSelect: "none",
                                                             WebkitUserSelect: "none",
                                                         }}
-                                                        onMouseDown={(e) => e.preventDefault()}
-                                                        onPointerDown={(e) => e.preventDefault()}
-                                                        onClick={() => toggleMultiOption(opt.optionKey)}
+                                                        onClickCapture={() => toggleMultiOption(opt.optionKey)}
                                                     >
                                                         <div className="flex min-w-0 items-start gap-2 [overflow-wrap:anywhere]" style={{ userSelect: "none", WebkitUserSelect: "none" }}>
                                                             <span
@@ -1026,7 +1033,7 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                                                             >
                                                                 {opt.optionKey}
                                                             </span>
-                                                            <OptionContent text={sanitizeRenderableText(opt.labelRich)} className="min-w-0 flex-1 text-sm leading-normal" />
+                                                            <OptionContent text={sanitizeRenderableText(opt.labelRich)} className="exam-option-content min-w-0 flex-1 text-sm leading-normal" />
                                                         </div>
                                                         {(() => {
                                                             const optionImageUrls = asStringArrayFromAsset(opt.assets);
@@ -1072,18 +1079,18 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                                 </div>
 
                                 <div
-                                    className="z-20 -mx-3 shrink-0 border-t px-3 pt-3 sm:-mx-4 sm:px-4"
+                                    className="exam-bottom-actions z-20 -mx-3 shrink-0 border-t px-3 pt-3 sm:-mx-4 sm:px-4"
                                     style={{
                                         borderColor: "var(--border)",
                                         background: "color-mix(in srgb, var(--card) 94%, transparent)",
-                                        paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom))",
+                                        paddingBottom: "calc(0.375rem + env(safe-area-inset-bottom))",
                                         backdropFilter: "blur(12px)",
                                     }}
                                 >
                                     {saveNextNotice ? <div className="mb-2 text-xs text-amber-500" role="alert">{saveNextNotice}</div> : null}
-                                    <div className="grid sm:hidden grid-cols-2 gap-2">
+                                    <div className="exam-mobile-action-buttons hidden grid-cols-7 gap-1.5 sm:hidden">
                                         <button
-                                            className="inline-flex min-h-11 items-center justify-center rounded-full border px-2 text-xs whitespace-nowrap ui-click"
+                                            className="col-span-2 inline-flex min-h-9 min-w-0 items-center justify-center rounded-full border px-1 text-[10px] whitespace-nowrap ui-click"
                                             style={{ borderColor: "var(--border)", background: "var(--muted)" }}
                                             onClick={goPrev}
                                             disabled={saving}
@@ -1091,7 +1098,7 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                                             Previous
                                         </button>
                                         <button
-                                            className="inline-flex min-h-11 items-center justify-center rounded-full border px-2 text-xs font-semibold whitespace-nowrap ui-click"
+                                            className="col-span-2 inline-flex min-h-9 min-w-0 items-center justify-center rounded-full border px-1 text-[10px] font-semibold whitespace-nowrap ui-click"
                                             style={{
                                                 borderColor: "rgba(59, 130, 246, 0.5)",
                                                 background: "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))",
@@ -1103,15 +1110,7 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                                             {isLastQuestion ? "Save" : "Save & Next"}
                                         </button>
                                         <button
-                                            className="inline-flex min-h-11 items-center justify-center rounded-full border px-2 text-xs whitespace-nowrap ui-click"
-                                            style={{ borderColor: "rgba(245, 158, 11, 0.5)", background: "rgba(146, 64, 14, 0.18)", color: "#fde68a" }}
-                                            onClick={() => void markForReviewAndNext()}
-                                            disabled={saving}
-                                        >
-                                            Mark & Next
-                                        </button>
-                                        <button
-                                            className="inline-flex min-h-11 items-center justify-center rounded-full border px-2 text-xs whitespace-nowrap ui-click"
+                                            className="col-span-2 inline-flex min-h-9 min-w-0 items-center justify-center rounded-full border px-1 text-[10px] whitespace-nowrap ui-click"
                                             style={{ borderColor: "var(--border)", background: "var(--muted)" }}
                                             onClick={() => void nextWithAutoSave()}
                                             disabled={saving}
@@ -1119,16 +1118,25 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                                         >
                                             Next / Skip
                                         </button>
+                                        <MobilePaletteToggle expanded={paletteOpen} onClick={() => setPaletteOpen((open) => !open)} />
                                         <button
-                                            className="inline-flex min-h-11 items-center justify-center rounded-full border px-2 text-xs whitespace-nowrap ui-click"
+                                            className="col-span-2 inline-flex min-h-9 min-w-0 items-center justify-center rounded-full border px-1 text-[10px] whitespace-nowrap ui-click"
+                                            style={{ borderColor: "rgba(245, 158, 11, 0.5)", background: "rgba(146, 64, 14, 0.18)", color: "#fde68a" }}
+                                            onClick={() => void markForReviewAndNext()}
+                                            disabled={saving}
+                                        >
+                                            Mark & Next
+                                        </button>
+                                        <button
+                                            className="col-span-2 inline-flex min-h-9 min-w-0 items-center justify-center rounded-full border px-1 text-[10px] whitespace-nowrap ui-click"
                                             style={{ borderColor: "var(--border)", background: "var(--muted)" }}
                                             onClick={() => void clearResponse()}
                                             disabled={saving}
                                         >
-                                            Clear response
+                                            Clear
                                         </button>
                                         <button
-                                            className="inline-flex min-h-11 items-center justify-center rounded-full border px-2 text-xs font-medium whitespace-nowrap ui-click"
+                                            className="col-span-3 inline-flex min-h-9 min-w-0 items-center justify-center rounded-full border px-1 text-[10px] font-medium whitespace-nowrap ui-click"
                                             style={{ borderColor: "rgba(245, 158, 11, 0.55)", background: "rgba(146, 64, 14, 0.22)", color: "#fde68a" }}
                                             onClick={() => setSubmitConfirmOpen(true)}
                                             disabled={saving || submitConfirmOpen}
@@ -1136,7 +1144,7 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                                             Submit test
                                         </button>
                                     </div>
-                                    <div className="hidden sm:flex flex-wrap gap-2">
+                                    <div className="exam-desktop-action-buttons hidden sm:flex flex-wrap gap-2">
                                         <button
                                             className="inline-flex min-h-9 items-center justify-center rounded-full border px-3 text-sm whitespace-nowrap ui-click"
                                             style={{ borderColor: "var(--border)", background: "var(--muted)" }}
@@ -1187,7 +1195,7 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                             </main>
 
                             <aside
-                                className="max-h-[70dvh] min-w-0 overflow-y-auto rounded-2xl border p-3 lg:h-full lg:max-h-full"
+                                className="exam-desktop-palette max-h-[70dvh] min-w-0 overflow-y-auto rounded-2xl border p-3 lg:h-full lg:max-h-full"
                                 style={{ borderColor: "var(--border)", background: "var(--card)" }}
                             >
                                 <h2 className="mb-2 text-sm font-semibold">Question palette</h2>
@@ -1196,6 +1204,10 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                         </div>
                     </div>
                 </div>
+
+                <MobileQuestionPaletteSheet open={paletteOpen} onClose={() => setPaletteOpen(false)}>
+                    {paletteContent}
+                </MobileQuestionPaletteSheet>
 
                 {submitConfirmOpen ? (
                     <div

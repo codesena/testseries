@@ -118,7 +118,7 @@ export function RichStemContent({ text }: { text: string }) {
     const blocks = parseStemBlocksWithPipeTables(text);
 
     return (
-        <div className="space-y-3">
+        <div className="min-w-0 max-w-full space-y-3 [overflow-wrap:anywhere]">
             {blocks.map((block, idx) => (
                 block.kind === "text" ? (
                     (() => {
@@ -132,8 +132,9 @@ export function RichStemContent({ text }: { text: string }) {
                                 altBase="Question image"
                                 hasText={textSegments.some((segment) => segment.text.trim().length > 0)}
                                 maxImageHeight={280}
+                                className="exam-question-media-layout"
                             >
-                                <div className="space-y-2">
+                                <div className="min-w-0 max-w-full space-y-2 [overflow-wrap:anywhere]">
                                     {textSegments.map((segment, sIdx) => (
                                         <div key={`stem-text-seg-${idx}-${sIdx}`} className="space-y-1">
                                             <MathText text={sanitizeRenderableText(segment.text)} />
@@ -144,12 +145,12 @@ export function RichStemContent({ text }: { text: string }) {
                         );
                     })()
                 ) : (
-                    <div key={`stem-table-${idx}`} className="overflow-x-auto rounded-lg border" style={{ borderColor: "var(--border)" }}>
-                        <table className="w-full min-w-[540px] border-collapse text-sm sm:text-base">
+                    <div key={`stem-table-${idx}`} className="rich-stem-table-wrapper min-w-0 max-w-full rounded-lg border" style={{ borderColor: "var(--border)" }}>
+                        <table className="rich-stem-table w-full table-fixed border-collapse text-sm sm:text-base">
                             <thead>
                                 <tr style={{ background: "var(--muted)" }}>
                                     {block.table.headers.map((h, hIdx) => (
-                                        <th key={`h-${hIdx}`} className="border px-3 py-2 text-left font-semibold" style={{ borderColor: "var(--border)" }}>
+                                        <th key={`h-${hIdx}`} className="rich-stem-table-cell border px-3 py-2 text-left font-semibold" style={{ borderColor: "var(--border)" }}>
                                             <MathText text={sanitizeRenderableText(h)} />
                                         </th>
                                     ))}
@@ -161,7 +162,7 @@ export function RichStemContent({ text }: { text: string }) {
                                         {row.map((cell, cIdx) => {
                                             const segments = parseCellSegments(cell);
                                             return (
-                                                <td key={`c-${rIdx}-${cIdx}`} className="align-top border px-3 py-2" style={{ borderColor: "var(--border)" }}>
+                                                <td key={`c-${rIdx}-${cIdx}`} className="rich-stem-table-cell align-top border px-3 py-2" style={{ borderColor: "var(--border)" }}>
                                                     <div className="space-y-2">
                                                         {segments.map((segment, sIdx) => (
                                                             segment.kind === "text" ? (

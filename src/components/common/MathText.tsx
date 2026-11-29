@@ -35,17 +35,37 @@ function splitSegments(value: string): Segment[] {
 export function MathText({ text, className = "" }: { text: string; className?: string }) {
     const lines = normalizeLatexSource(text).replace(/<br\s*\/?\s*>/gi, "\n").split(/\r?\n/);
     return (
-        <div className={`math-text min-w-0 max-w-full space-y-1 [overflow-wrap:anywhere] ${className}`}>
+        <div className={`math-text min-w-0 w-full max-w-full space-y-1 [overflow-wrap:anywhere] ${className}`}>
             {lines.map((line, lineIndex) => (
                 <div
                     key={`math-line-${lineIndex}`}
-                    className={`min-w-0 max-w-full [overflow-wrap:anywhere] ${line ? "" : "min-h-[1em]"}`}
+                    className={`min-w-0 w-full max-w-full [overflow-wrap:anywhere] ${line ? "" : "min-h-[1em]"}`}
                 >
                     {splitSegments(line).map((segment, index) =>
                         segment.kind === "math" ? (
-                            <MathJax key={`math-segment-${lineIndex}-${index}`} inline dynamic>
-                                {`$${segment.value || "\\,\u00a0"}$`}
-                            </MathJax>
+                            (() => {
+                                // Keep bordered LaTeX arrays in display mode so MathJax can
+                                // line-break their cells instead of expanding the page width.
+                                const responsiveArray =
+                                    /\\begin\{array\}\s*\{[^}]*\|[^}]*\}/.test(segment.value) &&
+                                    segment.value.includes("&");
+                                // MathJax inline layout cannot reliably wrap very long formulas.
+                                // Render them as display equations so the configured linebreaker
+                                // gets the full question width and keeps every term visible.
+                                const longExpression = segment.value.trim().length >= 48;
+                                const display = segment.display || responsiveArray || longExpression;
+                                const delimiter = display ? "$$" : "$";
+                                return (
+                                    <MathJax
+                                        key={`math-segment-${lineIndex}-${index}`}
+                                        className={responsiveArray ? "math-text-array-table" : undefined}
+                                        inline={!display}
+                                        dynamic
+                                    >
+                                        {`${delimiter}${segment.value || "\\,\u00a0"}${delimiter}`}
+                                    </MathJax>
+                                );
+                            })()
                         ) : (
                             <span
                                 key={`text-segment-${lineIndex}-${index}`}
@@ -76,7 +96,7 @@ export function QuestionContent({
             imageUrls={urls}
             altBase="Question image"
             hasText={Boolean(text.trim())}
-            className={`leading-relaxed ${className}`.trim()}
+            className={`exam-question-media-layout min-w-0 max-w-full [overflow-wrap:anywhere] leading-relaxed ${className}`.trim()}
         >
             <MathText text={text} />
         </QuestionMediaLayout>

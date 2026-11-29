@@ -18,9 +18,15 @@ import {
 } from "@/components/exam/palette";
 import { QuestionView } from "@/components/exam/QuestionView";
 import { QuestionPalette } from "@/components/exam/QuestionPalette";
+import { MobilePaletteToggle, MobileQuestionPaletteSheet } from "@/components/exam/MobileQuestionPalette";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 const mathjaxConfig = {
+    options: {
+        enableExplorer: false,
+        enableExplorerHelp: false,
+        a11y: { explorer: false },
+    },
     chtml: {
         displayOverflow: "linebreak",
         linebreaks: { inline: true, width: "100%" },
@@ -166,6 +172,7 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
     const lastActivityRef = useRef<number>(Date.now());
 
     const [submitConfirmOpen, setSubmitConfirmOpen] = useState(false);
+    const [paletteOpen, setPaletteOpen] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const submittingRef = useRef(false);
     const [saveNextNotice, setSaveNextNotice] = useState<string | null>(null);
@@ -1098,7 +1105,7 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
 
     const paletteContent = (
         <>
-            <div className="rounded-xl border p-2.5" style={{ borderColor: "var(--border)", background: "var(--muted)" }}>
+            <div className="exam-palette-progress rounded-xl border p-2.5" style={{ borderColor: "var(--border)", background: "var(--muted)" }}>
                 <div className="flex items-center justify-between gap-2 text-xs">
                     <span className="font-medium">Progress</span>
                     <span className="opacity-75">{progressPercent}% · {markedCount} marked</span>
@@ -1114,7 +1121,7 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
                 </div>
             </div>
 
-            <div className="mt-2.5 grid grid-cols-3 gap-1.5">
+            <div className="exam-palette-subjects mt-2.5 grid grid-cols-3 gap-1.5">
                 {subjects.map((subject) => {
                     const active = activeSubjectId === subject.id;
                     const activeTone = subject.id === 1
@@ -1132,6 +1139,7 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
                                 }`}
                             style={{ borderColor: "var(--border)" }}
                             onClick={() => {
+                                setPaletteOpen(false);
                                 setActiveSubjectId(subject.id);
                                 const firstInSubject = questions.find((question) => question.subject.id === subject.id);
                                 if (firstInSubject && firstInSubject.id !== activeQuestionId) goToQuestion(firstInSubject.id);
@@ -1149,6 +1157,7 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
                     paletteByQid={paletteByQid}
                     activeQuestionId={activeQuestionId}
                     onPick={(questionId) => {
+                        setPaletteOpen(false);
                         setActiveSubjectId(
                             questions.find((question) => question.id === questionId)?.subject.id ?? activeSubjectId,
                         );
@@ -1161,7 +1170,7 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
 
     return (
         <MathJaxContext config={mathjaxConfig}>
-            <div className="min-h-[100dvh] flex flex-col lg:h-[100dvh] lg:min-h-0 lg:overflow-hidden">
+            <div className="exam-app-shell min-h-[100dvh] flex flex-col lg:h-[100dvh] lg:min-h-0 lg:overflow-hidden">
                 <header
                     className="exam-topbar sticky top-0 z-50 hidden shrink-0 border-b backdrop-blur-md sm:block"
                     style={{
@@ -1258,14 +1267,14 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
                 </header>
 
                 <div
-                    className={`flex-1 transition lg:min-h-0 lg:overflow-hidden ${submitConfirmOpen ? "blur-sm pointer-events-none select-none" : ""}`}
+                    className={`exam-app-content flex-1 transition lg:min-h-0 lg:overflow-hidden ${submitConfirmOpen ? "blur-sm pointer-events-none select-none" : ""}`}
                 >
-                    <div className="max-w-[1680px] mx-auto w-full px-3 sm:px-6 py-2 sm:py-3 lg:h-full">
-                        <div className="grid grid-cols-1 gap-3 lg:h-full lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_280px]">
+                    <div className="exam-app-frame max-w-[1680px] mx-auto w-full px-3 sm:px-6 py-2 sm:py-3 lg:h-full">
+                        <div className="exam-app-grid grid grid-cols-1 gap-3 lg:h-full lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_280px]">
                             <main className="exam-question-panel flex h-[calc(100dvh-1rem)] min-h-96 min-w-0 flex-col rounded-2xl border p-3 sm:h-[calc(100dvh-7rem)] sm:p-4 lg:h-full lg:min-h-0" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
                                 <div
                                     ref={questionContentRef}
-                                    className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-3"
+                                    className="exam-question-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain pb-3"
                                 >
                                     {activeQuestion ? (
                                         <QuestionView
@@ -1287,11 +1296,11 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
                                 </div>
 
                                 <div
-                                    className="z-20 -mx-3 shrink-0 border-t px-3 pt-3 sm:-mx-4 sm:px-4"
+                                    className="exam-bottom-actions z-20 -mx-3 shrink-0 border-t px-3 pt-3 sm:-mx-4 sm:px-4"
                                     style={{
                                         borderColor: "var(--border)",
                                         background: "color-mix(in srgb, var(--card) 94%, transparent)",
-                                        paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom))",
+                                        paddingBottom: "calc(0.375rem + env(safe-area-inset-bottom))",
                                         backdropFilter: "blur(12px)",
                                     }}
                                 >
@@ -1300,53 +1309,50 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
                                             {saveNextNotice}
                                         </div>
                                     ) : null}
-                                    <div className="sm:hidden flex flex-col gap-2">
-                                        <div className="flex items-center gap-2">
-                                            <button
-                                                className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-full border px-2 text-xs whitespace-nowrap ui-click"
-                                                style={{ borderColor: "var(--border)", background: "var(--muted)" }}
-                                                onClick={goPrev}
-                                            >
-                                                Previous
-                                            </button>
-                                            <button
-                                                className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-full border px-2 text-xs font-semibold whitespace-nowrap ui-click"
-                                                style={{
-                                                    borderColor: "rgba(59, 130, 246, 0.5)",
-                                                    background: "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))",
-                                                    color: "#e0f2fe",
-                                                }}
-                                                onClick={() => saveAndNext(!isLastQuestion)}
-                                            >
-                                                {isLastQuestion ? "Save" : "Save & Next"}
-                                            </button>
-                                            <button
-                                                className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-full border px-2 text-xs whitespace-nowrap ui-click"
-                                                style={{ borderColor: "var(--border)", background: "var(--muted)" }}
-                                                onClick={nextWithAutoSave}
-                                                title="Save an answer if selected, or leave unanswered and continue"
-                                            >
-                                                Next / Skip
-                                            </button>
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                            <button
-                                                className="inline-flex min-h-11 min-w-0 flex-[1.6] items-center justify-center rounded-full border px-2 text-xs whitespace-nowrap ui-click"
-                                                style={{ borderColor: "rgba(245, 158, 11, 0.5)", background: "rgba(146, 64, 14, 0.18)", color: "#fde68a" }}
-                                                onClick={markForReviewAndNext}
-                                            >
-                                                Mark & Next
-                                            </button>
-                                            <button
-                                                className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-full border px-2 text-xs whitespace-nowrap ui-click"
-                                                style={{ borderColor: "var(--border)", background: "var(--muted)" }}
-                                                onClick={clearResponse}
-                                            >
-                                                Clear Response
-                                            </button>
-                                        </div>
+                                    <div className="exam-mobile-action-buttons hidden grid-cols-7 gap-1.5 sm:hidden">
                                         <button
-                                            className="inline-flex min-h-11 w-full items-center justify-center rounded-full border px-3 text-xs font-medium whitespace-nowrap ui-click"
+                                            className="col-span-2 inline-flex min-h-9 min-w-0 items-center justify-center rounded-full border px-1 text-[10px] whitespace-nowrap ui-click"
+                                            style={{ borderColor: "var(--border)", background: "var(--muted)" }}
+                                            onClick={goPrev}
+                                        >
+                                            Previous
+                                        </button>
+                                        <button
+                                            className="col-span-2 inline-flex min-h-9 min-w-0 items-center justify-center rounded-full border px-1 text-[10px] font-semibold whitespace-nowrap ui-click"
+                                            style={{
+                                                borderColor: "rgba(59, 130, 246, 0.5)",
+                                                background: "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))",
+                                                color: "#e0f2fe",
+                                            }}
+                                            onClick={() => saveAndNext(!isLastQuestion)}
+                                        >
+                                            {isLastQuestion ? "Save" : "Save & Next"}
+                                        </button>
+                                        <button
+                                            className="col-span-2 inline-flex min-h-9 min-w-0 items-center justify-center rounded-full border px-1 text-[10px] whitespace-nowrap ui-click"
+                                            style={{ borderColor: "var(--border)", background: "var(--muted)" }}
+                                            onClick={nextWithAutoSave}
+                                            title="Save an answer if selected, or leave unanswered and continue"
+                                        >
+                                            Next / Skip
+                                        </button>
+                                        <MobilePaletteToggle expanded={paletteOpen} onClick={() => setPaletteOpen((open) => !open)} />
+                                        <button
+                                            className="col-span-2 inline-flex min-h-9 min-w-0 items-center justify-center rounded-full border px-1 text-[10px] whitespace-nowrap ui-click"
+                                            style={{ borderColor: "rgba(245, 158, 11, 0.5)", background: "rgba(146, 64, 14, 0.18)", color: "#fde68a" }}
+                                            onClick={markForReviewAndNext}
+                                        >
+                                            Mark & Next
+                                        </button>
+                                        <button
+                                            className="col-span-2 inline-flex min-h-9 min-w-0 items-center justify-center rounded-full border px-1 text-[10px] whitespace-nowrap ui-click"
+                                            style={{ borderColor: "var(--border)", background: "var(--muted)" }}
+                                            onClick={clearResponse}
+                                        >
+                                            Clear
+                                        </button>
+                                        <button
+                                            className="col-span-3 inline-flex min-h-9 min-w-0 items-center justify-center rounded-full border px-1 text-[10px] font-medium whitespace-nowrap ui-click"
                                             style={{ borderColor: "rgba(245, 158, 11, 0.55)", background: "rgba(146, 64, 14, 0.22)", color: "#fde68a" }}
                                             onClick={() => setSubmitConfirmOpen(true)}
                                             disabled={submitting || submitConfirmOpen}
@@ -1355,7 +1361,7 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
                                         </button>
                                     </div>
 
-                                    <div className="hidden sm:flex flex-wrap gap-2">
+                                    <div className="exam-desktop-action-buttons hidden sm:flex flex-wrap gap-2">
                                         <button
                                             className="inline-flex min-h-9 items-center justify-center rounded-full border px-3 text-sm whitespace-nowrap ui-click"
                                             style={{ borderColor: "var(--border)", background: "var(--muted)" }}
@@ -1401,7 +1407,7 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
                             </main>
 
                             <aside
-                                className="max-h-[70dvh] min-w-0 overflow-y-auto rounded-2xl border p-3 lg:h-full lg:max-h-full"
+                                className="exam-desktop-palette max-h-[70dvh] min-w-0 overflow-y-auto rounded-2xl border p-3 lg:h-full lg:max-h-full"
                                 style={{ borderColor: "var(--border)", background: "var(--card)" }}
                             >
                                 <h2 className="mb-2 text-sm font-semibold">Question palette</h2>
@@ -1410,6 +1416,10 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
                         </div>
                     </div>
                 </div>
+
+                <MobileQuestionPaletteSheet open={paletteOpen} onClose={() => setPaletteOpen(false)}>
+                    {paletteContent}
+                </MobileQuestionPaletteSheet>
 
                 {submitConfirmOpen ? (
                     <div

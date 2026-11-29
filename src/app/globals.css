@@ -75,6 +75,11 @@ mjx-container,
   font-size: 1.25em !important;
 }
 
+/* MathJax Explorer injects this inline help icon beside equations. */
+mjx-container > mjx-help {
+  display: none !important;
+}
+
 .math-text {
   min-width: 0;
   max-width: 100%;
@@ -83,6 +88,50 @@ mjx-container,
 
 .math-text mjx-container {
   max-width: 100%;
+}
+
+/* Exam content should never create its own horizontal scroll area. */
+.exam-question-scroll {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden !important;
+  overscroll-behavior-x: none;
+}
+
+.exam-question-scroll :where(.exam-question-view, .exam-question-stem, .math-text, .rich-stem-table-wrapper, .exam-question-table-wrap) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.exam-question-scroll mjx-container {
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+
+.exam-question-scroll mjx-container[display="true"] {
+  display: block !important;
+  width: 100% !important;
+}
+
+.exam-question-scroll :where(table, thead, tbody, tr, th, td) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.exam-question-scroll :where(table) {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.exam-question-scroll :where(th, td) {
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+/* Keep rendered equations from intercepting taps meant for the option card. */
+.exam-option-content,
+.exam-option-content * {
+  pointer-events: none !important;
 }
 
 /* Keep long formulas inside report cards; only the formula area scrolls on narrow screens. */
@@ -138,6 +187,395 @@ mjx-container,
 
   .exam-mobile-timer {
     display: inline-flex !important;
+  }
+}
+
+@media (max-width: 639px), (orientation: landscape) and (max-height: 500px) and (max-width: 950px) {
+  .exam-app-shell {
+    height: 100dvh !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .exam-topbar {
+    display: none !important;
+  }
+
+  .exam-app-content {
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .exam-app-frame {
+    height: 100% !important;
+    max-width: none !important;
+    padding: 0.25rem !important;
+  }
+
+  .exam-app-grid {
+    height: 100% !important;
+    min-height: 0 !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 0 !important;
+  }
+
+  .exam-question-panel {
+    height: 100% !important;
+    min-height: 0 !important;
+    padding: 0.5rem !important;
+    border-radius: 1rem !important;
+  }
+
+  .exam-question-scroll {
+    min-height: 0 !important;
+    padding-bottom: 0.25rem !important;
+  }
+
+  .exam-question-scroll > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 0.5rem !important;
+  }
+
+  .exam-bottom-actions {
+    position: sticky;
+    bottom: 0;
+    margin-right: -0.5rem !important;
+    margin-left: -0.5rem !important;
+    padding: 0.375rem 0.5rem calc(0.375rem + env(safe-area-inset-bottom)) !important;
+  }
+
+  .exam-mobile-action-buttons {
+    display: grid !important;
+    grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+    gap: 0.25rem !important;
+  }
+
+  .exam-mobile-action-buttons > button {
+    min-width: 0 !important;
+    min-height: 2.375rem !important;
+    padding-right: 0.125rem !important;
+    padding-left: 0.125rem !important;
+    overflow: hidden;
+    font-size: clamp(0.62rem, 2.7vw, 0.72rem) !important;
+    line-height: 1.1;
+  }
+
+  .exam-mobile-palette-toggle {
+    display: inline-flex !important;
+    min-width: 2.375rem !important;
+    min-height: 2.375rem !important;
+  }
+
+  .exam-desktop-action-buttons,
+  .exam-desktop-palette {
+    display: none !important;
+  }
+
+  .exam-question-view {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .exam-question-view > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 0 !important;
+  }
+
+  .exam-question-header-row {
+    display: grid !important;
+    grid-template-columns: auto minmax(0, 1fr) auto !important;
+    gap: 0.25rem !important;
+    min-height: 1.5rem !important;
+  }
+
+  .exam-question-header-row > :last-child {
+    margin-left: 0 !important;
+  }
+
+  .exam-mobile-timer-group {
+    display: inline-flex !important;
+    gap: 0.25rem !important;
+  }
+
+  .exam-mobile-subject {
+    max-width: 5.5rem !important;
+    font-size: 0.62rem !important;
+  }
+
+  .exam-mobile-timer {
+    display: inline-flex !important;
+    height: 1.65rem !important;
+    padding-right: 0.4rem !important;
+    padding-left: 0.4rem !important;
+    font-size: 0.62rem !important;
+  }
+
+  .exam-question-status,
+  .exam-question-type-badge,
+  .exam-question-issue {
+    min-height: 1.5rem !important;
+    height: 1.5rem !important;
+    padding-right: 0.4rem !important;
+    padding-left: 0.4rem !important;
+    font-size: 0.58rem !important;
+  }
+
+  .exam-mobile-issue-label {
+    display: inline !important;
+  }
+
+  .exam-desktop-issue-label {
+    display: none !important;
+  }
+
+  .exam-question-stem {
+    line-height: 1.35 !important;
+  }
+
+  .exam-mobile-palette-backdrop {
+    position: fixed;
+    z-index: 100;
+    inset: 0;
+    display: flex !important;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0;
+    background: rgba(0, 0, 0, 0.48);
+  }
+
+  .exam-mobile-palette-sheet {
+    width: 100%;
+    max-width: 36rem;
+    max-height: min(88dvh, 42rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--border);
+    border-bottom: 0;
+    border-radius: 1.25rem 1.25rem 0 0;
+    padding: 0.625rem 0.625rem calc(0.375rem + env(safe-area-inset-bottom));
+    background: var(--card);
+    box-shadow: 0 -0.75rem 2rem rgba(0, 0, 0, 0.3);
+  }
+
+  .exam-mobile-palette-heading {
+    margin-bottom: 0.5rem !important;
+  }
+}
+
+.exam-mobile-palette-backdrop {
+  display: none;
+}
+
+/* The mobile palette is a compact index, not a set of oversized square tiles. */
+.exam-mobile-palette-sheet .exam-question-palette-grid {
+  grid-template-columns: repeat(auto-fill, minmax(2.5rem, 1fr)) !important;
+  gap: 0.375rem !important;
+}
+
+.exam-mobile-palette-sheet .exam-question-palette-cell {
+  width: 100%;
+  min-width: 0 !important;
+  min-height: 2.25rem !important;
+  aspect-ratio: auto !important;
+  border-radius: 0.625rem !important;
+  padding: 0.15rem !important;
+  font-size: 0.75rem !important;
+}
+
+.exam-mobile-palette-sheet .exam-question-palette-legend {
+  grid-column: 1 / -1 !important;
+  margin-top: 0.25rem !important;
+}
+
+.exam-mobile-palette-sheet .exam-palette-progress {
+  padding: 0.5rem !important;
+}
+
+.exam-mobile-palette-sheet .exam-palette-progress > div + div {
+  margin-top: 0.375rem !important;
+}
+
+.exam-mobile-palette-sheet .exam-palette-subjects {
+  margin-top: 0.5rem !important;
+  gap: 0.375rem !important;
+}
+
+.exam-mobile-palette-sheet .exam-palette-subjects > button {
+  min-height: 2rem !important;
+  font-size: 0.7rem !important;
+}
+
+.exam-mobile-palette-sheet .exam-question-palette-legend > div {
+  gap: 0.3rem !important;
+}
+
+.exam-mobile-palette-sheet .exam-question-palette-legend > div > div {
+  min-height: 1.7rem;
+  padding: 0.2rem 0.45rem !important;
+}
+
+@media (max-width: 639px), (orientation: landscape) and (max-height: 500px) and (max-width: 950px) {
+  .exam-question-media-layout {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .exam-question-panel,
+  .exam-question-scroll,
+  .exam-question-view,
+  .exam-question-stem,
+  .exam-question-media-layout,
+  .math-text {
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .exam-question-stem .math-text > div {
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .exam-question-scroll mjx-container {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    font-size: 1.05em !important;
+  }
+
+  .exam-question-scroll mjx-container[display="true"] {
+    display: block !important;
+    width: 100% !important;
+    margin: 0.25rem 0 !important;
+  }
+
+  .math-text-array-table {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .math-text-array-table mjx-container[display="true"] {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin: 0.25rem 0 !important;
+    text-align: left !important;
+  }
+
+  .math-text-array-table mjx-mtable,
+  .math-text-array-table mjx-table,
+  .math-text-array-table mjx-itable {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
+  }
+
+  .math-text-array-table mjx-mtable,
+  .math-text-array-table mjx-table {
+    display: block !important;
+  }
+
+  .math-text-array-table mjx-itable {
+    display: table !important;
+    table-layout: fixed !important;
+  }
+
+  .math-text-array-table mjx-mtd,
+  .math-text-array-table mjx-mtext {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+  }
+
+  .rich-stem-table-wrapper,
+  .exam-question-table-wrap {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .rich-stem-table,
+  .exam-question-table {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    table-layout: fixed;
+  }
+
+  .rich-stem-table-cell,
+  .exam-question-table-cell {
+    min-width: 0;
+    padding: 0.3rem 0.35rem !important;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    vertical-align: top;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 950px) {
+  .exam-question-panel {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 5.5rem !important;
+    grid-template-rows: minmax(0, 1fr);
+    column-gap: 0.375rem;
+  }
+
+  .exam-question-scroll {
+    grid-column: 1;
+    grid-row: 1;
+    width: 100%;
+  }
+
+  .exam-bottom-actions {
+    position: static !important;
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+    min-width: 0;
+    max-height: 100%;
+    margin: 0 !important;
+    padding: 0.25rem !important;
+    border-top: 0 !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 0.75rem;
+    height: fit-content;
+    overflow-y: auto;
+  }
+
+  .exam-mobile-action-buttons {
+    display: flex !important;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.25rem !important;
+    min-width: 0;
+  }
+
+  .exam-mobile-action-buttons > button {
+    width: 100%;
+    min-height: 1.875rem !important;
+    flex: 0 0 auto;
+    grid-column: auto !important;
+    padding: 0.15rem 0.125rem !important;
+    overflow: visible;
+    font-size: 0.6rem !important;
+    line-height: 1.1;
+    white-space: normal !important;
+    text-align: center;
+  }
+
+  .exam-mobile-action-buttons .exam-mobile-palette-toggle {
+    order: -1;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 1.875rem !important;
+    min-height: 1.875rem !important;
+  }
+
+  .exam-desktop-action-buttons,
+  .exam-desktop-palette {
+    display: none !important;
   }
 }
 

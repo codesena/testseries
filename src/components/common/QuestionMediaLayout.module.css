@@ -40,6 +40,34 @@
     grid-template-columns: repeat(var(--media-columns), minmax(0, 1fr));
 }
 
+/* Question images should show the whole source; opening the image provides zoom. */
+.questionImages .imageFrame {
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
+    aspect-ratio: auto;
+    padding: 0.25rem;
+}
+
+.questionImages .questionImageButton {
+    height: auto;
+    min-height: 0;
+}
+
+.questionImages .image {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: min(var(--media-image-height, 320px), 36dvh);
+    object-fit: contain;
+}
+
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 950px) {
+    .questionImages .image {
+        max-height: min(var(--media-image-height, 320px), calc(100dvh - 8rem));
+    }
+}
+
 .optionImages {
     width: 100%;
     grid-template-columns: repeat(var(--media-columns), minmax(0, 1fr));

@@ -43,7 +43,7 @@ export function QuestionPalette({
     onPick: (questionId: string) => void;
 }) {
     return (
-        <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-5 sm:gap-2">
+        <div className="exam-question-palette-grid grid grid-cols-6 gap-1.5 sm:grid-cols-5 sm:gap-2">
             {questions.map((q, idx) => {
                 const status = paletteByQid[q.id] ?? "NOT_VISITED";
                 const active = q.id === activeQuestionId;
@@ -52,7 +52,7 @@ export function QuestionPalette({
                         key={q.id}
                         type="button"
                         onClick={() => onPick(q.id)}
-                        className={`min-h-9 min-w-9 sm:min-h-10 sm:min-w-10 rounded-lg border aspect-square text-xs flex items-center justify-center ui-click ${paletteClass(
+                        className={`exam-question-palette-cell min-h-9 min-w-9 sm:min-h-10 sm:min-w-10 rounded-lg border aspect-square text-xs flex items-center justify-center ui-click ${paletteClass(
                             status,
                         )} ${active ? "ring-2 ring-sky-500/75" : ""}`}
                         style={{ borderColor: "var(--border)" }}
@@ -70,7 +70,7 @@ export function QuestionPalette({
                 );
             })}
 
-            <div className="col-span-5 mt-3 text-[11px] opacity-75">
+            <div className="exam-question-palette-legend col-span-5 mt-3 text-[11px] opacity-75">
                 <div className="grid grid-cols-2 gap-1.5">
                     <div className="inline-flex items-center gap-1.5 rounded-full border px-2 py-1" style={{ borderColor: "var(--border)", background: "var(--muted)" }}>
                         <span
