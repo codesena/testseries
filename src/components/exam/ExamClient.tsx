@@ -1271,7 +1271,7 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
                 >
                     <div className="exam-app-frame max-w-[1680px] mx-auto w-full px-3 sm:px-6 py-2 sm:py-3 lg:h-full">
                         <div className="exam-app-grid grid grid-cols-1 gap-3 lg:h-full lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_280px]">
-                            <main className="exam-question-panel flex h-[calc(100dvh-1rem)] min-h-96 min-w-0 flex-col rounded-2xl border p-3 sm:h-[calc(100dvh-7rem)] sm:p-4 lg:h-full lg:min-h-0" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+                            <main className="exam-question-panel relative flex h-[calc(100dvh-1rem)] min-h-96 min-w-0 flex-col rounded-2xl border p-3 sm:h-[calc(100dvh-7rem)] sm:p-4 lg:h-full lg:min-h-0" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
                                 <div
                                     ref={questionContentRef}
                                     className="exam-question-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain pb-3"
@@ -1304,11 +1304,6 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
                                         backdropFilter: "blur(12px)",
                                     }}
                                 >
-                                    {saveNextNotice ? (
-                                        <div className="mb-2 text-xs text-amber-500" role="alert">
-                                            {saveNextNotice}
-                                        </div>
-                                    ) : null}
                                     <div className="exam-mobile-action-buttons hidden grid-cols-7 gap-1.5 sm:hidden">
                                         <button
                                             className="col-span-2 inline-flex min-h-9 min-w-0 items-center justify-center rounded-full border px-1 text-[10px] whitespace-nowrap ui-click"
@@ -1404,6 +1399,11 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
                                         </button>
                                     </div>
                                 </div>
+                                {saveNextNotice ? (
+                                    <div className="exam-save-next-notice" role="alert">
+                                        {saveNextNotice}
+                                    </div>
+                                ) : null}
                             </main>
 
                             <aside
