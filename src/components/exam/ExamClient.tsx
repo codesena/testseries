@@ -176,8 +176,34 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
     const [submitting, setSubmitting] = useState(false);
     const submittingRef = useRef(false);
     const [saveNextNotice, setSaveNextNotice] = useState<string | null>(null);
+    const saveNextNoticeTimeoutRef = useRef<number | null>(null);
     const [isFullscreen, setIsFullscreen] = useState(false);
     const fullscreenRequestInFlightRef = useRef(false);
+
+    const clearSaveNextNotice = useCallback(() => {
+        if (saveNextNoticeTimeoutRef.current !== null) {
+            window.clearTimeout(saveNextNoticeTimeoutRef.current);
+            saveNextNoticeTimeoutRef.current = null;
+        }
+        setSaveNextNotice(null);
+    }, []);
+
+    const showSaveNextNotice = useCallback((message: string) => {
+        if (saveNextNoticeTimeoutRef.current !== null) {
+            window.clearTimeout(saveNextNoticeTimeoutRef.current);
+        }
+        setSaveNextNotice(message);
+        saveNextNoticeTimeoutRef.current = window.setTimeout(() => {
+            saveNextNoticeTimeoutRef.current = null;
+            setSaveNextNotice(null);
+        }, 4000);
+    }, []);
+
+    useEffect(() => () => {
+        if (saveNextNoticeTimeoutRef.current !== null) {
+            window.clearTimeout(saveNextNoticeTimeoutRef.current);
+        }
+    }, []);
 
     const activeQuestion = useMemo(
         () => questions.find((q) => q.id === activeQuestionId) ?? null,
@@ -664,8 +690,8 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
     const setAnswer = useCallback((value: unknown) => {
         if (!activeQuestionId) return;
         setAnswersByQid((prev) => ({ ...prev, [activeQuestionId]: value }));
-        setSaveNextNotice(null);
-    }, [activeQuestionId]);
+        clearSaveNextNotice();
+    }, [activeQuestionId, clearSaveNextNotice]);
 
     function toggleMulti(optionKey: string) {
         if (!activeQuestionId) return;
@@ -746,7 +772,7 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
             ...prev,
             [questionId]: prev[questionId] === "NOT_VISITED" ? "VISITED_NOT_ANSWERED" : (prev[questionId] ?? "VISITED_NOT_ANSWERED"),
         }));
-        setSaveNextNotice(null);
+        clearSaveNextNotice();
 
         logEvent("QUESTION_LOAD", questionId);
     }
@@ -857,7 +883,7 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
             );
         }
 
-        setSaveNextNotice(null);
+        clearSaveNextNotice();
         goNext();
     }
 
@@ -871,13 +897,13 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
                 : answer != null && !(typeof answer === "string" && answer.trim() === "");
 
         if (!hasAnswer) {
-            setSaveNextNotice(advance
+            showSaveNextNotice(advance
                 ? "Please select an option before Save & Next. If you want to skip, use Mark for Review & Next."
                 : "Please select an option before saving.");
             return;
         }
 
-        setSaveNextNotice(null);
+        clearSaveNextNotice();
 
         const local = timeByQid[activeQuestionId] ?? 0;
         const synced = syncedTimeByQidRef.current[activeQuestionId] ?? 0;

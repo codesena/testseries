@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MathJax, MathJaxContext } from "better-react-mathjax";
 import { apiGet, apiPost } from "@/lib/api";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -252,8 +252,34 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
     const [submitConfirmOpen, setSubmitConfirmOpen] = useState(false);
     const [paletteOpen, setPaletteOpen] = useState(false);
     const [saveNextNotice, setSaveNextNotice] = useState<string | null>(null);
+    const saveNextNoticeTimeoutRef = useRef<number | null>(null);
     const baseTimeByQidRef = useRef<Record<string, number>>({});
     const activeEnteredAtRef = useRef<number | null>(null);
+
+    const clearSaveNextNotice = useCallback(() => {
+        if (saveNextNoticeTimeoutRef.current !== null) {
+            window.clearTimeout(saveNextNoticeTimeoutRef.current);
+            saveNextNoticeTimeoutRef.current = null;
+        }
+        setSaveNextNotice(null);
+    }, []);
+
+    const showSaveNextNotice = useCallback((message: string) => {
+        if (saveNextNoticeTimeoutRef.current !== null) {
+            window.clearTimeout(saveNextNoticeTimeoutRef.current);
+        }
+        setSaveNextNotice(message);
+        saveNextNoticeTimeoutRef.current = window.setTimeout(() => {
+            saveNextNoticeTimeoutRef.current = null;
+            setSaveNextNotice(null);
+        }, 4000);
+    }, []);
+
+    useEffect(() => () => {
+        if (saveNextNoticeTimeoutRef.current !== null) {
+            window.clearTimeout(saveNextNoticeTimeoutRef.current);
+        }
+    }, []);
 
     useEffect(() => {
         let cancelled = false;
@@ -580,7 +606,7 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
             ...prev,
             [questionId]: prev[questionId] === "NOT_VISITED" ? "VISITED_NOT_ANSWERED" : (prev[questionId] ?? "VISITED_NOT_ANSWERED"),
         }));
-        setSaveNextNotice(null);
+        clearSaveNextNotice();
     };
 
     const goNext = () => {
@@ -634,13 +660,13 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
         const value = answersByQid[activeQuestionId];
         const answered = hasAnswer(value);
         if (!answered) {
-            setSaveNextNotice(advance
+            showSaveNextNotice(advance
                 ? "Please select an option before Save & Next. If you want to skip, use Mark for Review & Next."
                 : "Please select an option before saving.");
             return;
         }
 
-        setSaveNextNotice(null);
+        clearSaveNextNotice();
         const nextStatus: QuestionStatus = "ANSWERED_SAVED";
         const currentId = activeQuestionId;
         const sealedTime = computeAndSealTimeForQuestion(currentId);
@@ -689,7 +715,7 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
             setStatusByQid((prev) => ({ ...prev, [currentId]: nextStatus }));
             void pushResponse(currentId, nextStatus, undefined, sealedTime);
         }
-        setSaveNextNotice(null);
+        clearSaveNextNotice();
         goNext();
     };
 
