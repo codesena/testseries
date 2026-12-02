@@ -764,7 +764,7 @@ export function AdminPaperViewerClient({
                         background: "color-mix(in srgb, var(--background) 88%, transparent)",
                     }}
                 >
-                    <div className="max-w-5xl mx-auto px-3 sm:px-4 py-1.5">
+                    <div className="mx-auto w-full min-w-0 max-w-5xl px-3 sm:px-4 py-1.5">
                         <div className="rounded-xl border px-3 py-2" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
                             <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                                 <div className="inline-flex items-center gap-2 shrink-0">
@@ -861,8 +861,8 @@ export function AdminPaperViewerClient({
                     </div>
                 </header>
 
-                <main className="max-w-5xl mx-auto w-full px-4 py-8">
-                    <div className="mb-4 rounded-lg border px-4 py-3" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+                <main className="mx-auto w-full min-w-0 max-w-5xl px-4 py-8">
+                    <div className="mb-4 min-w-0 rounded-lg border px-4 py-3" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
                         {editingPaperTitle ? (
                             <form onSubmit={savePaperTitle} className="flex flex-wrap items-end gap-2.5">
                                 <div className="min-w-0 basis-full sm:basis-auto sm:flex-1">
@@ -925,7 +925,7 @@ export function AdminPaperViewerClient({
                         {paperTitleError ? <p className="mt-2 text-sm text-red-500" role="alert">{paperTitleError}</p> : null}
                         {paperTitleSuccess ? <p className="mt-2 text-sm text-emerald-500" role="status">{paperTitleSuccess}</p> : null}
                     </div>
-                    <div className="grid gap-4">
+                    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
                         {viewerQuestions.map((q) => {
                             const isEditing = editOpenForQuestionId === q.id;
                             const editPayload = isEditing ? parsedEditRaw : null;
@@ -955,7 +955,7 @@ export function AdminPaperViewerClient({
                                         questionCardRefs.current[q.id] = node;
                                     }}
                                     tabIndex={-1}
-                                    className="rounded-lg border p-4"
+                                    className="w-full min-w-0 rounded-lg border p-4"
                                     style={{ borderColor: "var(--border)", background: "var(--card)" }}
                                 >
                                     <div className="flex flex-wrap items-center justify-between gap-3">
