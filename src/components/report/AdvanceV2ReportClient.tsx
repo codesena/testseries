@@ -86,7 +86,6 @@ type Payload = {
         totalTimeSeconds: number;
         timeOnCorrectSeconds: number;
         timeOnIncorrectSeconds: number;
-        topicAccuracy: Array<{ topic: string; accuracy: number; correct: number; total: number }>;
     };
     subjectBreakdown: Array<{
         subject: string;
@@ -432,29 +431,6 @@ export function AdvanceV2ReportClient({ attemptId, adminMode = false }: { attemp
         ? Math.round((data.summary.attempted / data.summary.totalQuestions) * 100)
         : 0;
 
-    const weakSections = (data.analytics?.topicAccuracy ?? data.subjectBreakdown
-        .flatMap((subject) =>
-            subject.sections.map((section) => {
-                const total = section.questions.length;
-                const accuracy = total > 0 ? section.correct / total : 0;
-                return {
-                    topic: `${subject.subject} - ${formatSectionLabel(section.sectionCode)}: ${section.title}`,
-                    accuracy,
-                    correct: section.correct,
-                    total,
-                };
-            }),
-        )
-        .sort((a, b) => a.accuracy - b.accuracy))
-        .slice(0, 8)
-        .map((item) => ({
-            key: item.topic,
-            label: item.topic,
-            accuracy: item.accuracy,
-            correct: item.correct,
-            total: item.total,
-        }));
-
     function exportReportPdf() {
         if (exporting) return;
         setExporting(true);
@@ -579,26 +555,6 @@ export function AdvanceV2ReportClient({ attemptId, adminMode = false }: { attemp
                                     <div className="text-sm text-red-400">Net Negative: -{(s.netNegative ?? 0).toFixed(2)}</div>
                                 </div>
                             ))}
-                        </div>
-                    </div>
-
-                    <div className="mt-8">
-                        <h2 className="text-lg font-semibold">Weak Topics</h2>
-                        <div className="mt-3 grid gap-2">
-                            {weakSections.length ? weakSections.map((item) => (
-                                <div key={item.key} className="rounded border p-3" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
-                                    <div className="flex items-center justify-between gap-4">
-                                        <div className="font-medium min-w-0 break-words">{item.label}</div>
-                                        <div className="text-sm opacity-70 shrink-0">
-                                            {(item.accuracy * 100).toFixed(0)}% ({item.correct}/{item.total})
-                                        </div>
-                                    </div>
-                                </div>
-                            )) : (
-                                <div className="rounded border p-3 text-sm opacity-70" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
-                                    No section accuracy data available yet.
-                                </div>
-                            )}
                         </div>
                     </div>
 

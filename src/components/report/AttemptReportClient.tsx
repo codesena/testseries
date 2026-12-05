@@ -5,7 +5,6 @@ import { MathJax, MathJaxContext } from "better-react-mathjax";
 import { useEffect, useState } from "react";
 import { apiGet } from "@/lib/api";
 import type { QuestionOption } from "@/lib/types";
-import { apiPost } from "@/lib/api";
 import { MediaImageGroup } from "@/components/common/QuestionMediaLayout";
 import { OptionContent, QuestionContent } from "@/components/common/MathText";
 import {
@@ -61,7 +60,6 @@ type ReportPayload = {
         timeOnCorrectSeconds: number;
         timeOnIncorrectSeconds: number;
         timeOnUnattemptedSeconds: number;
-        topicAccuracy: Array<{ topic: string; accuracy: number; correct: number; total: number }>;
         perQuestion: Array<{
             questionId: string;
             subject: string;
@@ -78,20 +76,8 @@ type ReportPayload = {
             correct: boolean;
             paletteStatus: string;
             marks: number;
-            reflection: {
-                wrongReason: string | null;
-                leftReason: string | null;
-                slowReason: string | null;
-                savedAt: string;
-            } | null;
         }>;
     };
-};
-
-type ReflectionDraft = {
-    wrongReason: string;
-    leftReason: string;
-    slowReason: string;
 };
 
 function sleep(ms: number) {
@@ -160,9 +146,6 @@ export function AttemptReportClient({ attemptId, adminMode = false }: { attemptI
     const [attemptNo, setAttemptNo] = useState(0);
     const [exporting, setExporting] = useState(false);
     const [exportMsg, setExportMsg] = useState<string | null>(null);
-    const [reflectionByQid, setReflectionByQid] = useState<Record<string, ReflectionDraft>>({});
-    const [savingByQid, setSavingByQid] = useState<Record<string, boolean>>({});
-    const [saveMsgByQid, setSaveMsgByQid] = useState<Record<string, string | null>>({});
     const [questionFilter, setQuestionFilter] = useState<QuestionFilterValue>("all");
     const reportApiPath = `/api/attempts/${attemptId}/report${adminMode ? "?adminMode=true" : ""}`;
 
@@ -195,18 +178,6 @@ export function AttemptReportClient({ attemptId, adminMode = false }: { attemptI
         const applyReportData = (res: ReportPayload) => {
             setData(res);
             setError(null);
-            setReflectionByQid((prev) => {
-                const next: Record<string, ReflectionDraft> = { ...prev };
-                for (const q of res.analytics.perQuestion) {
-                    const existing = next[q.questionId];
-                    next[q.questionId] = {
-                        wrongReason: existing?.wrongReason ?? q.reflection?.wrongReason ?? "",
-                        leftReason: existing?.leftReason ?? q.reflection?.leftReason ?? "",
-                        slowReason: existing?.slowReason ?? q.reflection?.slowReason ?? "",
-                    };
-                }
-                return next;
-            });
         };
 
         const fetchLatest = async () => {
@@ -312,52 +283,13 @@ export function AttemptReportClient({ attemptId, adminMode = false }: { attemptI
         }
     }
 
-    async function saveReflection(questionId: string) {
-        if (adminMode) return;
-
-        const draft = reflectionByQid[questionId] ?? {
-            wrongReason: "",
-            leftReason: "",
-            slowReason: "",
-        };
-
-        const wrongReason = draft.wrongReason.trim();
-        const leftReason = draft.leftReason.trim();
-        const slowReason = draft.slowReason.trim();
-
-        if (!wrongReason && !leftReason && !slowReason) {
-            setSaveMsgByQid((prev) => ({
-                ...prev,
-                [questionId]: "Please write at least one reason before saving.",
-            }));
-            return;
-        }
-
-        setSavingByQid((prev) => ({ ...prev, [questionId]: true }));
-        setSaveMsgByQid((prev) => ({ ...prev, [questionId]: null }));
-        try {
-            await apiPost(`/api/attempts/${attemptId}/report-reflections`, {
-                questionId,
-                wrongReason,
-                leftReason,
-                slowReason,
-            });
-            setSaveMsgByQid((prev) => ({ ...prev, [questionId]: "Saved" }));
-        } catch (e) {
-            const msg = e instanceof Error ? e.message : "Failed to save";
-            setSaveMsgByQid((prev) => ({ ...prev, [questionId]: msg }));
-        } finally {
-            setSavingByQid((prev) => ({ ...prev, [questionId]: false }));
-        }
-    }
-
     return (
         <MathJaxContext config={mathjaxConfig}>
             <div className="min-h-screen min-w-0 w-full flex flex-col">
                 <SlimPageHeader
                     badgeLabel="R"
                     title="Attempt Report"
-                    subtitle="Review performance, timing, and reflection notes."
+                    subtitle="Review performance and timing."
                     actions={
                         <>
                             <Link
@@ -465,22 +397,6 @@ export function AttemptReportClient({ attemptId, adminMode = false }: { attemptI
                         </div>
                     </div>
 
-                    <div className="mt-8">
-                        <h2 className="text-lg font-semibold">Weak Topics</h2>
-                        <div className="mt-3 grid gap-2">
-                            {data.analytics.topicAccuracy.slice(0, 8).map((t) => (
-                                <div key={t.topic} className="rounded border p-3" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
-                                    <div className="flex items-center justify-between gap-4">
-                                        <div className="font-medium min-w-0 break-words">{t.topic}</div>
-                                        <div className="text-sm opacity-70 shrink-0">
-                                            {(t.accuracy * 100).toFixed(0)}% ({t.correct}/{t.total})
-                                        </div>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-
                     <div className="mt-8 min-w-0">
                         <div className="flex min-w-0 flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
                             <h2 className="text-lg font-semibold">Question-wise Report</h2>
@@ -509,12 +425,6 @@ export function AttemptReportClient({ attemptId, adminMode = false }: { attemptI
                                     : q.timeSpentSeconds > 180
                                         ? "text-amber-400 font-medium"
                                         : "opacity-70";
-                                const tookLong = q.timeSpentSeconds > 240;
-                                const draft = reflectionByQid[q.questionId] ?? {
-                                    wrongReason: "",
-                                    leftReason: "",
-                                    slowReason: "",
-                                };
                                 const selectedOptionKeys = answerToOptionKeys(q.selectedAnswer);
                                 const correctOptionKeys = answerToOptionKeys(q.correctAnswer);
 
@@ -531,150 +441,64 @@ export function AttemptReportClient({ attemptId, adminMode = false }: { attemptI
                                             </div>
                                         </div>
 
-                                        <>
-                                            <div className="report-question-math mt-3 min-w-0 max-w-full text-base leading-relaxed">
-                                                <QuestionContent text={q.questionText} imageUrls={q.imageUrls ?? []} imageSvg={q.imageSvg} />
-                                            </div>
+                                        <div className="report-question-math mt-3 min-w-0 max-w-full text-base leading-relaxed">
+                                            <QuestionContent text={q.questionText} imageUrls={q.imageUrls ?? []} imageSvg={q.imageSvg} />
+                                        </div>
 
-                                            {q.options?.length ? (
-                                                <div className="mt-4 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
-                                                    {q.options.map((o) => {
-                                                        const selected = selectedOptionKeys.includes(o.key);
-                                                        const correct = correctOptionKeys.includes(o.key);
-                                                        const optionImageUrls = o.imageUrl ? splitUrlList(o.imageUrl) : [];
+                                        {q.options?.length ? (
+                                            <div className="mt-4 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
+                                                {q.options.map((o) => {
+                                                    const selected = selectedOptionKeys.includes(o.key);
+                                                    const correct = correctOptionKeys.includes(o.key);
+                                                    const optionImageUrls = o.imageUrl ? splitUrlList(o.imageUrl) : [];
 
-                                                        return (
-                                                            <div
-                                                                key={o.key}
-                                                                className="min-w-0 rounded border p-3"
-                                                                style={{
-                                                                    borderColor: correct
-                                                                        ? "rgba(16,185,129,0.5)"
-                                                                        : selected
-                                                                            ? "rgba(239,68,68,0.45)"
-                                                                            : "var(--border)",
-                                                                    background: correct
-                                                                        ? "rgba(16,185,129,0.12)"
-                                                                        : selected
-                                                                            ? "rgba(239,68,68,0.1)"
-                                                                            : "var(--card)",
-                                                                }}
-                                                            >
-                                                                <div className="flex items-start gap-3">
-                                                                    <div className="mt-0.5 text-xs font-mono opacity-70">{o.key}.</div>
-                                                                    <div className="report-question-math min-w-0 max-w-full flex-1 text-sm leading-relaxed">
-                                                                        <OptionContent text={o.text} imageSvg={o.imageSvg} />
+                                                    return (
+                                                        <div
+                                                            key={o.key}
+                                                            className="min-w-0 rounded border p-3"
+                                                            style={{
+                                                                borderColor: correct
+                                                                    ? "rgba(16,185,129,0.5)"
+                                                                    : selected
+                                                                        ? "rgba(239,68,68,0.45)"
+                                                                        : "var(--border)",
+                                                                background: correct
+                                                                    ? "rgba(16,185,129,0.12)"
+                                                                    : selected
+                                                                        ? "rgba(239,68,68,0.1)"
+                                                                        : "var(--card)",
+                                                            }}
+                                                        >
+                                                            <div className="flex items-start gap-3">
+                                                                <div className="mt-0.5 text-xs font-mono opacity-70">{o.key}.</div>
+                                                                <div className="report-question-math min-w-0 max-w-full flex-1 text-sm leading-relaxed">
+                                                                    <OptionContent text={o.text} imageSvg={o.imageSvg} />
 
-                                                                        {optionImageUrls.length ? (
-                                                                            <MediaImageGroup
-                                                                                imageUrls={optionImageUrls}
-                                                                                altBase={`Option ${o.key}`}
-                                                                                variant="option"
-                                                                                maxImageHeight={320}
-                                                                                className="mt-2"
-                                                                            />
-                                                                        ) : null}
-                                                                    </div>
+                                                                    {optionImageUrls.length ? (
+                                                                        <MediaImageGroup
+                                                                            imageUrls={optionImageUrls}
+                                                                            altBase={`Option ${o.key}`}
+                                                                            variant="option"
+                                                                            maxImageHeight={320}
+                                                                            className="mt-2"
+                                                                        />
+                                                                    ) : null}
                                                                 </div>
                                                             </div>
-                                                        );
-                                                    })}
-                                                </div>
-                                            ) : null}
-
-                                            <div className="mt-4 grid gap-1 text-sm">
-                                                <div>
-                                                    <span className="opacity-70">Marked answer:</span> {formatAnswer(q.selectedAnswer)}
-                                                </div>
-                                                <div>
-                                                    <span className="opacity-70">Correct answer:</span> {formatAnswer(q.correctAnswer)}
-                                                </div>
+                                                        </div>
+                                                    );
+                                                })}
                                             </div>
+                                        ) : null}
 
-                                            {!adminMode && (!q.correct || !q.attempted || tookLong) ? (
-                                                <div
-                                                    className="mt-4 rounded border p-3"
-                                                    style={{ borderColor: "var(--border)", background: "var(--muted)" }}
-                                                >
-                                                    <div className="text-sm font-medium">Reflection</div>
-                                                    <div className="mt-1 text-xs opacity-70">
-                                                        Add your analysis to improve future attempts.
-                                                    </div>
-
-                                                    {!q.correct && q.attempted ? (
-                                                        <label className="mt-3 block text-sm">
-                                                            <div className="text-xs opacity-70">Why was this answer wrong?</div>
-                                                            <textarea
-                                                                className="mt-2 w-full min-h-20 rounded border px-3 py-2 bg-transparent ui-field"
-                                                                style={{ borderColor: "var(--border)" }}
-                                                                value={draft.wrongReason}
-                                                                onChange={(e) => {
-                                                                    const value = e.target.value;
-                                                                    setReflectionByQid((prev) => ({
-                                                                        ...prev,
-                                                                        [q.questionId]: { ...draft, wrongReason: value },
-                                                                    }));
-                                                                }}
-                                                                placeholder="Example: I misread the condition in line 2 and chose option B too quickly."
-                                                            />
-                                                        </label>
-                                                    ) : null}
-
-                                                    {!q.attempted ? (
-                                                        <label className="mt-3 block text-sm">
-                                                            <div className="text-xs opacity-70">Why did you leave this question?</div>
-                                                            <textarea
-                                                                className="mt-2 w-full min-h-20 rounded border px-3 py-2 bg-transparent ui-field"
-                                                                style={{ borderColor: "var(--border)" }}
-                                                                value={draft.leftReason}
-                                                                onChange={(e) => {
-                                                                    const value = e.target.value;
-                                                                    setReflectionByQid((prev) => ({
-                                                                        ...prev,
-                                                                        [q.questionId]: { ...draft, leftReason: value },
-                                                                    }));
-                                                                }}
-                                                                placeholder="Example: I wasn't confident with the concept and prioritized other questions."
-                                                            />
-                                                        </label>
-                                                    ) : null}
-
-                                                    {tookLong ? (
-                                                        <label className="mt-3 block text-sm">
-                                                            <div className="text-xs opacity-70">Why did this take more than 4 minutes?</div>
-                                                            <textarea
-                                                                className="mt-2 w-full min-h-20 rounded border px-3 py-2 bg-transparent ui-field"
-                                                                style={{ borderColor: "var(--border)" }}
-                                                                value={draft.slowReason}
-                                                                onChange={(e) => {
-                                                                    const value = e.target.value;
-                                                                    setReflectionByQid((prev) => ({
-                                                                        ...prev,
-                                                                        [q.questionId]: { ...draft, slowReason: value },
-                                                                    }));
-                                                                }}
-                                                                placeholder="Example: I tried two long methods before finding the shorter approach."
-                                                            />
-                                                        </label>
-                                                    ) : null}
-
-                                                    <div className="mt-3 flex flex-wrap items-center gap-3">
-                                                        <button
-                                                            type="button"
-                                                            className="inline-flex items-center justify-center h-9 rounded-full border px-3 text-xs whitespace-nowrap ui-click"
-                                                            style={{ borderColor: "var(--border)", background: "var(--card)" }}
-                                                            onClick={() => void saveReflection(q.questionId)}
-                                                            disabled={Boolean(savingByQid[q.questionId])}
-                                                        >
-                                                            {savingByQid[q.questionId] ? "Saving..." : "Save reflection"}
-                                                        </button>
-                                                        {saveMsgByQid[q.questionId] ? (
-                                                            <div className="text-xs opacity-70">{saveMsgByQid[q.questionId]}</div>
-                                                        ) : null}
-                                                    </div>
-                                                </div>
-                                            ) : null}
-                                        </>
+                                        <div className="mt-4 grid gap-1 text-sm">
+                                            <div>
+                                                <span className="opacity-70">Marked answer:</span> {formatAnswer(q.selectedAnswer)}
+                                            </div>
+                                            <div>
+                                                <span className="opacity-70">Correct answer:</span> {formatAnswer(q.correctAnswer)}
+                                            </div>
+                                        </div>
                                     </div>
                                 );
                             })}

@@ -90,6 +90,103 @@ function fmtDate(d: Date) {
     }).format(d);
 }
 
+function AssessmentCard({ assessment }: { assessment: AssessmentCardItem }) {
+    const hasAttempts = assessment.attemptCount > 0;
+
+    return (
+        <div
+            className="rounded-2xl border p-4 shadow-sm"
+            style={{ borderColor: "var(--border)", background: "var(--card)" }}
+        >
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0">
+                    <div className="text-lg font-semibold leading-snug">{assessment.title}</div>
+                    <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px]">
+                        <span
+                            className="inline-flex items-center justify-center h-7 rounded-full border px-2.5 whitespace-nowrap"
+                            style={{ borderColor: "var(--border)", background: "var(--muted)" }}
+                        >
+                            {getAssessmentLabel(assessment.variant)}
+                        </span>
+                        {assessment.code ? <span className="opacity-60">{assessment.code}</span> : null}
+                        {typeof assessment.questionCount === "number" ? (
+                            <span className="opacity-60">{assessment.questionCount} questions</span>
+                        ) : null}
+                        {typeof assessment.subjectCount === "number" ? (
+                            <span className="opacity-60">{assessment.subjectCount} subjects</span>
+                        ) : null}
+                        <span className="opacity-60">⏱ {assessment.durationMinutes} mins</span>
+                        <span className="opacity-60">Created {fmtDate(assessment.createdAt)}</span>
+                    </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                    <span
+                        className="inline-flex items-center justify-center h-9 rounded-full border px-3 text-xs whitespace-nowrap"
+                        style={{ borderColor: "var(--border)", background: "var(--muted)" }}
+                    >
+                        {assessment.activeAttemptId
+                            ? "In progress"
+                            : hasAttempts
+                                ? `Attempted ${assessment.attemptCount}x`
+                                : "Unattempted"}
+                    </span>
+
+                    <Link
+                        href={getAssessmentHistoryPath(assessment.variant, assessment.id)}
+                        className={`inline-flex items-center justify-center h-9 rounded-full border px-3 text-xs whitespace-nowrap ui-click ${hasAttempts ? "font-semibold" : ""}`}
+                        style={
+                            hasAttempts
+                                ? {
+                                    borderColor: "rgba(59, 130, 246, 0.5)",
+                                    background: "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))",
+                                    color: "#e0f2fe",
+                                }
+                                : { borderColor: "var(--border)", background: "transparent" }
+                        }
+                    >
+                        View history
+                    </Link>
+
+                    {assessment.reviewed ? (
+                        <Link
+                            href={assessment.activeAttemptId
+                                ? getAssessmentAttemptPath(assessment.variant, assessment.activeAttemptId)
+                                : getAssessmentStartPath(assessment.variant, assessment.id)}
+                            className={`inline-flex items-center justify-center h-9 rounded-full border px-4 text-xs whitespace-nowrap ui-click ${assessment.activeAttemptId || !hasAttempts ? "font-semibold" : "font-medium"}`}
+                            style={
+                                assessment.activeAttemptId || !hasAttempts
+                                    ? {
+                                        borderColor: "rgba(59, 130, 246, 0.5)",
+                                        background: "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))",
+                                        color: "#e0f2fe",
+                                    }
+                                    : { borderColor: "var(--border)", background: "transparent" }
+                            }
+                        >
+                            {assessment.activeAttemptId
+                                ? "Resume current paper"
+                                : hasAttempts
+                                    ? "Retake Paper"
+                                    : "Start Paper"}
+                        </Link>
+                    ) : (
+                        <button
+                            type="button"
+                            disabled
+                            title="This paper is unavailable until it has been reviewed by an admin."
+                            className="inline-flex h-9 cursor-not-allowed items-center justify-center rounded-full border px-4 text-xs font-medium whitespace-nowrap opacity-50"
+                            style={{ borderColor: "var(--border)", background: "var(--muted)", color: "var(--foreground)" }}
+                        >
+                            Awaiting review
+                        </button>
+                    )}
+                </div>
+            </div>
+        </div>
+    );
+}
+
 export default async function Home(props: {
     searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
@@ -322,6 +419,15 @@ export default async function Home(props: {
 
         return matchesQuery && matchesStatus && matchesFormat;
     });
+    const availableAssessments = filteredAssessments.filter(
+        (assessment) => assessment.attemptCount === 0 || Boolean(assessment.activeAttemptId),
+    );
+    const retakeAssessments = filteredAssessments.filter(
+        (assessment) => assessment.attemptCount > 0 && !assessment.activeAttemptId,
+    );
+    const totalRetakeAssessments = assessmentCards.filter(
+        (assessment) => assessment.attemptCount > 0 && !assessment.activeAttemptId,
+    ).length;
 
     const historyItems: HistoryItem[] = [
         ...recentLegacyAttempts.map((attempt) => {
@@ -397,7 +503,6 @@ export default async function Home(props: {
     const totalAttemptCount = legacyAttemptsAsc.length + v2AttemptsAsc.length;
     const attemptedPapersCount = attemptCountByTestId.size + v2AttemptCountByExamId.size;
     const availableTotal = assessmentCards.length;
-    const availableFiltered = filteredAssessments.length;
     const advancedPaperCount = assessmentCards.filter(
         (assessment) => getAssessmentFamily(assessment.variant) === "advanced",
     ).length;
@@ -439,107 +544,16 @@ export default async function Home(props: {
                     <h2 className="text-2xl font-semibold">Available Papers</h2>
                     <TestsFilterForm rawQ={rawQ} rawStatus={rawStatus} rawFormat={rawFormat} />
                     <div className="mt-2 text-xs opacity-60">
-                        Showing {availableFiltered} of {availableTotal} papers
+                        Search and filters apply to both available and retake papers.
+                    </div>
+                    <div className="mt-2 text-xs opacity-60">
+                        Showing {filteredAssessments.length} of {availableTotal} papers · {availableAssessments.length} available · {retakeAssessments.length} to retake
                     </div>
 
                     <div className="mt-6 grid gap-3">
-                        {filteredAssessments.map((assessment) => {
-                            const hasAttempts = assessment.attemptCount > 0;
-
-                            return (
-                                <div
-                                    key={assessment.key}
-                                    className="rounded-2xl border p-4 shadow-sm"
-                                    style={{ borderColor: "var(--border)", background: "var(--card)" }}
-                                >
-                                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                                        <div className="min-w-0">
-                                            <div className="text-lg font-semibold leading-snug">{assessment.title}</div>
-                                            <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px]">
-                                                <span
-                                                    className="inline-flex items-center justify-center h-7 rounded-full border px-2.5 whitespace-nowrap"
-                                                    style={{ borderColor: "var(--border)", background: "var(--muted)" }}
-                                                >
-                                                    {getAssessmentLabel(assessment.variant)}
-                                                </span>
-                                                {assessment.code ? <span className="opacity-60">{assessment.code}</span> : null}
-                                                {typeof assessment.questionCount === "number" ? (
-                                                    <span className="opacity-60">{assessment.questionCount} questions</span>
-                                                ) : null}
-                                                {typeof assessment.subjectCount === "number" ? (
-                                                    <span className="opacity-60">{assessment.subjectCount} subjects</span>
-                                                ) : null}
-                                                <span className="opacity-60">⏱ {assessment.durationMinutes} mins</span>
-                                                <span className="opacity-60">Created {fmtDate(assessment.createdAt)}</span>
-                                            </div>
-                                        </div>
-
-                                        <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-                                            <span
-                                                className="inline-flex items-center justify-center h-9 rounded-full border px-3 text-xs whitespace-nowrap"
-                                                style={{ borderColor: "var(--border)", background: "var(--muted)" }}
-                                            >
-                                                {assessment.activeAttemptId
-                                                    ? "In progress"
-                                                    : hasAttempts
-                                                        ? `Attempted ${assessment.attemptCount}x`
-                                                        : "Unattempted"}
-                                            </span>
-
-                                            <Link
-                                                href={getAssessmentHistoryPath(assessment.variant, assessment.id)}
-                                                className={`inline-flex items-center justify-center h-9 rounded-full border px-3 text-xs whitespace-nowrap ui-click ${hasAttempts ? "font-semibold" : ""}`}
-                                                style={
-                                                    hasAttempts
-                                                        ? {
-                                                            borderColor: "rgba(59, 130, 246, 0.5)",
-                                                            background: "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))",
-                                                            color: "#e0f2fe",
-                                                        }
-                                                        : { borderColor: "var(--border)", background: "transparent" }
-                                                }
-                                            >
-                                                View history
-                                            </Link>
-
-                                            {assessment.reviewed ? (
-                                                <Link
-                                                    href={assessment.activeAttemptId
-                                                        ? getAssessmentAttemptPath(assessment.variant, assessment.activeAttemptId)
-                                                        : getAssessmentStartPath(assessment.variant, assessment.id)}
-                                                    className={`inline-flex items-center justify-center h-9 rounded-full border px-4 text-xs whitespace-nowrap ui-click ${assessment.activeAttemptId || !hasAttempts ? "font-semibold" : "font-medium"}`}
-                                                    style={
-                                                        assessment.activeAttemptId || !hasAttempts
-                                                            ? {
-                                                                borderColor: "rgba(59, 130, 246, 0.5)",
-                                                                background: "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))",
-                                                                color: "#e0f2fe",
-                                                            }
-                                                            : { borderColor: "var(--border)", background: "transparent" }
-                                                    }
-                                                >
-                                                    {assessment.activeAttemptId
-                                                        ? "Resume current paper"
-                                                        : hasAttempts
-                                                            ? "Retake Paper"
-                                                            : "Start Paper"}
-                                                </Link>
-                                            ) : (
-                                                <button
-                                                    type="button"
-                                                    disabled
-                                                    title="This paper is unavailable until it has been reviewed by an admin."
-                                                    className="inline-flex h-9 cursor-not-allowed items-center justify-center rounded-full border px-4 text-xs font-medium whitespace-nowrap opacity-50"
-                                                    style={{ borderColor: "var(--border)", background: "var(--muted)", color: "var(--foreground)" }}
-                                                >
-                                                    Awaiting review
-                                                </button>
-                                            )}
-                                        </div>
-                                    </div>
-                                </div>
-                            );
-                        })}
+                        {availableAssessments.map((assessment) => (
+                            <AssessmentCard key={assessment.key} assessment={assessment} />
+                        ))}
 
                         {availableTotal === 0 ? (
                             <div
@@ -552,7 +566,7 @@ export default async function Home(props: {
                                     New papers will appear here after sync or seed.
                                 </div>
                             </div>
-                        ) : availableFiltered === 0 ? (
+                        ) : filteredAssessments.length === 0 ? (
                             <div
                                 className="rounded-xl border p-6 text-center"
                                 style={{ borderColor: "var(--border)", background: "var(--card)" }}
@@ -560,6 +574,49 @@ export default async function Home(props: {
                                 <div className="text-2xl">🔎</div>
                                 <div className="mt-2 text-base font-medium">No papers match your filter</div>
                                 <div className="mt-1 text-sm opacity-70">Try a different search keyword or reset filters.</div>
+                            </div>
+                        ) : availableAssessments.length === 0 ? (
+                            <div
+                                className="rounded-xl border p-4 text-center text-sm opacity-70"
+                                style={{ borderColor: "var(--border)", background: "var(--card)" }}
+                            >
+                                Your matching attempted papers are listed in Retake Papers below.
+                            </div>
+                        ) : null}
+                    </div>
+                </section>
+
+                <section id="retake-papers" className="mt-10 scroll-mt-24">
+                    <div className="flex flex-wrap items-end justify-between gap-2">
+                        <div>
+                            <h2 className="text-2xl font-semibold">Retake Papers</h2>
+                            <p className="mt-1 text-sm opacity-70">
+                                Papers you have already attempted are collected here for another try.
+                            </p>
+                        </div>
+                        <div className="text-xs opacity-60">
+                            {retakeAssessments.length} paper{retakeAssessments.length === 1 ? "" : "s"}
+                        </div>
+                    </div>
+
+                    <div className="mt-4 grid gap-3">
+                        {retakeAssessments.map((assessment) => (
+                            <AssessmentCard key={assessment.key} assessment={assessment} />
+                        ))}
+
+                        {retakeAssessments.length === 0 ? (
+                            <div
+                                className="rounded-xl border p-6 text-center"
+                                style={{ borderColor: "var(--border)", background: "var(--card)" }}
+                            >
+                                <div className="text-base font-medium">
+                                    {totalRetakeAssessments === 0 ? "No retake papers yet" : "No retake papers match your filters"}
+                                </div>
+                                <div className="mt-1 text-sm opacity-70">
+                                    {totalRetakeAssessments === 0
+                                        ? "Papers you finish or leave will appear here for another attempt."
+                                        : "Clear filters or choose Attempted to see your previous papers."}
+                                </div>
                             </div>
                         ) : null}
                     </div>
