@@ -14,19 +14,22 @@ export async function GET(req: Request) {
     const url = new URL(req.url);
     const query = (url.searchParams.get("q") ?? "").trim();
     const excludeUserId = (url.searchParams.get("excludeUserId") ?? "").trim();
-    if (query.length < 2) return json({ candidates: [] });
+    if (query.length === 1) return json({ candidates: [] });
 
     const candidates = await prisma.user.findMany({
         where: {
             ...(excludeUserId ? { id: { not: excludeUserId } } : {}),
             username: { notIn: getAdminUsernames() },
-            OR: [
-                { name: { contains: query, mode: "insensitive" } },
-                { username: { contains: query, mode: "insensitive" } },
-            ],
+            ...(query.length >= 2
+                ? {
+                    OR: [
+                        { name: { contains: query, mode: "insensitive" as const } },
+                        { username: { contains: query, mode: "insensitive" as const } },
+                    ],
+                }
+                : {}),
         },
         orderBy: [{ name: "asc" }, { username: "asc" }],
-        take: 30,
         select: { id: true, name: true, username: true },
     });
 

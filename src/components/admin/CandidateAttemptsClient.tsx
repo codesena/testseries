@@ -91,7 +91,7 @@ export function CandidateAttemptsClient({
 
     useEffect(() => {
         const query = transferQuery.trim();
-        if (query.length < 2 || !transferAttemptId || targetCandidate) {
+        if (!transferAttemptId || targetCandidate || query.length === 1) {
             setCandidateResults([]);
             setLoadingCandidates(false);
             return;
@@ -104,7 +104,8 @@ export function CandidateAttemptsClient({
         const timeout = window.setTimeout(async () => {
             setTransferError(null);
             try {
-                const params = new URLSearchParams({ q: query, excludeUserId: candidateId });
+                const params = new URLSearchParams({ excludeUserId: candidateId });
+                if (query.length >= 2) params.set("q", query);
                 const response = await fetch(`/api/admin/candidates?${params.toString()}`, {
                     cache: "no-store",
                     signal: controller.signal,
@@ -410,7 +411,7 @@ export function CandidateAttemptsClient({
                         </div>
 
                         <label className="mt-4 block text-sm">
-                            <span className="mb-1 block opacity-70">Search candidate by name or username</span>
+                            <span className="mb-1 block opacity-70">Choose a candidate or search by name/username</span>
                             <input
                                 type="search"
                                 value={targetCandidate ? `${targetCandidate.name} (${targetCandidate.username})` : transferQuery}
@@ -418,7 +419,7 @@ export function CandidateAttemptsClient({
                                     setTargetCandidate(null);
                                     setTransferQuery(event.target.value);
                                 }}
-                                placeholder="Type at least 2 characters"
+                                placeholder="Type 2+ characters to filter the list"
                                 className="h-10 w-full rounded-lg border px-3"
                                 style={{ borderColor: "var(--border)", background: "var(--background)", color: "var(--foreground)" }}
                             />
@@ -445,8 +446,8 @@ export function CandidateAttemptsClient({
                                 ))}
                             </div>
                         ) : null}
-                        {transferQuery.trim().length >= 2 && !loadingCandidates && !candidateResults.length && !targetCandidate && !transferError ? (
-                            <div className="mt-2 text-xs opacity-60">No candidates found.</div>
+                        {transferAttemptId && (transferQuery.trim().length === 0 || transferQuery.trim().length >= 2) && !loadingCandidates && !candidateResults.length && !targetCandidate && !transferError ? (
+                            <div className="mt-2 text-xs opacity-60">No matching candidates found.</div>
                         ) : null}
                         {targetCandidate ? (
                             <div className="mt-3 rounded-lg border p-2 text-sm" style={{ borderColor: "rgba(59,130,246,0.45)", background: "rgba(59,130,246,0.1)" }}>
