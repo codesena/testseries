@@ -237,6 +237,7 @@ export async function GET(
                         code: true,
                         title: true,
                         durationMinutes: true,
+                        reviewed: true,
                         subjects: {
                             orderBy: { sortOrder: "asc" },
                             select: {
@@ -321,6 +322,10 @@ export async function GET(
     let attempt = await loadAttempt();
 
     if (!attempt) {
+        return json({ error: "Attempt not found" }, { status: 404 });
+    }
+
+    if (!adminReportMode && !attempt.exam.reviewed) {
         return json({ error: "Attempt not found" }, { status: 404 });
     }
 

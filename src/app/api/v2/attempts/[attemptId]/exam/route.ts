@@ -47,6 +47,7 @@ export async function GET(
             exam: {
                 select: {
                     title: true,
+                    reviewed: true,
                     subjects: {
                         orderBy: { sortOrder: "asc" },
                         select: {
@@ -98,7 +99,7 @@ export async function GET(
         },
     });
 
-    if (!attempt) return json({ error: "Attempt not found" }, { status: 404 });
+    if (!attempt || !attempt.exam.reviewed) return json({ error: "Attempt not found" }, { status: 404 });
 
     let status = attempt.status;
     if (status === "IN_PROGRESS" && new Date() > attempt.scheduledEndAt) {

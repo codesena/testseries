@@ -26,6 +26,7 @@ export async function GET() {
     }
 
     const exams = await prisma.examV2.findMany({
+        where: { isActive: true, reviewed: true },
         orderBy: { createdAt: "desc" },
         select: {
             id: true,

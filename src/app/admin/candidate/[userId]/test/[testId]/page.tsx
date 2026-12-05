@@ -177,6 +177,7 @@ export default async function AdminCandidateTestPage(
 
                     <CandidateAttemptsClient
                         initialAttempts={attemptRows}
+                        candidateId={userId}
                         candidateLabel={candidateLabel}
                         testTitle={testTitle}
                         reportHrefTemplate={`/admin/candidate/${userId}/test/${testId}/attempt/{attemptId}/report`}

@@ -54,7 +54,7 @@ export default async function TestAttemptHistoryPage({
     const { testId } = await params;
 
     const test = await prisma.testSeries.findUnique({
-        where: { id: testId },
+        where: { id: testId, reviewed: true },
         select: {
             id: true,
             title: true,

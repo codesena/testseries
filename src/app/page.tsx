@@ -120,6 +120,7 @@ export default async function Home(props: {
         recentV2Attempts,
     ] = await Promise.all([
         prisma.testSeries.findMany({
+            where: isAdmin ? {} : { reviewed: true },
             orderBy: { createdAt: "desc" },
             select: {
                 id: true,
@@ -131,7 +132,7 @@ export default async function Home(props: {
             },
         }),
         prisma.examV2.findMany({
-            where: { isActive: true },
+            where: { isActive: true, ...(isAdmin ? {} : { reviewed: true }) },
             orderBy: { createdAt: "desc" },
             select: {
                 id: true,
@@ -159,21 +160,21 @@ export default async function Home(props: {
         }),
         prisma.examV2Attempt.groupBy({
             by: ["examId"],
-            where: { userId },
+            where: { userId, ...(isAdmin ? {} : { exam: { reviewed: true } }) },
             _count: { _all: true },
         }),
         prisma.studentAttempt.findMany({
-            where: { studentId: userId },
+            where: { studentId: userId, ...(isAdmin ? {} : { test: { reviewed: true } }) },
             orderBy: { startTimestamp: "asc" },
             select: { id: true, testId: true, status: true },
         }),
         prisma.examV2Attempt.findMany({
-            where: { userId },
+            where: { userId, ...(isAdmin ? {} : { exam: { reviewed: true } }) },
             orderBy: { startTimestamp: "asc" },
             select: { id: true, examId: true, status: true },
         }),
         prisma.studentAttempt.findMany({
-            where: { studentId: userId },
+            where: { studentId: userId, ...(isAdmin ? {} : { test: { reviewed: true } }) },
             orderBy: { startTimestamp: "desc" },
             take: 30,
             select: {
@@ -196,7 +197,7 @@ export default async function Home(props: {
             },
         }),
         prisma.examV2Attempt.findMany({
-            where: { userId },
+            where: { userId, ...(isAdmin ? {} : { exam: { reviewed: true } }) },
             orderBy: { startTimestamp: "desc" },
             take: 30,
             select: {

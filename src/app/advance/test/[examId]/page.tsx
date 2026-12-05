@@ -82,7 +82,7 @@ export default async function AdvancedTestStartPage({
     const { examId } = await params;
 
     const exam = await prisma.examV2.findFirst({
-        where: { id: examId, isActive: true },
+        where: { id: examId, isActive: true, reviewed: true },
         select: {
             id: true,
             code: true,

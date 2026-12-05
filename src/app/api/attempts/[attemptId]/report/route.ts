@@ -133,7 +133,7 @@ export async function GET(
             overallScore: true,
             startTimestamp: true,
             endTimestamp: true,
-            test: { select: { id: true, title: true, totalDurationMinutes: true } },
+            test: { select: { id: true, title: true, totalDurationMinutes: true, reviewed: true } },
             questionOrder: true,
             optionOrders: true,
             responses: {
@@ -154,7 +154,7 @@ export async function GET(
         },
     });
 
-    if (!attempt) {
+    if (!attempt || (!adminReportMode && !attempt.test.reviewed)) {
         return json({ error: "Attempt not found" }, { status: 404 });
     }
 
@@ -394,7 +394,11 @@ export async function GET(
             score: effectiveScore,
             startTimestamp: attempt.startTimestamp,
             endTimestamp: attempt.endTimestamp,
-            test: attempt.test,
+            test: {
+                id: attempt.test.id,
+                title: attempt.test.title,
+                totalDurationMinutes: attempt.test.totalDurationMinutes,
+            },
         },
         analytics: {
             subjectSummary: subjectAgg,

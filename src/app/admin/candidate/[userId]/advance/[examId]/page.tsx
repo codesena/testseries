@@ -146,6 +146,7 @@ export default async function AdminCandidateAdvancedPage(
 
                     <CandidateAttemptsClient
                         initialAttempts={attemptRows}
+                        candidateId={userId}
                         candidateLabel={candidateLabel}
                         testTitle={examTitle}
                         reportHrefTemplate={`/admin/candidate/${userId}/advance/${examId}/attempt/{attemptId}/report`}

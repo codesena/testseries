@@ -5,6 +5,7 @@ import { MathJax, MathJaxContext } from "better-react-mathjax";
 import { useEffect, useMemo, useState } from "react";
 import { apiGet } from "@/lib/api";
 import { formatDateTimeIST } from "@/lib/time";
+import { QuestionReportFilterBar, type QuestionFilterValue } from "@/components/report/QuestionReportFilterBar";
 import { svgSourceFromAsset } from "@/lib/svg";
 import { MediaImageGroup, QuestionMediaLayout } from "@/components/common/QuestionMediaLayout";
 import { RichStemContent } from "@/components/common/RichStemContent";
@@ -299,6 +300,7 @@ export function AdvanceV2ReportClient({ attemptId, adminMode = false }: { attemp
     const [attemptNo, setAttemptNo] = useState(0);
     const [exporting, setExporting] = useState(false);
     const [exportMsg, setExportMsg] = useState<string | null>(null);
+    const [questionFilter, setQuestionFilter] = useState<QuestionFilterValue>("all");
     const reportApiPath = `/api/v2/attempts/${attemptId}/report${adminMode ? "?adminMode=true" : ""}`;
 
     useEffect(() => {
@@ -387,6 +389,26 @@ export function AdvanceV2ReportClient({ attemptId, adminMode = false }: { attemp
         }
         return out;
     }, [data]);
+
+    const filteredQuestions = flatQuestions.filter((question) => {
+        const incorrect = question.attempted && question.marksAwarded <= 0;
+        const unattempted = !question.attempted;
+        const over4Minutes = question.timeSpentSeconds > 240;
+        if (questionFilter === "incorrect") return incorrect;
+        if (questionFilter === "unattempted") return unattempted;
+        if (questionFilter === "over4") return over4Minutes;
+        if (questionFilter === "incorrect-over4") return incorrect && over4Minutes;
+        return true;
+    });
+    const questionFilterCounts: Record<QuestionFilterValue, number> = {
+        all: flatQuestions.length,
+        incorrect: flatQuestions.filter((question) => question.attempted && question.marksAwarded <= 0).length,
+        unattempted: flatQuestions.filter((question) => !question.attempted).length,
+        over4: flatQuestions.filter((question) => question.timeSpentSeconds > 240).length,
+        "incorrect-over4": flatQuestions.filter(
+            (question) => question.attempted && question.marksAwarded <= 0 && question.timeSpentSeconds > 240,
+        ).length,
+    };
 
     if (error) {
         return (
@@ -581,9 +603,17 @@ export function AdvanceV2ReportClient({ attemptId, adminMode = false }: { attemp
                     </div>
 
                     <div className="mt-8 min-w-0">
-                        <h2 className="text-lg font-semibold">Question-wise Report</h2>
+                        <div className="flex min-w-0 flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+                            <h2 className="text-lg font-semibold">Question-wise Report</h2>
+                            <QuestionReportFilterBar
+                                value={questionFilter}
+                                onChange={setQuestionFilter}
+                                filteredCount={filteredQuestions.length}
+                                counts={questionFilterCounts}
+                            />
+                        </div>
                         <div className="mt-3 grid min-w-0 grid-cols-1 gap-4">
-                            {flatQuestions.map((q) => {
+                            {filteredQuestions.map((q) => {
                                 const resultLabel = !q.attempted ? "Unattempted" : q.marksAwarded > 0 ? "Correct" : "Incorrect";
                                 const resultClass = !q.attempted
                                     ? "opacity-70"
@@ -743,6 +773,11 @@ export function AdvanceV2ReportClient({ attemptId, adminMode = false }: { attemp
                                     </div>
                                 );
                             })}
+                            {filteredQuestions.length === 0 ? (
+                                <div className="rounded-xl border p-4 text-sm opacity-70" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+                                    No questions match this filter.
+                                </div>
+                            ) : null}
                         </div>
                     </div>
                 </main>

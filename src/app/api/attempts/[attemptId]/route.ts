@@ -121,7 +121,7 @@ export async function GET(
             status: true,
             startTimestamp: true,
             test: {
-                select: { id: true, title: true, totalDurationMinutes: true, isAdvancedFormat: true },
+                select: { id: true, title: true, totalDurationMinutes: true, isAdvancedFormat: true, reviewed: true },
             },
             questionOrder: true,
             optionOrders: true,
@@ -137,7 +137,7 @@ export async function GET(
         },
     });
 
-    if (!attempt) {
+    if (!attempt || !attempt.test.reviewed) {
         return json({ error: "Attempt not found" }, { status: 404 });
     }
 

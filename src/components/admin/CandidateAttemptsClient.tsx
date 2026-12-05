@@ -17,6 +17,8 @@ type AttemptItem = {
     issueCount: number;
 };
 
+type CandidateOption = { id: string; name: string; username: string };
+
 function fmtDate(d: string | null) {
     if (!d) return "—";
     try {
@@ -44,6 +46,7 @@ function fmtTime(seconds: number): string {
 
 export function CandidateAttemptsClient({
     initialAttempts,
+    candidateId,
     candidateLabel,
     testTitle,
     reportHrefTemplate,
@@ -52,6 +55,7 @@ export function CandidateAttemptsClient({
     activityLabel,
 }: {
     initialAttempts: AttemptItem[];
+    candidateId: string;
     candidateLabel: string;
     testTitle: string;
     reportHrefTemplate?: string;
@@ -63,15 +67,65 @@ export function CandidateAttemptsClient({
     const [selectedAttemptId, setSelectedAttemptId] = useState<string | null>(null);
     const [deleting, setDeleting] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [transferAttemptId, setTransferAttemptId] = useState<string | null>(null);
+    const [transferQuery, setTransferQuery] = useState("");
+    const [candidateResults, setCandidateResults] = useState<CandidateOption[]>([]);
+    const [targetCandidate, setTargetCandidate] = useState<CandidateOption | null>(null);
+    const [loadingCandidates, setLoadingCandidates] = useState(false);
+    const [transferring, setTransferring] = useState(false);
+    const [transferError, setTransferError] = useState<string | null>(null);
+    const [transferSuccess, setTransferSuccess] = useState<{ candidate: CandidateOption; attemptId: string } | null>(null);
 
     const selected = useMemo(
         () => attempts.find((a) => a.id === selectedAttemptId) ?? null,
         [attempts, selectedAttemptId],
     );
+    const transferSelected = useMemo(
+        () => attempts.find((a) => a.id === transferAttemptId) ?? null,
+        [attempts, transferAttemptId],
+    );
     const activeAttemptIds = useMemo(
         () => attempts.filter((attempt) => attempt.status === "IN_PROGRESS").map((attempt) => attempt.id).join(","),
         [attempts],
     );
+
+    useEffect(() => {
+        const query = transferQuery.trim();
+        if (query.length < 2 || !transferAttemptId || targetCandidate) {
+            setCandidateResults([]);
+            setLoadingCandidates(false);
+            return;
+        }
+
+        setCandidateResults([]);
+        setLoadingCandidates(true);
+        setTransferError(null);
+        const controller = new AbortController();
+        const timeout = window.setTimeout(async () => {
+            setTransferError(null);
+            try {
+                const params = new URLSearchParams({ q: query, excludeUserId: candidateId });
+                const response = await fetch(`/api/admin/candidates?${params.toString()}`, {
+                    cache: "no-store",
+                    signal: controller.signal,
+                });
+                const payload = await response.json() as { candidates?: CandidateOption[]; error?: string };
+                if (!response.ok) throw new Error(payload.error ?? `${response.status} ${response.statusText}`);
+                setCandidateResults(payload.candidates ?? []);
+            } catch (e) {
+                if (controller.signal.aborted) return;
+                setCandidateResults([]);
+                setTransferError(e instanceof Error ? e.message : "Could not search candidates");
+            } finally {
+                if (!controller.signal.aborted) setLoadingCandidates(false);
+            }
+        }, 250);
+
+        return () => {
+            window.clearTimeout(timeout);
+            controller.abort();
+        };
+    }, [candidateId, targetCandidate, transferAttemptId, transferQuery]);
 
     useEffect(() => {
         if (!liveScoreApiTemplate || !activeAttemptIds) return;
@@ -161,9 +215,41 @@ export function CandidateAttemptsClient({
         }
     }
 
+    async function transferSelectedAttempt() {
+        if (!transferSelected || !targetCandidate || transferring) return;
+        setTransferring(true);
+        setTransferError(null);
+        try {
+            const path = getAssessmentAdminDeleteAttemptPath(transferSelected.id);
+            const response = await fetch(path, {
+                method: "PATCH",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({ userId: targetCandidate.id }),
+            });
+            const payload = await response.json() as { error?: string };
+            if (!response.ok) throw new Error(payload.error ?? `${response.status} ${response.statusText}`);
+
+            setAttempts((prev) => prev.filter((attempt) => attempt.id !== transferSelected.id));
+            setTransferSuccess({ candidate: targetCandidate, attemptId: transferSelected.id });
+            setTransferAttemptId(null);
+            setTargetCandidate(null);
+            setTransferQuery("");
+        } catch (e) {
+            setTransferError(e instanceof Error ? e.message : "Failed to transfer attempt");
+        } finally {
+            setTransferring(false);
+        }
+    }
+
     return (
         <>
             <div className="mt-6 grid gap-3">
+                {transferSuccess ? (
+                    <div className="rounded-xl border p-3 text-sm" role="status" style={{ borderColor: "rgba(16,185,129,0.45)", background: "rgba(16,185,129,0.1)" }}>
+                        Attempt {transferSuccess.attemptId.slice(0, 8)} moved to {transferSuccess.candidate.name} ({transferSuccess.candidate.username}).{" "}
+                        <Link className="underline" href={`/admin/candidate/${transferSuccess.candidate.id}`}>Open candidate</Link>
+                    </div>
+                ) : null}
                 {attempts.map((a) => (
                     <div
                         key={a.id}
@@ -190,7 +276,7 @@ export function CandidateAttemptsClient({
                                 </div>
                             </div>
 
-                            <div className="flex items-center gap-2 shrink-0">
+                            <div className="flex flex-wrap items-center gap-2 shrink-0">
                                 <Link
                                     href={reportHrefTemplate
                                         ? reportHrefTemplate.replace("{attemptId}", a.id)
@@ -204,6 +290,20 @@ export function CandidateAttemptsClient({
                                 >
                                     View report
                                 </Link>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setTransferAttemptId(a.id);
+                                        setTransferQuery("");
+                                        setTargetCandidate(null);
+                                        setCandidateResults([]);
+                                        setTransferError(null);
+                                    }}
+                                    className="inline-flex items-center justify-center h-9 rounded-full border px-3 text-xs whitespace-nowrap ui-click"
+                                    style={{ borderColor: "rgba(59,130,246,0.45)", background: "rgba(59,130,246,0.12)", color: "#93c5fd" }}
+                                >
+                                    Move to candidate
+                                </button>
                                 <button
                                     type="button"
                                     onClick={() => {
@@ -285,6 +385,95 @@ export function CandidateAttemptsClient({
                             >
                                 {deleting ? "Deleting..." : "Yes, delete permanently"}
                             </button>
+                        </div>
+                    </div>
+                </div>
+            ) : null}
+
+            {transferSelected ? (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center p-4"
+                    style={{ background: "rgba(0,0,0,0.45)" }}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Move attempt to another candidate"
+                >
+                    <div className="w-full max-w-lg rounded-lg border p-4" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+                        <div className="text-base font-semibold">Move attempt to another candidate</div>
+                        <p className="mt-1 text-sm opacity-70">
+                            The attempt and its saved responses, timing, activity, reflections, and issue reports will move together.
+                        </p>
+                        <div className="mt-3 rounded border p-3 text-xs" style={{ borderColor: "var(--border)", background: "var(--muted)" }}>
+                            <div><span className="opacity-70">Current candidate:</span> {candidateLabel}</div>
+                            <div><span className="opacity-70">Paper:</span> {testTitle}</div>
+                            <div><span className="opacity-70">Attempt ID:</span> {transferSelected.id}</div>
+                        </div>
+
+                        <label className="mt-4 block text-sm">
+                            <span className="mb-1 block opacity-70">Search candidate by name or username</span>
+                            <input
+                                type="search"
+                                value={targetCandidate ? `${targetCandidate.name} (${targetCandidate.username})` : transferQuery}
+                                onChange={(event) => {
+                                    setTargetCandidate(null);
+                                    setTransferQuery(event.target.value);
+                                }}
+                                placeholder="Type at least 2 characters"
+                                className="h-10 w-full rounded-lg border px-3"
+                                style={{ borderColor: "var(--border)", background: "var(--background)", color: "var(--foreground)" }}
+                            />
+                        </label>
+
+                        {loadingCandidates ? <div className="mt-2 text-xs opacity-60">Searching candidates…</div> : null}
+                        {candidateResults.length ? (
+                            <div className="mt-2 max-h-48 overflow-y-auto rounded-lg border" style={{ borderColor: "var(--border)" }}>
+                                {candidateResults.map((candidate) => (
+                                    <button
+                                        key={candidate.id}
+                                        type="button"
+                                        onClick={() => {
+                                            setTargetCandidate(candidate);
+                                            setCandidateResults([]);
+                                            setTransferError(null);
+                                        }}
+                                        className="block w-full border-b px-3 py-2 text-left text-sm last:border-b-0 hover:bg-black/5"
+                                        style={{ borderColor: "var(--border)" }}
+                                    >
+                                        <span className="font-medium">{candidate.name}</span>
+                                        <span className="ml-2 text-xs opacity-60">{candidate.username}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        ) : null}
+                        {transferQuery.trim().length >= 2 && !loadingCandidates && !candidateResults.length && !targetCandidate && !transferError ? (
+                            <div className="mt-2 text-xs opacity-60">No candidates found.</div>
+                        ) : null}
+                        {targetCandidate ? (
+                            <div className="mt-3 rounded-lg border p-2 text-sm" style={{ borderColor: "rgba(59,130,246,0.45)", background: "rgba(59,130,246,0.1)" }}>
+                                Selected: {targetCandidate.name} ({targetCandidate.username})
+                            </div>
+                        ) : null}
+                        {transferError ? <div className="mt-3 text-xs text-red-400">{transferError}</div> : null}
+
+                        <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    if (transferring) return;
+                                    setTransferAttemptId(null);
+                                    setTargetCandidate(null);
+                                }}
+                                disabled={transferring}
+                                className="inline-flex h-9 items-center justify-center rounded-full border px-3 text-xs ui-click"
+                                style={{ borderColor: "var(--border)", background: "var(--muted)" }}
+                            >Cancel</button>
+                            <button
+                                type="button"
+                                onClick={() => void transferSelectedAttempt()}
+                                disabled={!targetCandidate || transferring}
+                                className="inline-flex h-9 items-center justify-center rounded-full border px-3 text-xs ui-click disabled:opacity-50"
+                                style={{ borderColor: "rgba(59,130,246,0.5)", background: "rgba(37,99,235,0.18)", color: "#93c5fd" }}
+                            >{transferring ? "Moving…" : "Move attempt"}</button>
                         </div>
                     </div>
                 </div>

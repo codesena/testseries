@@ -63,7 +63,7 @@ export default async function AdvancedExamAttemptHistoryPage({
     const { examId } = await params;
 
     const exam = await prisma.examV2.findUnique({
-        where: { id: examId },
+        where: { id: examId, reviewed: true },
         select: {
             id: true,
             code: true,

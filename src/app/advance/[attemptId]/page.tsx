@@ -17,20 +17,20 @@ export default async function AdvanceAttemptPage({
     const [legacy, v2] = await Promise.all([
         prisma.studentAttempt.findFirst({
             where: { id: attemptId, studentId: userId },
-            select: { id: true, status: true },
+            select: { id: true, status: true, test: { select: { reviewed: true } } },
         }),
         prisma.examV2Attempt.findFirst({
             where: { id: attemptId, userId },
-            select: { id: true, status: true },
+            select: { id: true, status: true, exam: { select: { reviewed: true } } },
         }),
     ]);
 
-    if (legacy) {
+    if (legacy?.test.reviewed) {
         if (isFinalAttemptStatus(legacy.status)) redirect(`/advance/${attemptId}/report`);
         if (legacy.status !== "IN_PROGRESS") notFound();
         return <ExamClient attemptId={attemptId} />;
     }
-    if (v2) {
+    if (v2?.exam.reviewed) {
         if (isFinalAttemptStatus(v2.status)) redirect(`/advance/${attemptId}/report`);
         if (v2.status !== "IN_PROGRESS") notFound();
         return <AdvanceV2ExamClient attemptId={attemptId} />;

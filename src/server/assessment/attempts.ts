@@ -5,6 +5,7 @@ import {
     type AssessmentVariant,
 } from "@/lib/assessment";
 import { Prisma } from "@prisma/client";
+import { isAdminUsername } from "@/server/admin";
 import { prisma } from "@/server/db";
 
 export class AssessmentAttemptError extends Error {
@@ -74,6 +75,7 @@ export async function createLegacyAssessmentAttempt(
         select: {
             id: true,
             isAdvancedFormat: true,
+            reviewed: true,
             questions: {
                 orderBy: { orderIndex: "asc" },
                 select: { questionId: true },
@@ -81,7 +83,7 @@ export async function createLegacyAssessmentAttempt(
         },
     });
 
-    if (!test) {
+    if (!test || !test.reviewed) {
         throw new AssessmentAttemptError(404, "Test not found");
     }
 
@@ -147,11 +149,11 @@ export async function createV2AssessmentAttempt(
 ): Promise<CreatedAssessmentAttempt> {
     const exam = await prisma.examV2.findUnique({
         where: { id: examId },
-        select: { id: true, durationMinutes: true, isActive: true },
+        select: { id: true, durationMinutes: true, isActive: true, reviewed: true },
     });
 
-    if (!exam || !exam.isActive) {
-        throw new AssessmentAttemptError(404, "Exam not found or inactive");
+    if (!exam || !exam.isActive || !exam.reviewed) {
+        throw new AssessmentAttemptError(404, "Exam not found, inactive, or not reviewed");
     }
 
     const result = await prisma.$transaction(async (tx) => {
@@ -267,4 +269,98 @@ export async function deleteAssessmentAttempt(attemptId: string): Promise<Delete
         status: v2Attempt.status,
         score: v2Attempt.totalScore,
     };
+}
+
+export type TransferredAssessmentAttempt = {
+    attemptId: string;
+    variant: "main" | "advancedLegacy" | "advancedV2";
+    assessmentId: string;
+    fromUserId: string;
+    toUserId: string;
+    status: string;
+    score: number | null;
+    changed: boolean;
+};
+
+export async function transferAssessmentAttempt(
+    attemptId: string,
+    toUserId: string,
+): Promise<TransferredAssessmentAttempt> {
+    return prisma.$transaction(async (tx) => {
+        const target = await tx.user.findUnique({
+            where: { id: toUserId },
+            select: { id: true, username: true },
+        });
+        if (!target) throw new AssessmentAttemptError(404, "Target candidate not found");
+        if (isAdminUsername(target.username)) {
+            throw new AssessmentAttemptError(400, "Choose a candidate account as the destination");
+        }
+
+        const legacyAttempt = await tx.studentAttempt.findUnique({
+            where: { id: attemptId },
+            select: {
+                id: true,
+                studentId: true,
+                testId: true,
+                status: true,
+                overallScore: true,
+                test: { select: { isAdvancedFormat: true } },
+            },
+        });
+
+        if (legacyAttempt) {
+            const variant = getTestSeriesVariant(legacyAttempt.test.isAdvancedFormat);
+            if (legacyAttempt.studentId !== toUserId) {
+                await tx.studentAttempt.update({
+                    where: { id: attemptId },
+                    data: { studentId: toUserId },
+                });
+                // Issue reports are part of the candidate's attempt history too.
+                await tx.questionIssueReport.updateMany({
+                    where: { attemptId },
+                    data: { userId: toUserId },
+                });
+            }
+            return {
+                attemptId: legacyAttempt.id,
+                variant,
+                assessmentId: legacyAttempt.testId,
+                fromUserId: legacyAttempt.studentId,
+                toUserId,
+                status: legacyAttempt.status,
+                score: legacyAttempt.overallScore,
+                changed: legacyAttempt.studentId !== toUserId,
+            };
+        }
+
+        const v2Attempt = await tx.examV2Attempt.findUnique({
+            where: { id: attemptId },
+            select: {
+                id: true,
+                userId: true,
+                examId: true,
+                status: true,
+                totalScore: true,
+            },
+        });
+        if (!v2Attempt) throw new AssessmentAttemptError(404, "Attempt not found");
+
+        if (v2Attempt.userId !== toUserId) {
+            await tx.examV2Attempt.update({
+                where: { id: attemptId },
+                data: { userId: toUserId },
+            });
+        }
+
+        return {
+            attemptId: v2Attempt.id,
+            variant: "advancedV2",
+            assessmentId: v2Attempt.examId,
+            fromUserId: v2Attempt.userId,
+            toUserId,
+            status: v2Attempt.status,
+            score: v2Attempt.totalScore,
+            changed: v2Attempt.userId !== toUserId,
+        };
+    });
 }

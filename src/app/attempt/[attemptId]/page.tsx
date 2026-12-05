@@ -15,9 +15,9 @@ export default async function AttemptPage({
 
     const attempt = await prisma.studentAttempt.findFirst({
         where: { id: attemptId, studentId: auth.userId },
-        select: { id: true, status: true },
+        select: { id: true, status: true, test: { select: { reviewed: true } } },
     });
-    if (!attempt) notFound();
+    if (!attempt || !attempt.test.reviewed) notFound();
     if (isFinalAttemptStatus(attempt.status)) redirect(`/attempt/${attemptId}/report`);
     if (attempt.status !== "IN_PROGRESS") notFound();
 

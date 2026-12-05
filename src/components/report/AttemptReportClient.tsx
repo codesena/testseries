@@ -14,6 +14,7 @@ import {
     slimHeaderPillClassName,
 } from "@/components/common/SlimPageHeader";
 import { formatDateTimeIST } from "@/lib/time";
+import { QuestionReportFilterBar, type QuestionFilterValue } from "@/components/report/QuestionReportFilterBar";
 
 const mathjaxConfig = {
     options: {
@@ -162,7 +163,30 @@ export function AttemptReportClient({ attemptId, adminMode = false }: { attemptI
     const [reflectionByQid, setReflectionByQid] = useState<Record<string, ReflectionDraft>>({});
     const [savingByQid, setSavingByQid] = useState<Record<string, boolean>>({});
     const [saveMsgByQid, setSaveMsgByQid] = useState<Record<string, string | null>>({});
+    const [questionFilter, setQuestionFilter] = useState<QuestionFilterValue>("all");
     const reportApiPath = `/api/attempts/${attemptId}/report${adminMode ? "?adminMode=true" : ""}`;
+
+    const filteredQuestions = data?.analytics.perQuestion
+        .map((question, index) => ({ question, index }))
+        .filter(({ question }) => {
+            const incorrect = question.attempted && !question.correct;
+            const unattempted = !question.attempted;
+            const over4Minutes = question.timeSpentSeconds > 240;
+            if (questionFilter === "incorrect") return incorrect;
+            if (questionFilter === "unattempted") return unattempted;
+            if (questionFilter === "over4") return over4Minutes;
+            if (questionFilter === "incorrect-over4") return incorrect && over4Minutes;
+            return true;
+        }) ?? [];
+    const questionFilterCounts: Record<QuestionFilterValue, number> = {
+        all: data?.analytics.perQuestion.length ?? 0,
+        incorrect: data?.analytics.perQuestion.filter((question) => question.attempted && !question.correct).length ?? 0,
+        unattempted: data?.analytics.perQuestion.filter((question) => !question.attempted).length ?? 0,
+        over4: data?.analytics.perQuestion.filter((question) => question.timeSpentSeconds > 240).length ?? 0,
+        "incorrect-over4": data?.analytics.perQuestion.filter(
+            (question) => question.attempted && !question.correct && question.timeSpentSeconds > 240,
+        ).length ?? 0,
+    };
 
     useEffect(() => {
         let cancelled = false;
@@ -458,9 +482,17 @@ export function AttemptReportClient({ attemptId, adminMode = false }: { attemptI
                     </div>
 
                     <div className="mt-8 min-w-0">
-                        <h2 className="text-lg font-semibold">Question-wise Report</h2>
+                        <div className="flex min-w-0 flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+                            <h2 className="text-lg font-semibold">Question-wise Report</h2>
+                            <QuestionReportFilterBar
+                                value={questionFilter}
+                                onChange={setQuestionFilter}
+                                filteredCount={filteredQuestions.length}
+                                counts={questionFilterCounts}
+                            />
+                        </div>
                         <div className="mt-3 grid min-w-0 grid-cols-1 gap-4">
-                            {data.analytics.perQuestion.map((q, idx) => {
+                            {filteredQuestions.map(({ question: q, index }) => {
                                 const resultLabel = !q.attempted ? "Unattempted" : q.correct ? "Correct" : "Incorrect";
                                 const resultClass = !q.attempted
                                     ? "opacity-70"
@@ -490,7 +522,7 @@ export function AttemptReportClient({ attemptId, adminMode = false }: { attemptI
                                     <div key={q.questionId} className="w-full min-w-0 max-w-full overflow-hidden rounded-xl border p-4 shadow-sm" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
                                         <div className="flex flex-wrap items-center justify-between gap-3">
                                             <div className="text-xs opacity-70 break-words">
-                                                Q{idx + 1} · {q.subject} · {q.topicName}
+                                                Q{index + 1} · {q.subject} · {q.topicName}
                                             </div>
                                             <div className="flex flex-wrap items-center justify-end gap-2 text-xs">
                                                 <div className={`font-medium ${resultClass}`}>{resultLabel}</div>
@@ -646,6 +678,11 @@ export function AttemptReportClient({ attemptId, adminMode = false }: { attemptI
                                     </div>
                                 );
                             })}
+                            {filteredQuestions.length === 0 ? (
+                                <div className="rounded-xl border p-4 text-sm opacity-70" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+                                    No questions match this filter.
+                                </div>
+                            ) : null}
                         </div>
                     </div>
                 </main>

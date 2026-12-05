@@ -6,6 +6,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
     const tests = await prisma.testSeries.findMany({
+        where: { reviewed: true },
         orderBy: { createdAt: "desc" },
         select: {
             id: true,
@@ -20,9 +21,7 @@ export async function GET() {
     return json(
         { tests },
         {
-            headers: {
-                "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
-            },
+            headers: { "Cache-Control": "private, no-store" },
         },
     );
 }
