@@ -15,7 +15,7 @@ const mathjaxConfig = {
     },
     chtml: {
         displayOverflow: "scroll",
-        linebreaks: { inline: false, width: "100%" },
+        linebreaks: { inline: true, width: "100%" },
     },
     loader: { load: ["[tex]/mhchem"] },
     tex: {

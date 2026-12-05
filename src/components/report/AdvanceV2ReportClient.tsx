@@ -24,7 +24,7 @@ const mathjaxConfig = {
     },
     chtml: {
         displayOverflow: "scroll",
-        linebreaks: { inline: false, width: "100%" },
+        linebreaks: { inline: true, width: "100%" },
     },
     loader: { load: ["[tex]/mhchem"] },
     tex: {
@@ -625,23 +625,23 @@ export function AdvanceV2ReportClient({ attemptId, adminMode = false }: { attemp
                                                             </div>
                                                         ))}
 
-                                                        <div className="rounded-lg border" style={{ borderColor: "var(--border)" }}>
-                                                            <table className="w-full table-fixed border-collapse text-sm sm:text-base">
+                                                        <div className="matching-list-table-wrap rounded-lg border" style={{ borderColor: "var(--border)" }}>
+                                                            <table className="matching-list-table w-full table-fixed border-collapse text-sm sm:text-base">
                                                                 <thead>
                                                                     <tr style={{ background: "var(--muted)" }}>
-                                                                        <th className="w-1/2 border px-3 py-2 text-left font-semibold" style={{ borderColor: "var(--border)" }}>List-I</th>
-                                                                        <th className="w-1/2 border px-3 py-2 text-left font-semibold" style={{ borderColor: "var(--border)" }}>List-II</th>
+                                                                        <th className="matching-list-table-cell w-1/2 border px-3 py-2 text-left font-semibold" style={{ borderColor: "var(--border)" }}>List-I</th>
+                                                                        <th className="matching-list-table-cell w-1/2 border px-3 py-2 text-left font-semibold" style={{ borderColor: "var(--border)" }}>List-II</th>
                                                                     </tr>
                                                                 </thead>
                                                                 <tbody>
                                                                     {Array.from({ length: Math.max(parsedMatching.listI.length, parsedMatching.listII.length) }).map((_, idx) => (
                                                                         <tr key={`row-${q.questionId}-${idx}`}>
-                                                                            <td className="align-top border px-3 py-2" style={{ borderColor: "var(--border)" }}>
+                                                                            <td className="matching-list-table-cell align-top border px-3 py-2" style={{ borderColor: "var(--border)" }}>
                                                                                 {parsedMatching.listI[idx]
                                                                                     ? <MathJax dynamic>{sanitizeRenderableText(normalizeMatchingLineForMathJax(parsedMatching.listI[idx]))}</MathJax>
                                                                                     : null}
                                                                             </td>
-                                                                            <td className="align-top border px-3 py-2" style={{ borderColor: "var(--border)" }}>
+                                                                            <td className="matching-list-table-cell align-top border px-3 py-2" style={{ borderColor: "var(--border)" }}>
                                                                                 {parsedMatching.listII[idx]
                                                                                     ? <MathJax dynamic>{sanitizeRenderableText(normalizeMatchingLineForMathJax(parsedMatching.listII[idx]))}</MathJax>
                                                                                     : null}

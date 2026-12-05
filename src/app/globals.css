@@ -78,10 +78,9 @@ mjx-container,
 mjx-container:not([display="true"]) {
   display: inline-block !important;
   max-width: 100%;
-  overflow-x: auto;
+  overflow-x: hidden;
   overflow-y: clip;
   vertical-align: middle;
-  -webkit-overflow-scrolling: touch;
 }
 
 /* MathJax Explorer injects this inline help icon beside equations. */
@@ -96,18 +95,16 @@ mjx-container > mjx-help {
 }
 
 .math-text mjx-container {
-  max-width: none;
+  max-width: 100%;
 }
 
 .math-scroll {
   display: inline-block;
   min-width: 0;
   max-width: 100%;
-  overflow-x: auto;
+  overflow-x: hidden;
   overflow-y: clip;
-  overscroll-behavior-x: contain;
   vertical-align: middle;
-  -webkit-overflow-scrolling: touch;
 }
 
 .math-scroll-display {
@@ -117,42 +114,53 @@ mjx-container > mjx-help {
 
 .math-scroll mjx-container {
   display: inline-block !important;
-  width: max-content !important;
-  min-width: max-content !important;
-  max-width: none !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
   overflow: visible !important;
 }
 
 .math-scroll mjx-container[display="true"] {
   display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
   margin: 0 !important;
   text-align: left !important;
 }
 
 .rich-stem-table-wrapper,
-.exam-question-table-wrap {
+.exam-question-table-wrap,
+.matching-list-table-wrap {
+  width: 100%;
   min-width: 0;
   max-width: 100%;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  -webkit-overflow-scrolling: touch;
+  overflow-x: hidden;
 }
 
 .rich-stem-table,
-.exam-question-table {
-  width: max-content;
+.exam-question-table,
+.matching-list-table {
+  width: 100%;
   min-width: 100%;
-  max-width: none;
-  table-layout: auto;
+  max-width: 100%;
+  table-layout: fixed;
 }
 
-/* Keep overflow inside the question pane, where it can be swiped horizontally. */
+.rich-stem-table-cell,
+.exam-question-table-cell,
+.matching-list-table-cell {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+/* Keep question content within the viewport; long text and math wrap in place. */
 .exam-question-scroll {
   min-width: 0;
   max-width: 100%;
-  overflow-x: auto !important;
-  overscroll-behavior-x: contain;
-  -webkit-overflow-scrolling: touch;
+  overflow-x: hidden !important;
 }
 
 .exam-question-scroll :where(.exam-question-view, .exam-question-stem, .math-text, .rich-stem-table-wrapper, .exam-question-table-wrap) {
@@ -160,10 +168,8 @@ mjx-container > mjx-help {
   max-width: 100%;
 }
 
-.exam-question-scroll :where(.rich-stem-table-wrapper, .exam-question-table-wrap) {
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  -webkit-overflow-scrolling: touch;
+.exam-question-scroll :where(.rich-stem-table-wrapper, .exam-question-table-wrap, .matching-list-table-wrap) {
+  overflow-x: hidden;
 }
 
 .exam-question-scroll :where(thead, tbody, tr) {
@@ -171,15 +177,16 @@ mjx-container > mjx-help {
 }
 
 .exam-question-scroll :where(table) {
-  width: max-content;
+  width: 100%;
   min-width: 100%;
-  max-width: none;
-  table-layout: auto;
+  max-width: 100%;
+  table-layout: fixed;
 }
 
 .exam-question-scroll :where(th, td) {
-  max-width: none;
-  overflow-wrap: normal;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
   word-break: normal;
 }
 
@@ -200,8 +207,8 @@ mjx-container > mjx-help {
 }
 
 .report-question-math mjx-container {
-  max-width: none;
-  overflow-x: auto;
+  max-width: 100%;
+  overflow-x: hidden;
   overflow-y: clip;
 }
 
@@ -210,15 +217,17 @@ mjx-container > mjx-help {
 }
 
 .report-question-math table {
-  width: max-content;
+  width: 100%;
   min-width: 100%;
-  max-width: none;
-  table-layout: auto;
+  max-width: 100%;
+  table-layout: fixed;
 }
 
 .report-question-math th,
 .report-question-math td {
-  overflow-wrap: normal;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
 }
 
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 950px) {
@@ -522,9 +531,9 @@ mjx-container > mjx-help {
   }
 
   .exam-question-scroll .math-scroll mjx-container {
-    width: max-content !important;
-    min-width: max-content !important;
-    max-width: none !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
   }
 
   .math-text-array-table {
@@ -571,28 +580,30 @@ mjx-container > mjx-help {
   }
 
   .rich-stem-table-wrapper,
-  .exam-question-table-wrap {
+  .exam-question-table-wrap,
+  .matching-list-table-wrap {
     width: 100%;
     min-width: 0;
     max-width: 100%;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    -webkit-overflow-scrolling: touch;
+    overflow-x: hidden;
   }
 
   .rich-stem-table,
-  .exam-question-table {
-    width: max-content;
+  .exam-question-table,
+  .matching-list-table {
+    width: 100%;
     min-width: 100%;
-    max-width: none;
-    table-layout: auto;
+    max-width: 100%;
+    table-layout: fixed;
   }
 
   .rich-stem-table-cell,
-  .exam-question-table-cell {
+  .exam-question-table-cell,
+  .matching-list-table-cell {
     min-width: 0;
     padding: 0.3rem 0.35rem !important;
-    overflow-wrap: normal;
+    white-space: normal;
+    overflow-wrap: anywhere;
     word-break: normal;
     vertical-align: top;
   }

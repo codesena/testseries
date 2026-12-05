@@ -72,7 +72,7 @@ const mathjaxConfig = {
     },
     chtml: {
         displayOverflow: "scroll",
-        linebreaks: { inline: false, width: "100%" },
+        linebreaks: { inline: true, width: "100%" },
     },
     loader: { load: ["[tex]/mhchem"] },
     tex: {
@@ -946,23 +946,23 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                                                     </div>
                                                 ))}
 
-                                                <div className="exam-question-table-wrap min-w-0 max-w-full rounded-lg border" style={{ borderColor: "var(--border)" }}>
-                                                    <table className="exam-question-table w-full table-fixed border-collapse text-sm sm:text-base">
+                                                <div className="exam-question-table-wrap matching-list-table-wrap min-w-0 max-w-full rounded-lg border" style={{ borderColor: "var(--border)" }}>
+                                                    <table className="exam-question-table matching-list-table w-full table-fixed border-collapse text-sm sm:text-base">
                                                         <thead>
                                                             <tr style={{ background: "var(--muted)" }}>
-                                                                <th className="exam-question-table-cell w-1/2 border px-3 py-2 text-left font-semibold" style={{ borderColor: "var(--border)" }}>List-I</th>
-                                                                <th className="exam-question-table-cell w-1/2 border px-3 py-2 text-left font-semibold" style={{ borderColor: "var(--border)" }}>List-II</th>
+                                                                <th className="exam-question-table-cell matching-list-table-cell w-1/2 border px-3 py-2 text-left font-semibold" style={{ borderColor: "var(--border)" }}>List-I</th>
+                                                                <th className="exam-question-table-cell matching-list-table-cell w-1/2 border px-3 py-2 text-left font-semibold" style={{ borderColor: "var(--border)" }}>List-II</th>
                                                             </tr>
                                                         </thead>
                                                         <tbody>
                                                             {Array.from({ length: Math.max(parsedMatchingStem.listI.length, parsedMatchingStem.listII.length) }).map((_, idx) => (
                                                                 <tr key={`row-${idx}`}>
-                                                                    <td className="exam-question-table-cell align-top border px-3 py-2" style={{ borderColor: "var(--border)" }}>
+                                                                    <td className="exam-question-table-cell matching-list-table-cell align-top border px-3 py-2" style={{ borderColor: "var(--border)" }}>
                                                                         {parsedMatchingStem.listI[idx]
                                                                             ? <RichStemContent text={sanitizeRenderableText(normalizeMatchingLineForMathJax(parsedMatchingStem.listI[idx]))} />
                                                                             : null}
                                                                     </td>
-                                                                    <td className="exam-question-table-cell align-top border px-3 py-2" style={{ borderColor: "var(--border)" }}>
+                                                                    <td className="exam-question-table-cell matching-list-table-cell align-top border px-3 py-2" style={{ borderColor: "var(--border)" }}>
                                                                         {parsedMatchingStem.listII[idx]
                                                                             ? <RichStemContent text={sanitizeRenderableText(normalizeMatchingLineForMathJax(parsedMatchingStem.listII[idx]))} />
                                                                             : null}

@@ -71,7 +71,7 @@ const mathjaxConfig = {
     },
     chtml: {
         displayOverflow: "scroll",
-        linebreaks: { inline: false, width: "100%" },
+        linebreaks: { inline: true, width: "100%" },
     },
     loader: { load: ["[tex]/mhchem"] },
     tex: {
@@ -1475,21 +1475,21 @@ export function AdminAdvancedPaperViewerClient({
                                                     </div>
                                                 ) : null}
 
-                                                <div className="overflow-x-auto rounded border" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
-                                                    <table className="min-w-full text-sm">
+                                                <div className="matching-list-table-wrap rounded border" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+                                                    <table className="matching-list-table text-sm">
                                                         <thead>
                                                             <tr style={{ background: "var(--muted)" }}>
-                                                                <th className="px-3 py-2 text-left font-semibold border-b border-r" style={{ borderColor: "var(--border)" }}>List-I</th>
-                                                                <th className="px-3 py-2 text-left font-semibold border-b" style={{ borderColor: "var(--border)" }}>List-II</th>
+                                                                <th className="matching-list-table-cell px-3 py-2 text-left font-semibold border-b border-r" style={{ borderColor: "var(--border)" }}>List-I</th>
+                                                                <th className="matching-list-table-cell px-3 py-2 text-left font-semibold border-b" style={{ borderColor: "var(--border)" }}>List-II</th>
                                                             </tr>
                                                         </thead>
                                                         <tbody>
                                                             {Array.from({ length: Math.max(matchingStem.listI.length, matchingStem.listII.length) }).map((_, rowIdx) => (
                                                                 <tr key={`matching-row-${q.id}-${rowIdx}`}>
-                                                                    <td className="align-top px-3 py-2 border-b border-r" style={{ borderColor: "var(--border)" }}>
+                                                                    <td className="matching-list-table-cell align-top px-3 py-2 border-b border-r" style={{ borderColor: "var(--border)" }}>
                                                                         {matchingStem.listI[rowIdx] ? <MathJax dynamic>{normalizeMatchingLineForMathJax(matchingStem.listI[rowIdx])}</MathJax> : null}
                                                                     </td>
-                                                                    <td className="align-top px-3 py-2 border-b" style={{ borderColor: "var(--border)" }}>
+                                                                    <td className="matching-list-table-cell align-top px-3 py-2 border-b" style={{ borderColor: "var(--border)" }}>
                                                                         {matchingStem.listII[rowIdx] ? <MathJax dynamic>{normalizeMatchingLineForMathJax(matchingStem.listII[rowIdx])}</MathJax> : null}
                                                                     </td>
                                                                 </tr>
@@ -1666,21 +1666,21 @@ export function AdminAdvancedPaperViewerClient({
                                                                             </div>
                                                                         ) : null}
 
-                                                                        <div className="overflow-x-auto rounded border" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
-                                                                            <table className="min-w-full text-sm">
+                                                                        <div className="matching-list-table-wrap rounded border" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+                                                                            <table className="matching-list-table text-sm">
                                                                                 <thead>
                                                                                     <tr style={{ background: "var(--muted)" }}>
-                                                                                        <th className="px-3 py-2 text-left font-semibold border-b border-r" style={{ borderColor: "var(--border)" }}>List-I</th>
-                                                                                        <th className="px-3 py-2 text-left font-semibold border-b" style={{ borderColor: "var(--border)" }}>List-II</th>
+                                                                                        <th className="matching-list-table-cell px-3 py-2 text-left font-semibold border-b border-r" style={{ borderColor: "var(--border)" }}>List-I</th>
+                                                                                        <th className="matching-list-table-cell px-3 py-2 text-left font-semibold border-b" style={{ borderColor: "var(--border)" }}>List-II</th>
                                                                                     </tr>
                                                                                 </thead>
                                                                                 <tbody>
                                                                                     {Array.from({ length: Math.max(editMatchingStem.listI.length, editMatchingStem.listII.length) }).map((_, rowIdx) => (
                                                                                         <tr key={`edit-matching-row-${q.id}-${rowIdx}`}>
-                                                                                            <td className="align-top px-3 py-2 border-b border-r" style={{ borderColor: "var(--border)" }}>
+                                                                                            <td className="matching-list-table-cell align-top px-3 py-2 border-b border-r" style={{ borderColor: "var(--border)" }}>
                                                                                                 {editMatchingStem.listI[rowIdx] ? <MathJax dynamic>{normalizeMatchingLineForMathJax(editMatchingStem.listI[rowIdx])}</MathJax> : null}
                                                                                             </td>
-                                                                                            <td className="align-top px-3 py-2 border-b" style={{ borderColor: "var(--border)" }}>
+                                                                                            <td className="matching-list-table-cell align-top px-3 py-2 border-b" style={{ borderColor: "var(--border)" }}>
                                                                                                 {editMatchingStem.listII[rowIdx] ? <MathJax dynamic>{normalizeMatchingLineForMathJax(editMatchingStem.listII[rowIdx])}</MathJax> : null}
                                                                                             </td>
                                                                                         </tr>
