@@ -809,6 +809,7 @@ mjx-container > mjx-help {
   }
 
   .report-print-root * {
+    color: #111827 !important;
     opacity: 1 !important;
     box-shadow: none !important;
     text-shadow: none !important;
