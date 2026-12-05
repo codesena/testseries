@@ -447,7 +447,7 @@ export function AdvanceV2ReportClient({ attemptId, adminMode = false }: { attemp
 
     return (
         <MathJaxContext config={mathjaxConfig}>
-            <div className="min-h-screen min-w-0 w-full flex flex-col">
+            <div className="report-print-root min-h-screen min-w-0 w-full flex flex-col">
                 <SlimPageHeader
                     badgeLabel="R"
                     title="Attempt Report"
@@ -501,7 +501,7 @@ export function AdvanceV2ReportClient({ attemptId, adminMode = false }: { attemp
                         {data.attempt.studentName ? (
                             <div className="mt-1 text-xs opacity-60">Student: {data.attempt.studentName}</div>
                         ) : null}
-                        {exportMsg ? <div className="mt-1 text-xs opacity-70">{exportMsg}</div> : null}
+                        {exportMsg ? <div className="report-export-status mt-1 text-xs opacity-70">{exportMsg}</div> : null}
 
                         <div className="mt-4 rounded-xl border p-3" style={{ borderColor: "var(--border)", background: "var(--muted)" }}>
                             <div className="text-xs font-medium opacity-75">Overall Progress</div>
@@ -520,8 +520,8 @@ export function AdvanceV2ReportClient({ attemptId, adminMode = false }: { attemp
                         </div>
                     </section>
 
-                    <div className="mt-6 grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-                        <div className="rounded-xl border p-4" style={{ borderColor: "rgba(59, 130, 246, 0.5)", background: "rgba(37,99,235,0.16)" }}>
+                    <div className="report-summary-stats mt-6 grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+                        <div className="report-score-card rounded-xl border p-4" style={{ borderColor: "rgba(59, 130, 246, 0.5)", background: "rgba(37,99,235,0.16)" }}>
                             <div className="text-xs opacity-70">Score</div>
                             <div className="text-2xl font-semibold">{data.summary.computedTotalScore.toFixed(2)}</div>
                         </div>
@@ -541,7 +541,7 @@ export function AdvanceV2ReportClient({ attemptId, adminMode = false }: { attemp
 
                     <div className="mt-8">
                         <h2 className="text-lg font-semibold">Section Summary</h2>
-                        <div className="mt-3 grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+                        <div className="report-section-summary-grid mt-3 grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
                             {data.subjectBreakdown.map((s) => (
                                 <div key={s.subject} className="rounded-lg border p-4" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
                                     <div className="font-medium">
@@ -597,7 +597,7 @@ export function AdvanceV2ReportClient({ attemptId, adminMode = false }: { attemp
                                 const correctKeys = answerToKeys(q.correctAnswer);
 
                                 return (
-                                    <div key={q.questionId} className="w-full min-w-0 max-w-full overflow-hidden rounded-xl border p-4 shadow-sm" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+                                    <div key={q.questionId} className="report-question-card w-full min-w-0 max-w-full overflow-hidden rounded-xl border p-4 shadow-sm" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
                                         <div className="flex flex-wrap items-center justify-between gap-3">
                                             <div className="text-xs opacity-70 break-words">
                                                 Q{q.index} · {q.subject} · {formatSectionLabel(q.sectionCode)} · {questionTypeLabel(q.questionType)}
@@ -674,7 +674,7 @@ export function AdvanceV2ReportClient({ attemptId, adminMode = false }: { attemp
                                                     return (
                                                         <div
                                                             key={`${q.questionId}-${o.optionKey}`}
-                                                            className="min-w-0 rounded border p-3"
+                                                            className={`report-option-card min-w-0 rounded border p-3${correct ? " report-option-correct" : selected ? " report-option-selected" : ""}`}
                                                             style={{
                                                                 borderColor: correct
                                                                     ? "rgba(16,185,129,0.5)"

@@ -21,7 +21,7 @@ export function QuestionReportFilterBar({ value, onChange, filteredCount, counts
     const totalCount = counts.all;
 
     return (
-        <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between xl:justify-end">
+        <div className="report-print-controls flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between xl:justify-end">
             <div className="flex min-w-0 flex-wrap gap-2" role="group" aria-label="Filter report questions">
                 {FILTERS.map((filter) => {
                     const active = value === filter.value;

@@ -744,3 +744,155 @@ mjx-container > mjx-help {
   .text-xl { font-size: 1.3125rem; }
   .text-2xl { font-size: 1.5625rem; }
 }
+
+@page {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
+@media print {
+  html,
+  body {
+    color-scheme: light !important;
+    background: #fff !important;
+    color: #111827 !important;
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+
+  body {
+    font-size: 10pt !important;
+  }
+
+  .report-print-root {
+    --background: #ffffff !important;
+    --foreground: #111827 !important;
+    --muted: #f1f5f9 !important;
+    --muted-foreground: #475569 !important;
+    --border: #cbd5e1 !important;
+    --card: #ffffff !important;
+    min-height: 0 !important;
+    background: #fff !important;
+    color: #111827 !important;
+  }
+
+  .report-print-root > header {
+    position: static !important;
+    z-index: auto !important;
+    border: 0 !important;
+    background: #fff !important;
+    backdrop-filter: none !important;
+  }
+
+  .report-print-root > header a,
+  .report-print-root > header button {
+    display: none !important;
+  }
+
+  .report-print-root > header > div {
+    max-width: none !important;
+    padding: 0 0 8mm !important;
+  }
+
+  .report-print-root > header > div > div {
+    border: 0 !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+
+  .report-print-root main {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .report-print-root * {
+    opacity: 1 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  .report-print-root .text-emerald-400,
+  .report-print-root .text-emerald-300 {
+    color: #047857 !important;
+  }
+
+  .report-print-root .text-green-500,
+  .report-print-root .text-green-600 {
+    color: #15803d !important;
+  }
+
+  .report-print-root .text-red-400,
+  .report-print-root .text-red-500,
+  .report-print-root .text-red-600 {
+    color: #b91c1c !important;
+  }
+
+  .report-print-root .text-amber-400,
+  .report-print-root .text-amber-200 {
+    color: #92400e !important;
+  }
+
+  .report-print-root main > section,
+  .report-print-root main > div > div,
+  .report-print-root .report-section-summary-grid > div,
+  .report-print-root .report-question-card,
+  .report-print-root .report-option-card {
+    border-color: #cbd5e1 !important;
+    background-color: #fff !important;
+  }
+
+  .report-print-root .report-score-card {
+    border-color: #2563eb !important;
+    background: #eff6ff !important;
+  }
+
+  .report-print-root .report-summary-stats,
+  .report-print-root .report-section-summary-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 3mm !important;
+  }
+
+  .report-print-root .report-option-correct {
+    border-color: #059669 !important;
+    background: #ecfdf5 !important;
+  }
+
+  .report-print-root .report-option-selected:not(.report-option-correct) {
+    border-color: #dc2626 !important;
+    background: #fef2f2 !important;
+  }
+
+  .report-print-root .report-print-controls,
+  .report-print-root .report-export-status {
+    display: none !important;
+  }
+
+  .report-print-root .report-question-card {
+    break-inside: avoid-page;
+    page-break-inside: avoid;
+    margin-bottom: 4mm !important;
+  }
+
+  .report-print-root .report-question-math,
+  .report-print-root .matching-list-table-wrap {
+    overflow: visible !important;
+  }
+
+  .report-print-root .report-question-math mjx-container {
+    overflow: visible !important;
+  }
+
+  .report-print-root img,
+  .report-print-root svg {
+    max-width: 100% !important;
+  }
+
+  .report-print-root table,
+  .report-print-root th,
+  .report-print-root td {
+    border-color: #cbd5e1 !important;
+  }
+}
