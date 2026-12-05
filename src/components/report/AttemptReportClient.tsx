@@ -14,6 +14,7 @@ import {
 } from "@/components/common/SlimPageHeader";
 import { formatDateTimeIST } from "@/lib/time";
 import { QuestionReportFilterBar, type QuestionFilterValue } from "@/components/report/QuestionReportFilterBar";
+import { prepareReportForPrint } from "@/lib/report-print";
 
 const mathjaxConfig = {
     options: {
@@ -267,17 +268,20 @@ export function AttemptReportClient({ attemptId, adminMode = false }: { attemptI
     const incorrectCount = Math.max(0, attemptedCount - correctCount);
     const progressPercent = totalQuestions > 0 ? Math.round((attemptedCount / totalQuestions) * 100) : 0;
 
-    function exportReportPdf() {
+    async function exportReportPdf() {
         if (exporting) return;
         if (!data) return;
 
         setExporting(true);
-        setExportMsg(null);
+        setExportMsg("Preparing PDF: loading report images and math…");
         try {
+            await prepareReportForPrint();
+            setExportMsg(null);
+            await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
             window.print();
             setExportMsg("Print dialog opened. Choose Save as PDF.");
         } catch {
-            setExportMsg("Failed to export PDF.");
+            setExportMsg("Could not load all report images or math. Check your connection and try again; the PDF was not opened.");
         } finally {
             setExporting(false);
         }

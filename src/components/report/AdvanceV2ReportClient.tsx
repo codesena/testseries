@@ -10,6 +10,7 @@ import { svgSourceFromAsset } from "@/lib/svg";
 import { MediaImageGroup, QuestionMediaLayout } from "@/components/common/QuestionMediaLayout";
 import { RichStemContent } from "@/components/common/RichStemContent";
 import { OptionContent } from "@/components/common/MathText";
+import { prepareReportForPrint } from "@/lib/report-print";
 import {
     SlimPageHeader,
     getSlimHeaderPillStyle,
@@ -431,15 +432,18 @@ export function AdvanceV2ReportClient({ attemptId, adminMode = false }: { attemp
         ? Math.round((data.summary.attempted / data.summary.totalQuestions) * 100)
         : 0;
 
-    function exportReportPdf() {
+    async function exportReportPdf() {
         if (exporting) return;
         setExporting(true);
-        setExportMsg(null);
+        setExportMsg("Preparing PDF: loading report images and math…");
         try {
+            await prepareReportForPrint();
+            setExportMsg(null);
+            await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
             window.print();
             setExportMsg("Print dialog opened. Choose Save as PDF.");
         } catch {
-            setExportMsg("Failed to export PDF.");
+            setExportMsg("Could not load all report images or math. Check your connection and try again; the PDF was not opened.");
         } finally {
             setExporting(false);
         }
