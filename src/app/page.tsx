@@ -24,6 +24,7 @@ type AssessmentCardItem = {
     id: string;
     variant: AssessmentVariant;
     title: string;
+    reviewed: boolean;
     createdAt: Date;
     durationMinutes: number;
     attemptCount: number;
@@ -125,6 +126,7 @@ export default async function Home(props: {
             select: {
                 id: true,
                 title: true,
+                reviewed: true,
                 totalDurationMinutes: true,
                 isAdvancedFormat: true,
                 createdAt: true,
@@ -138,6 +140,7 @@ export default async function Home(props: {
                 id: true,
                 code: true,
                 title: true,
+                reviewed: true,
                 durationMinutes: true,
                 createdAt: true,
                 _count: { select: { subjects: true } },
@@ -257,6 +260,7 @@ export default async function Home(props: {
             id: test.id,
             variant: getTestSeriesVariant(test.isAdvancedFormat),
             title: test.title,
+            reviewed: test.reviewed,
             createdAt: test.createdAt,
             durationMinutes: test.totalDurationMinutes,
             attemptCount: attemptCountByTestId.get(test.id) ?? 0,
@@ -268,6 +272,7 @@ export default async function Home(props: {
             id: exam.id,
             variant: "advancedV2" as const,
             title: exam.title,
+            reviewed: exam.reviewed,
             createdAt: exam.createdAt,
             durationMinutes: exam.durationMinutes,
             attemptCount: v2AttemptCountByExamId.get(exam.id) ?? 0,
@@ -497,27 +502,39 @@ export default async function Home(props: {
                                                 View history
                                             </Link>
 
-                                            <Link
-                                                href={assessment.activeAttemptId
-                                                    ? getAssessmentAttemptPath(assessment.variant, assessment.activeAttemptId)
-                                                    : getAssessmentStartPath(assessment.variant, assessment.id)}
-                                                className={`inline-flex items-center justify-center h-9 rounded-full border px-4 text-xs whitespace-nowrap ui-click ${assessment.activeAttemptId || !hasAttempts ? "font-semibold" : "font-medium"}`}
-                                                style={
-                                                    assessment.activeAttemptId || !hasAttempts
-                                                        ? {
-                                                            borderColor: "rgba(59, 130, 246, 0.5)",
-                                                            background: "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))",
-                                                            color: "#e0f2fe",
-                                                        }
-                                                        : { borderColor: "var(--border)", background: "transparent" }
-                                                }
-                                            >
-                                                {assessment.activeAttemptId
-                                                    ? "Resume current paper"
-                                                    : hasAttempts
-                                                        ? "Retake Paper"
-                                                        : "Start Paper"}
-                                            </Link>
+                                            {assessment.reviewed ? (
+                                                <Link
+                                                    href={assessment.activeAttemptId
+                                                        ? getAssessmentAttemptPath(assessment.variant, assessment.activeAttemptId)
+                                                        : getAssessmentStartPath(assessment.variant, assessment.id)}
+                                                    className={`inline-flex items-center justify-center h-9 rounded-full border px-4 text-xs whitespace-nowrap ui-click ${assessment.activeAttemptId || !hasAttempts ? "font-semibold" : "font-medium"}`}
+                                                    style={
+                                                        assessment.activeAttemptId || !hasAttempts
+                                                            ? {
+                                                                borderColor: "rgba(59, 130, 246, 0.5)",
+                                                                background: "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))",
+                                                                color: "#e0f2fe",
+                                                            }
+                                                            : { borderColor: "var(--border)", background: "transparent" }
+                                                    }
+                                                >
+                                                    {assessment.activeAttemptId
+                                                        ? "Resume current paper"
+                                                        : hasAttempts
+                                                            ? "Retake Paper"
+                                                            : "Start Paper"}
+                                                </Link>
+                                            ) : (
+                                                <button
+                                                    type="button"
+                                                    disabled
+                                                    title="This paper is unavailable until it has been reviewed by an admin."
+                                                    className="inline-flex h-9 cursor-not-allowed items-center justify-center rounded-full border px-4 text-xs font-medium whitespace-nowrap opacity-50"
+                                                    style={{ borderColor: "var(--border)", background: "var(--muted)", color: "var(--foreground)" }}
+                                                >
+                                                    Awaiting review
+                                                </button>
+                                            )}
                                         </div>
                                     </div>
                                 </div>
