@@ -15,6 +15,8 @@ import {
 import { formatDateTimeIST } from "@/lib/time";
 import { QuestionReportFilterBar, type QuestionFilterValue } from "@/components/report/QuestionReportFilterBar";
 import { prepareReportForPrint } from "@/lib/report-print";
+import { ReportedIssues, type ReportedIssue } from "@/components/report/ReportedIssues";
+import { ReportQuestionEditorButton } from "@/components/admin/ReportQuestionEditorButton";
 
 const mathjaxConfig = {
     options: {
@@ -77,6 +79,7 @@ type ReportPayload = {
             correct: boolean;
             paletteStatus: string;
             marks: number;
+            issueReports: ReportedIssue[];
         }>;
     };
 };
@@ -146,6 +149,7 @@ export function AttemptReportClient({ attemptId, adminMode = false }: { attemptI
     const [redirecting, setRedirecting] = useState(false);
     const [attemptNo, setAttemptNo] = useState(0);
     const [exporting, setExporting] = useState(false);
+    const [mobilePdfReady, setMobilePdfReady] = useState(false);
     const [exportMsg, setExportMsg] = useState<string | null>(null);
     const [questionFilter, setQuestionFilter] = useState<QuestionFilterValue>("all");
     const reportApiPath = `/api/attempts/${attemptId}/report${adminMode ? "?adminMode=true" : ""}`;
@@ -272,12 +276,24 @@ export function AttemptReportClient({ attemptId, adminMode = false }: { attemptI
         if (exporting) return;
         if (!data) return;
 
+        if (mobilePdfReady) {
+            setMobilePdfReady(false);
+            setExportMsg("Opening print options…");
+            window.print();
+            setExportMsg("Print options opened. Choose Save as PDF.");
+            return;
+        }
+
         setExporting(true);
         setExportMsg("Preparing PDF: loading report images and math…");
         try {
             await prepareReportForPrint();
+            if (window.matchMedia("(max-width: 767px), (pointer: coarse)").matches) {
+                setMobilePdfReady(true);
+                setExportMsg("PDF is ready. Tap Open PDF to show print options.");
+                return;
+            }
             setExportMsg(null);
-            await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
             window.print();
             setExportMsg("Print dialog opened. Choose Save as PDF.");
         } catch {
@@ -317,14 +333,14 @@ export function AttemptReportClient({ attemptId, adminMode = false }: { attemptI
                                 onClick={exportReportPdf}
                                 disabled={exporting}
                             >
-                                {exporting ? "Preparing PDF..." : "Export PDF"}
+                                {exporting ? "Preparing…" : mobilePdfReady ? "Open PDF" : "Export PDF"}
                             </button>
                         </>
                     }
                 />
 
-                <main className="mx-auto box-border w-full min-w-0 max-w-5xl px-4 pt-8 pb-16">
-                    <section className="w-full min-w-0 rounded-2xl border p-5 sm:p-6" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+                <main className="mx-auto box-border w-full min-w-0 max-w-5xl px-3 pt-5 pb-12 sm:px-4 sm:pt-8 sm:pb-16">
+                    <section className="w-full min-w-0 rounded-2xl border p-3 sm:p-6" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
                         <h1 className="text-xl sm:text-2xl font-semibold break-words">{data.attempt.test.title}</h1>
                         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                             <span className="inline-flex items-center justify-center h-7 rounded-full border px-2.5" style={{ borderColor: "var(--border)", background: "var(--muted)" }}>
@@ -433,17 +449,20 @@ export function AttemptReportClient({ attemptId, adminMode = false }: { attemptI
                                 const correctOptionKeys = answerToOptionKeys(q.correctAnswer);
 
                                 return (
-                                    <div key={q.questionId} className="report-question-card w-full min-w-0 max-w-full overflow-hidden rounded-xl border p-4 shadow-sm" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
-                                        <div className="flex flex-wrap items-center justify-between gap-3">
+                                    <div key={q.questionId} className="report-question-card box-border w-full min-w-0 max-w-full overflow-hidden rounded-xl border p-3 shadow-sm sm:p-4" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+                                        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
                                             <div className="text-xs opacity-70 break-words">
                                                 Q{index + 1} · {q.subject} · {q.topicName}
                                             </div>
-                                            <div className="flex flex-wrap items-center justify-end gap-2 text-xs">
+                                            <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 text-xs">
+                                                {adminMode ? <ReportQuestionEditorButton questionId={q.questionId} questionNumber={index + 1} /> : null}
                                                 <div className={`font-medium ${resultClass}`}>{resultLabel}</div>
                                                 <div className={timeClass}>Time: {fmtCompact(q.timeSpentSeconds)}</div>
                                                 <div><span className="opacity-70">Marks: </span><span className={marksClass}>{q.marks.toFixed(2)}</span></div>
                                             </div>
                                         </div>
+
+                                        <ReportedIssues reports={q.issueReports} adminMode={adminMode} />
 
                                         <div className="report-question-math mt-3 min-w-0 max-w-full text-base leading-relaxed">
                                             <QuestionContent text={q.questionText} imageUrls={q.imageUrls ?? []} imageSvg={q.imageSvg} />
@@ -495,7 +514,7 @@ export function AttemptReportClient({ attemptId, adminMode = false }: { attemptI
                                             </div>
                                         ) : null}
 
-                                        <div className="mt-4 grid gap-1 text-sm">
+                                        <div className="mt-4 grid min-w-0 gap-1 break-words text-sm">
                                             <div>
                                                 <span className="opacity-70">Marked answer:</span> {formatAnswer(q.selectedAnswer)}
                                             </div>

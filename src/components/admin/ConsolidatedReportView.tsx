@@ -6,6 +6,8 @@ import { MediaImageGroup } from "@/components/common/QuestionMediaLayout";
 import { useState } from "react";
 import { apiPost } from "@/lib/api";
 import type { QuestionOption } from "@/lib/types";
+import { ReportQuestionEditorButton } from "@/components/admin/ReportQuestionEditorButton";
+import { ReportedIssues } from "@/components/report/ReportedIssues";
 
 const mathjaxConfig = {
     options: {
@@ -49,6 +51,15 @@ type StudentQuestionView = {
         slowReason: string | null;
         savedAt: string;
     } | null;
+    issueReports: Array<{
+        id: string;
+        source: "candidate";
+        issue: string;
+        details: string | null;
+        createdAt: string;
+        reporterName: string | null;
+        reporterUsername: string | null;
+    }>;
 };
 
 type ConsolidatedQuestion = {
@@ -62,6 +73,15 @@ type ConsolidatedQuestion = {
     markingSchemeType: string;
     options: QuestionOption[];
     correctAnswer: unknown;
+    adminIssueReports: Array<{
+        id: string;
+        source: "admin";
+        issue: string;
+        details: string | null;
+        createdAt: string;
+        reporterName: string | null;
+        reporterUsername: string | null;
+    }>;
     students: StudentQuestionView[];
 };
 
@@ -220,13 +240,14 @@ export function ConsolidatedReportView({ data }: { data: ConsolidatedReportData 
                 {data.questions.map((q) => (
                     <div
                         key={q.questionId}
-                        className="rounded-2xl border p-4"
+                        className="box-border min-w-0 rounded-2xl border p-3 sm:p-4"
                         style={{ borderColor: "var(--border)", background: "var(--card)" }}
                     >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
                             <div className="text-sm font-medium">Q{q.index}</div>
-                            <div className="flex items-center gap-2">
-                                <div className="text-xs opacity-70">{q.subjectName} · {q.topicName}</div>
+                            <div className="flex min-w-0 flex-wrap items-center gap-2">
+                                <div className="break-words text-xs opacity-70">{q.subjectName} · {q.topicName}</div>
+                                <ReportQuestionEditorButton questionId={q.questionId} questionNumber={q.index} />
                                 <button
                                     type="button"
                                     className="inline-flex items-center justify-center h-9 rounded-full border px-3 text-xs whitespace-nowrap ui-click"
@@ -238,7 +259,9 @@ export function ConsolidatedReportView({ data }: { data: ConsolidatedReportData 
                             </div>
                         </div>
 
-                        <div className="mt-3 text-base leading-relaxed">
+                        <ReportedIssues reports={q.adminIssueReports} adminMode />
+
+                        <div className="report-question-math mt-3 min-w-0 max-w-full text-base leading-relaxed">
                             <QuestionContent text={q.questionText} imageUrls={q.imageUrls ?? []} imageSvg={q.imageSvg} />
                         </div>
 
@@ -324,6 +347,8 @@ export function ConsolidatedReportView({ data }: { data: ConsolidatedReportData 
                                                 {" · "}Time {fmtTime(s.timeSpentSeconds)}
                                                 {" · "}Palette {s.paletteStatus}
                                             </div>
+
+                                            <ReportedIssues reports={s.issueReports} adminMode />
 
                                             {(shouldShowWrong || shouldShowLeft || shouldShowSlow) ? (
                                                 <div

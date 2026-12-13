@@ -155,7 +155,7 @@ export default async function AdminConsolidatedPage(
                     </div>
                 </header>
 
-                <main className="max-w-5xl mx-auto w-full px-4 py-8">
+                <main className="mx-auto box-border w-full min-w-0 max-w-5xl px-3 py-5 sm:px-4 sm:py-8">
                     <div className="rounded-2xl border p-4" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
                         <div className="text-sm font-medium">Access denied</div>
                         <div className="mt-1 text-sm opacity-70">Your account is not allowed to view admin reports.</div>
@@ -318,6 +318,81 @@ export default async function AdminConsolidatedPage(
             },
         });
 
+        const candidateIssueRows = await prisma.questionIssueReport.findMany({
+            where: {
+                attemptId: { in: selectedAttempts.map((a) => a.id) },
+                questionId: { in: questionOrder },
+            },
+            orderBy: { createdAt: "desc" },
+            select: {
+                id: true,
+                attemptId: true,
+                questionId: true,
+                issue: true,
+                details: true,
+                createdAt: true,
+                user: { select: { name: true, username: true } },
+            },
+        });
+        const adminIssueRows = await prisma.adminQuestionIssueReport.findMany({
+            where: { questionId: { in: questionOrder } },
+            orderBy: { createdAt: "desc" },
+            select: {
+                id: true,
+                questionId: true,
+                issue: true,
+                details: true,
+                createdAt: true,
+                user: { select: { name: true, username: true } },
+            },
+        });
+
+        const issuesByAttemptQuestion = new Map<string, Array<{
+            id: string;
+            source: "candidate";
+            issue: string;
+            details: string | null;
+            createdAt: string;
+            reporterName: string | null;
+            reporterUsername: string | null;
+        }>>();
+        for (const row of candidateIssueRows) {
+            const key = `${row.attemptId}::${row.questionId}`;
+            const issues = issuesByAttemptQuestion.get(key) ?? [];
+            issues.push({
+                id: String(row.id),
+                source: "candidate",
+                issue: row.issue,
+                details: row.details,
+                createdAt: row.createdAt.toISOString(),
+                reporterName: row.user.name,
+                reporterUsername: row.user.username,
+            });
+            issuesByAttemptQuestion.set(key, issues);
+        }
+        const adminIssuesByQuestion = new Map<string, Array<{
+            id: string;
+            source: "admin";
+            issue: string;
+            details: string | null;
+            createdAt: string;
+            reporterName: string | null;
+            reporterUsername: string | null;
+        }>>();
+        for (const row of adminIssueRows) {
+            const issues = adminIssuesByQuestion.get(row.questionId) ?? [];
+            issues.push({
+                id: `admin-${String(row.id)}`,
+                source: "admin",
+                issue: row.issue,
+                details: row.details,
+                createdAt: row.createdAt.toISOString(),
+                reporterName: row.user.name,
+                reporterUsername: row.user.username,
+            });
+            adminIssuesByQuestion.set(row.questionId, issues);
+        }
+
         const reflectionByAttemptQuestion = new Map<
             string,
             {
@@ -365,6 +440,7 @@ export default async function AdminConsolidatedPage(
                         markingSchemeType: "MAINS_SINGLE",
                         options: [],
                         correctAnswer: null,
+                        adminIssueReports: [],
                         students: selectedAttempts.map((a) => ({
                             attemptId: a.id,
                             selectedAnswer: null,
@@ -373,6 +449,7 @@ export default async function AdminConsolidatedPage(
                             paletteStatus: "NOT_VISITED",
                             timeSpentSeconds: 0,
                             marks: 0,
+                            issueReports: issuesByAttemptQuestion.get(`${a.id}::${qid}`) ?? [],
                             reflection: reflectionByAttemptQuestion.get(`${a.id}::${qid}`) ?? null,
                         })),
                     };
@@ -391,6 +468,7 @@ export default async function AdminConsolidatedPage(
                     markingSchemeType: q.markingSchemeType,
                     options: parsedOptions,
                     correctAnswer: q.correctAnswer,
+                    adminIssueReports: adminIssuesByQuestion.get(qid) ?? [],
                     students: selectedAttempts.map((a) => {
                         const response = a.responses.find((r) => r.questionId === qid);
                         const selectedAnswer = response?.selectedAnswer ?? null;
@@ -408,6 +486,7 @@ export default async function AdminConsolidatedPage(
                             paletteStatus: response?.paletteStatus ?? "NOT_VISITED",
                             timeSpentSeconds: response?.timeSpentSeconds ?? 0,
                             marks,
+                            issueReports: issuesByAttemptQuestion.get(`${a.id}::${qid}`) ?? [],
                             reflection: reflectionByAttemptQuestion.get(`${a.id}::${qid}`) ?? null,
                         };
                     }),

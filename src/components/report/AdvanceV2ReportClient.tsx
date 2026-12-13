@@ -11,6 +11,8 @@ import { MediaImageGroup, QuestionMediaLayout } from "@/components/common/Questi
 import { RichStemContent } from "@/components/common/RichStemContent";
 import { OptionContent } from "@/components/common/MathText";
 import { prepareReportForPrint } from "@/lib/report-print";
+import { ReportedIssues, type ReportedIssue } from "@/components/report/ReportedIssues";
+import { ReportQuestionEditorButton } from "@/components/admin/ReportQuestionEditorButton";
 import {
     SlimPageHeader,
     getSlimHeaderPillStyle,
@@ -104,6 +106,7 @@ type Payload = {
             correct: number;
             questions: Array<{
                 questionId: string;
+                issueReports: ReportedIssue[];
                 questionType: "SINGLE_CORRECT" | "MULTI_CORRECT" | "MATCHING_LIST" | "NAT_INTEGER" | "NAT_DECIMAL";
                 stemRich: string;
                 stemAssets?: unknown;
@@ -135,6 +138,7 @@ type FlatQuestion = {
     sectionCode: string;
     sectionTitle: string;
     questionId: string;
+    issueReports: ReportedIssue[];
     questionType: QuestionType;
     stemRich: string;
     stemAssets?: unknown;
@@ -299,6 +303,7 @@ export function AdvanceV2ReportClient({ attemptId, adminMode = false }: { attemp
     const [redirecting, setRedirecting] = useState(false);
     const [attemptNo, setAttemptNo] = useState(0);
     const [exporting, setExporting] = useState(false);
+    const [mobilePdfReady, setMobilePdfReady] = useState(false);
     const [exportMsg, setExportMsg] = useState<string | null>(null);
     const [questionFilter, setQuestionFilter] = useState<QuestionFilterValue>("all");
     const reportApiPath = `/api/v2/attempts/${attemptId}/report${adminMode ? "?adminMode=true" : ""}`;
@@ -434,12 +439,23 @@ export function AdvanceV2ReportClient({ attemptId, adminMode = false }: { attemp
 
     async function exportReportPdf() {
         if (exporting) return;
+        if (mobilePdfReady) {
+            setMobilePdfReady(false);
+            setExportMsg("Opening print options…");
+            window.print();
+            setExportMsg("Print options opened. Choose Save as PDF.");
+            return;
+        }
         setExporting(true);
         setExportMsg("Preparing PDF: loading report images and math…");
         try {
             await prepareReportForPrint();
+            if (window.matchMedia("(max-width: 767px), (pointer: coarse)").matches) {
+                setMobilePdfReady(true);
+                setExportMsg("PDF is ready. Tap Open PDF to show print options.");
+                return;
+            }
             setExportMsg(null);
-            await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
             window.print();
             setExportMsg("Print dialog opened. Choose Save as PDF.");
         } catch {
@@ -479,14 +495,14 @@ export function AdvanceV2ReportClient({ attemptId, adminMode = false }: { attemp
                                 onClick={exportReportPdf}
                                 disabled={exporting}
                             >
-                                {exporting ? "Preparing PDF..." : "Export PDF"}
+                                {exporting ? "Preparing…" : mobilePdfReady ? "Open PDF" : "Export PDF"}
                             </button>
                         </>
                     }
                 />
 
-                <main className="mx-auto box-border w-full min-w-0 max-w-5xl px-4 pt-8 pb-16">
-                    <section className="w-full min-w-0 rounded-2xl border p-5 sm:p-6" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+                <main className="mx-auto box-border w-full min-w-0 max-w-5xl px-3 pt-5 pb-12 sm:px-4 sm:pt-8 sm:pb-16">
+                    <section className="w-full min-w-0 rounded-2xl border p-3 sm:p-6" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
                         <h1 className="text-xl sm:text-2xl font-semibold break-words">{data.exam.title}</h1>
                         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                             <span className="inline-flex items-center justify-center h-7 rounded-full border px-2.5" style={{ borderColor: "var(--border)", background: "var(--muted)" }}>
@@ -601,18 +617,21 @@ export function AdvanceV2ReportClient({ attemptId, adminMode = false }: { attemp
                                 const correctKeys = answerToKeys(q.correctAnswer);
 
                                 return (
-                                    <div key={q.questionId} className="report-question-card w-full min-w-0 max-w-full overflow-hidden rounded-xl border p-4 shadow-sm" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
-                                        <div className="flex flex-wrap items-center justify-between gap-3">
+                                    <div key={q.questionId} className="report-question-card box-border w-full min-w-0 max-w-full overflow-hidden rounded-xl border p-3 shadow-sm sm:p-4" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+                                        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
                                             <div className="text-xs opacity-70 break-words">
                                                 Q{q.index} · {q.subject} · {formatSectionLabel(q.sectionCode)} · {questionTypeLabel(q.questionType)}
                                                 {q.topicName ? ` · ${q.topicName}` : ""}
                                             </div>
-                                            <div className="flex flex-wrap items-center justify-end gap-2 text-xs">
+                                            <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 text-xs">
+                                                {adminMode ? <ReportQuestionEditorButton questionId={q.questionId} questionNumber={q.index} mode="advanced" /> : null}
                                                 <div className={`font-medium ${resultClass}`}>{resultLabel}</div>
                                                 <div className={timeClass}>Time: {fmtCompact(q.timeSpentSeconds)}</div>
                                                 <div><span className="opacity-70">Marks: </span><span className={marksClass}>{q.marksAwarded.toFixed(2)}</span></div>
                                             </div>
                                         </div>
+
+                                        <ReportedIssues reports={q.issueReports} adminMode={adminMode} />
 
                                         <QuestionMediaLayout
                                             className="mt-3"
@@ -714,7 +733,7 @@ export function AdvanceV2ReportClient({ attemptId, adminMode = false }: { attemp
                                             </div>
                                         ) : null}
 
-                                        <div className="mt-4 grid gap-1 text-sm">
+                                        <div className="mt-4 grid min-w-0 gap-1 break-words text-sm">
                                             <div>
                                                 <span className="opacity-70">Marked answer:</span>{" "}
                                                 {formatAnswerValue(

@@ -225,6 +225,77 @@ export async function GET(
     });
     const byId = new Map(questions.map((q) => [q.id, q] as const));
 
+    const [candidateIssueRows, adminIssueRows] = await Promise.all([
+        prisma.questionIssueReport.findMany({
+            where: {
+                questionId: { in: questionIds },
+                ...(adminReportMode ? {} : { attemptId: attempt.id }),
+            },
+            orderBy: { createdAt: "desc" },
+            select: {
+                id: true,
+                questionId: true,
+                attemptId: true,
+                issue: true,
+                details: true,
+                createdAt: true,
+                user: { select: { name: true, username: true } },
+            },
+        }),
+        adminReportMode
+            ? prisma.adminQuestionIssueReport.findMany({
+                where: { questionId: { in: questionIds } },
+                orderBy: { createdAt: "desc" },
+                select: {
+                    id: true,
+                    questionId: true,
+                    issue: true,
+                    details: true,
+                    createdAt: true,
+                    user: { select: { name: true, username: true } },
+                },
+            })
+            : Promise.resolve([]),
+    ]);
+    const issueReportsByQuestion = new Map<string, Array<{
+        id: string;
+        source: "candidate" | "admin";
+        issue: string;
+        details: string | null;
+        createdAt: string;
+        attemptId: string | null;
+        reporterName: string | null;
+        reporterUsername: string | null;
+    }>>();
+    for (const row of candidateIssueRows) {
+        const reports = issueReportsByQuestion.get(row.questionId) ?? [];
+        reports.push({
+            id: String(row.id),
+            source: "candidate",
+            issue: row.issue,
+            details: row.details,
+            createdAt: row.createdAt.toISOString(),
+            attemptId: row.attemptId,
+            reporterName: row.user.name,
+            reporterUsername: row.user.username,
+        });
+        issueReportsByQuestion.set(row.questionId, reports);
+    }
+    for (const row of adminIssueRows) {
+        const reports = issueReportsByQuestion.get(row.questionId) ?? [];
+        reports.push({
+            id: `admin-${String(row.id)}`,
+            source: "admin",
+            issue: row.issue,
+            details: row.details,
+            createdAt: row.createdAt.toISOString(),
+            attemptId: null,
+            reporterName: row.user.name,
+            reporterUsername: row.user.username,
+        });
+        issueReportsByQuestion.set(row.questionId, reports);
+    }
+
     const responsesByQid = new Map(attempt.responses.map((r) => [r.questionId, r] as const));
     const reflectionRows = await prisma.attemptQuestionReflection.findMany({
         where: {
@@ -348,6 +419,7 @@ export async function GET(
             correct,
             paletteStatus,
             marks,
+            issueReports: (issueReportsByQuestion.get(qid) ?? []).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
             reflection: reflection
                 ? {
                     wrongReason: reflection.wrongReason,

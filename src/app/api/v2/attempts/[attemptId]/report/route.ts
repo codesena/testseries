@@ -80,6 +80,29 @@ function extractTopicNameFromPayload(payload: unknown): string | null {
     return next.length ? next : null;
 }
 
+function extractAdminIssueReports(payload: unknown, adminReportMode: boolean) {
+    if (!adminReportMode || !payload || typeof payload !== "object" || Array.isArray(payload)) return [];
+    const raw = (payload as Record<string, unknown>).adminIssues;
+    if (!Array.isArray(raw)) return [];
+    return raw.flatMap((item, index) => {
+        if (!item || typeof item !== "object" || Array.isArray(item)) return [];
+        const row = item as Record<string, unknown>;
+        const issue = typeof row.issue === "string" ? row.issue.trim() : "";
+        const createdAt = typeof row.createdAt === "string" ? row.createdAt : "";
+        if (!issue || !createdAt) return [];
+        return [{
+            id: String(row.id ?? `admin-${index}`),
+            source: "admin" as const,
+            issue,
+            details: row.details == null ? null : String(row.details),
+            createdAt,
+            attemptId: null,
+            reporterName: row.reporterName == null ? null : String(row.reporterName),
+            reporterUsername: row.reporterUsername == null ? null : String(row.reporterUsername),
+        }];
+    }).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
 function fallbackSchemeForQuestionType(questionType: "SINGLE_CORRECT" | "MULTI_CORRECT" | "MATCHING_LIST" | "NAT_INTEGER" | "NAT_DECIMAL") {
     if (questionType === "SINGLE_CORRECT") {
         return {
@@ -464,6 +487,7 @@ export async function GET(
 
                 return {
                     questionId: question.id,
+                    issueReports: extractAdminIssueReports(question.payload, adminReportMode),
                     questionType: question.questionType,
                     stemRich: normalizeDisplayText(question.stemRich),
                     stemAssets: question.stemAssets,

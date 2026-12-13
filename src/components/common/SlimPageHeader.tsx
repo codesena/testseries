@@ -48,12 +48,12 @@ export function SlimPageHeader({
                 background: "color-mix(in srgb, var(--background) 88%, transparent)",
             }}
         >
-            <div className={`${maxWidthClassName} mx-auto w-full px-4 py-1.5`}>
+            <div className={`${maxWidthClassName} mx-auto box-border w-full min-w-0 px-3 py-1.5 sm:px-4`}>
                 <div
-                    className="rounded-xl border px-3 py-2"
+                    className="min-w-0 rounded-xl border px-3 py-2 sm:px-3"
                     style={{ borderColor: "var(--border)", background: "var(--card)" }}
                 >
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                         <div className="min-w-0 flex items-center gap-2">
                             {badgeLabel ? (
                                 <div
