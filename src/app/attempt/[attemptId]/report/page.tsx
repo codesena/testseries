@@ -1,4 +1,5 @@
 import { AttemptReportClient } from "@/components/report/AttemptReportClient";
+import { isAdminUsername } from "@/server/admin";
 import { getAuthUser } from "@/server/auth";
 import { isFinalAttemptStatus } from "@/server/attempt-access";
 import { prisma } from "@/server/db";
@@ -21,5 +22,5 @@ export default async function AttemptReportPage({
     if (attempt.status === "IN_PROGRESS") redirect(`/attempt/${attemptId}`);
     if (!isFinalAttemptStatus(attempt.status)) notFound();
 
-    return <AttemptReportClient attemptId={attemptId} />;
+    return <AttemptReportClient attemptId={attemptId} isAdmin={isAdminUsername(auth.username)} />;
 }

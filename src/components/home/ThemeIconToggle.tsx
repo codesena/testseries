@@ -35,7 +35,7 @@ export function ThemeIconToggle() {
     return (
         <button
             type="button"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border text-base ui-click"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-sm ui-click"
             style={{ borderColor: "var(--border)", background: "var(--muted)" }}
             aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
             onClick={() => {

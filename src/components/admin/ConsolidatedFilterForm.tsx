@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useState } from "react";
 
 type TestChoice = {
     id: string;
@@ -34,19 +36,31 @@ function fmtDate(iso: string | null): string {
     }
 }
 
-export function ConsolidatedFilterForm({
-    tests,
-    selectedTestId,
-    attemptChoices,
-    selectedAttemptIds,
-}: {
+type ConsolidatedFilterFormProps = {
     tests: TestChoice[];
     selectedTestId: string;
     attemptChoices: AttemptChoice[];
     selectedAttemptIds: string[];
-}) {
+};
+
+export function ConsolidatedFilterForm(props: ConsolidatedFilterFormProps) {
+    const formKey = `${props.selectedTestId}:${props.selectedAttemptIds.join(",")}`;
+    return <ConsolidatedFilterFormInner key={formKey} {...props} />;
+}
+
+function ConsolidatedFilterFormInner({
+    tests,
+    selectedTestId,
+    attemptChoices,
+    selectedAttemptIds,
+}: ConsolidatedFilterFormProps) {
     const router = useRouter();
     const pathname = usePathname();
+    const [checkedIds, setCheckedIds] = useState<string[]>(selectedAttemptIds);
+
+    const toggleId = (id: string) => {
+        setCheckedIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
+    };
 
     return (
         <form
@@ -85,21 +99,47 @@ export function ConsolidatedFilterForm({
                 </label>
 
                 <div className="text-sm">
-                    <div className="text-xs opacity-70">Select attempts (multiple students allowed)</div>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="text-xs opacity-70">
+                            Select attempts ({checkedIds.length}/{attemptChoices.length} selected)
+                        </div>
+                        {attemptChoices.length > 0 ? (
+                            <div className="flex items-center gap-1.5">
+                                <button
+                                    type="button"
+                                    onClick={() => setCheckedIds(attemptChoices.map((a) => a.id))}
+                                    className="inline-flex h-7 items-center rounded-full border px-2.5 text-[11px] ui-click"
+                                    style={{ borderColor: "var(--border)", background: "var(--muted)" }}
+                                >
+                                    Select all
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setCheckedIds([])}
+                                    disabled={checkedIds.length === 0}
+                                    className="inline-flex h-7 items-center rounded-full border px-2.5 text-[11px] ui-click"
+                                    style={{ borderColor: "var(--border)", background: "transparent" }}
+                                >
+                                    Clear
+                                </button>
+                            </div>
+                        ) : null}
+                    </div>
                     <div className="mt-2 max-h-56 overflow-auto rounded-xl border p-2" style={{ borderColor: "var(--border)" }}>
                         {attemptChoices.length ? (
                             <div className="grid gap-2">
                                 {attemptChoices.map((a) => (
                                     <label
                                         key={a.id}
-                                        className="rounded-xl border px-3 py-2 flex items-start gap-3"
+                                        className="rounded-xl border px-3 py-2 flex items-start gap-3 cursor-pointer"
                                         style={{ borderColor: "var(--border)", background: "var(--muted)" }}
                                     >
                                         <input
                                             type="checkbox"
                                             name="attemptIds"
                                             value={a.id}
-                                            defaultChecked={selectedAttemptIds.includes(a.id)}
+                                            checked={checkedIds.includes(a.id)}
+                                            onChange={() => toggleId(a.id)}
                                         />
                                         <span className="text-xs leading-relaxed">
                                             {a.studentName} ({a.studentUsername}) · Attempt {a.id.slice(0, 8)} · {a.status} · Score {a.overallScore ?? "-"}
@@ -116,10 +156,11 @@ export function ConsolidatedFilterForm({
                 </div>
             </div>
 
-            <div className="mt-4">
+            <div className="mt-4 flex flex-wrap items-center gap-2">
                 <button
                     type="submit"
-                    className="inline-flex items-center justify-center h-9 rounded-full border px-3 text-xs whitespace-nowrap ui-click"
+                    disabled={checkedIds.length === 0}
+                    className="inline-flex items-center justify-center h-9 rounded-full border px-4 text-xs font-medium whitespace-nowrap ui-click"
                     style={{
                         borderColor: "rgba(59, 130, 246, 0.5)",
                         background: "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))",
@@ -128,6 +169,15 @@ export function ConsolidatedFilterForm({
                 >
                     Load consolidated view
                 </button>
+                {selectedTestId ? (
+                    <Link
+                        href={`/admin/paper/${selectedTestId}`}
+                        className="inline-flex items-center justify-center h-9 rounded-full border px-3 text-xs whitespace-nowrap ui-click"
+                        style={{ borderColor: "var(--border)", background: "var(--muted)" }}
+                    >
+                        Open paper
+                    </Link>
+                ) : null}
             </div>
         </form>
     );

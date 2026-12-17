@@ -1,14 +1,18 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
+    getAssessmentAdminPaperPath,
     getAssessmentAttemptPath,
     getAssessmentHistoryPath,
     getAssessmentLabel,
+    getAssessmentReportPath,
     getTestSeriesVariant,
 } from "@/lib/assessment";
 import { SlimPageHeader, getSlimHeaderPillStyle, slimHeaderPillClassName } from "@/components/common/SlimPageHeader";
+import { ThemeIconToggle } from "@/components/home/ThemeIconToggle";
 import { prisma } from "@/server/db";
-import { getAuthUserId } from "@/server/auth";
+import { getAuthUser } from "@/server/auth";
+import { isAdminUsername } from "@/server/admin";
 import { StartAttemptButton } from "@/components/StartAttemptButton";
 
 export const dynamic = "force-dynamic";
@@ -33,14 +37,33 @@ export default async function TestStartPage({
     if (!test) return notFound();
 
     const variant = getTestSeriesVariant(test.isAdvancedFormat);
-    const userId = await getAuthUserId();
-    const activeAttempt = userId
-        ? await prisma.studentAttempt.findFirst({
-            where: { studentId: userId, testId: test.id, status: "IN_PROGRESS" },
-            orderBy: { startTimestamp: "desc" },
-            select: { id: true },
-        })
-        : null;
+    const auth = await getAuthUser();
+    const userId = auth?.userId ?? null;
+    const isAdmin = isAdminUsername(auth?.username);
+    const homeHref = isAdmin ? "/?view=student" : "/";
+    const papersHref = `${homeHref}#tests`;
+
+    const [activeAttempt, attemptCount, latestFinishedAttempt] = userId
+        ? await Promise.all([
+            prisma.studentAttempt.findFirst({
+                where: { studentId: userId, testId: test.id, status: "IN_PROGRESS" },
+                orderBy: { startTimestamp: "desc" },
+                select: { id: true },
+            }),
+            prisma.studentAttempt.count({
+                where: { studentId: userId, testId: test.id },
+            }),
+            prisma.studentAttempt.findFirst({
+                where: {
+                    studentId: userId,
+                    testId: test.id,
+                    status: { in: ["SUBMITTED", "AUTO_SUBMITTED"] },
+                },
+                orderBy: { startTimestamp: "desc" },
+                select: { id: true, overallScore: true },
+            }),
+        ])
+        : [null, 0, null];
 
     return (
         <div className="min-h-screen flex flex-col">
@@ -51,19 +74,31 @@ export default async function TestStartPage({
                 actions={
                     <>
                         <Link
-                            href="/"
+                            href={papersHref}
                             className={slimHeaderPillClassName}
                             style={getSlimHeaderPillStyle()}
                         >
-                            Home
+                            ← Papers
                         </Link>
-                        <Link
-                            href={getAssessmentHistoryPath(variant, test.id)}
-                            className={slimHeaderPillClassName}
-                            style={getSlimHeaderPillStyle()}
-                        >
-                            History
-                        </Link>
+                        {attemptCount > 0 ? (
+                            <Link
+                                href={getAssessmentHistoryPath(variant, test.id)}
+                                className={slimHeaderPillClassName}
+                                style={getSlimHeaderPillStyle()}
+                            >
+                                History ({attemptCount})
+                            </Link>
+                        ) : null}
+                        {isAdmin ? (
+                            <Link
+                                href={getAssessmentAdminPaperPath(variant, test.id)}
+                                className={slimHeaderPillClassName}
+                                style={getSlimHeaderPillStyle("ghost")}
+                            >
+                                Open in Admin
+                            </Link>
+                        ) : null}
+                        <ThemeIconToggle />
                     </>
                 }
             />
@@ -80,7 +115,13 @@ export default async function TestStartPage({
                             {getAssessmentLabel(variant)}
                         </span>
                         <span className="opacity-60">{test._count.questions} questions</span>
-                        <span className="opacity-60">{test.totalDurationMinutes} minutes</span>
+                        <span className="opacity-60">⏱ {test.totalDurationMinutes} minutes</span>
+                        {attemptCount > 0 ? (
+                            <span className="opacity-60">
+                                Attempted {attemptCount}x
+                                {latestFinishedAttempt?.overallScore != null ? ` · Latest score ${latestFinishedAttempt.overallScore}` : ""}
+                            </span>
+                        ) : null}
                     </div>
 
                     <div
@@ -111,14 +152,27 @@ export default async function TestStartPage({
                                 Resume current paper
                             </Link>
                         ) : (
-                            <StartAttemptButton testId={test.id} isAdvancedFormat={test.isAdvancedFormat} />
+                            <StartAttemptButton
+                                testId={test.id}
+                                isAdvancedFormat={test.isAdvancedFormat}
+                                label={attemptCount > 0 ? "Retake Paper" : "Start Paper"}
+                            />
                         )}
+                        {!activeAttempt && latestFinishedAttempt ? (
+                            <Link
+                                href={getAssessmentReportPath(variant, latestFinishedAttempt.id)}
+                                className="inline-flex items-center justify-center h-10 rounded-full border px-4 text-sm font-medium whitespace-nowrap ui-click"
+                                style={{ borderColor: "var(--border)", background: "var(--muted)" }}
+                            >
+                                Latest report
+                            </Link>
+                        ) : null}
                         <Link
-                            href="/"
+                            href={papersHref}
                             className="inline-flex items-center justify-center h-10 rounded-full border px-4 text-sm whitespace-nowrap ui-click"
-                            style={{ borderColor: "var(--border)", background: "var(--muted)" }}
+                            style={{ borderColor: "var(--border)", background: "transparent" }}
                         >
-                            Cancel
+                            ← Back to papers
                         </Link>
                     </div>
                 </section>

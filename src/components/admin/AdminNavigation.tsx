@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AdminHeaderControls } from "@/components/admin/AdminHeaderControls";
 
 const sections = [
     { id: "candidates", label: "Candidates", href: "/admin" },
@@ -23,61 +24,75 @@ export function AdminNavigation({ active }: { active: AdminSection }) {
                     className="rounded-xl border px-3 py-2.5 sm:px-4"
                     style={{ borderColor: "var(--border)", background: "var(--card)" }}
                 >
-                    <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-                        <div className="flex min-w-0 items-center gap-2.5">
-                            <div
-                                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-semibold"
-                                style={{ borderColor: "var(--border)", background: "var(--muted)" }}
-                                aria-hidden="true"
+                    <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
+                        <div className="flex min-w-0 items-center justify-between gap-2.5">
+                            <Link
+                                href="/admin"
+                                className="flex min-w-0 items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
                             >
-                                A
-                            </div>
-                            <div className="min-w-0">
-                                <div className="text-sm font-semibold leading-tight sm:text-base">Admin panel</div>
-                                <div className="hidden text-[11px] leading-tight opacity-75 sm:block">
-                                    Candidates, papers, reports, and issues
+                                <div
+                                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-semibold"
+                                    style={{ borderColor: "var(--border)", background: "var(--muted)" }}
+                                    aria-hidden="true"
+                                >
+                                    A
                                 </div>
+                                <div className="min-w-0">
+                                    <div className="text-sm font-semibold leading-tight sm:text-base">Admin panel</div>
+                                    <div className="hidden text-[11px] leading-tight opacity-75 sm:block">
+                                        Candidates, papers, reports, and issues
+                                    </div>
+                                </div>
+                            </Link>
+                            <div className="lg:hidden">
+                                <AdminHeaderControls />
                             </div>
                         </div>
 
-                        <nav
-                            aria-label="Admin navigation"
-                            className="flex min-w-0 flex-wrap items-center gap-1.5 sm:justify-end"
-                        >
-                            <Link
-                                href="/"
-                                className="inline-flex h-8 shrink-0 items-center justify-center rounded-full border px-3 text-xs ui-click"
-                                style={{ borderColor: "var(--border)", background: "transparent" }}
+                        <div className="flex flex-wrap items-center gap-1.5 lg:justify-end">
+                            <nav
+                                aria-label="Admin navigation"
+                                className="flex min-w-0 flex-wrap items-center gap-1.5"
                             >
-                                Student home
-                            </Link>
-                            <span className="mx-0.5 hidden h-5 border-l sm:block" style={{ borderColor: "var(--border)" }} aria-hidden="true" />
-                            {sections.map((section) => {
-                                const isActive = section.id === active;
-                                return (
-                                    <Link
-                                        key={section.id}
-                                        href={section.href}
-                                        aria-current={isActive ? "page" : undefined}
-                                        className="inline-flex h-8 shrink-0 items-center justify-center rounded-full border px-3 text-xs font-medium transition-colors ui-click"
-                                        style={isActive
-                                            ? {
-                                                borderColor: "rgba(59, 130, 246, 0.55)",
-                                                background: "linear-gradient(135deg, rgba(37,99,235,0.96), rgba(14,165,233,0.9))",
-                                                color: "#e0f2fe",
-                                            }
-                                            : {
-                                                borderColor: "transparent",
-                                                background: "transparent",
-                                                color: "var(--foreground)",
-                                                opacity: 0.82,
-                                            }}
-                                    >
-                                        {section.label}
-                                    </Link>
-                                );
-                            })}
-                        </nav>
+                                {sections.map((section) => {
+                                    const isActive = section.id === active;
+                                    return (
+                                        <Link
+                                            key={section.id}
+                                            href={section.href}
+                                            aria-current={isActive ? "page" : undefined}
+                                            className="inline-flex h-8 shrink-0 items-center justify-center rounded-full border px-3 text-xs font-medium transition-colors ui-click"
+                                            style={isActive
+                                                ? {
+                                                    borderColor: "rgba(59, 130, 246, 0.55)",
+                                                    background: "linear-gradient(135deg, rgba(37,99,235,0.96), rgba(14,165,233,0.9))",
+                                                    color: "#e0f2fe",
+                                                }
+                                                : {
+                                                    borderColor: "var(--border)",
+                                                    background: "transparent",
+                                                    color: "var(--foreground)",
+                                                    opacity: 0.88,
+                                                }}
+                                        >
+                                            {section.label}
+                                        </Link>
+                                    );
+                                })}
+                                <span className="mx-0.5 hidden h-5 border-l sm:block" style={{ borderColor: "var(--border)" }} aria-hidden="true" />
+                                <Link
+                                    href="/?view=student"
+                                    className="inline-flex h-8 shrink-0 items-center justify-center rounded-full border px-3 text-xs ui-click"
+                                    style={{ borderColor: "var(--border)", background: "var(--muted)" }}
+                                >
+                                    ⇄ Student view
+                                </Link>
+                            </nav>
+
+                            <div className="hidden lg:block">
+                                <AdminHeaderControls />
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>

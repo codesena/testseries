@@ -209,6 +209,7 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
         () => questions.find((q) => q.id === activeQuestionId) ?? null,
         [questions, activeQuestionId],
     );
+    const isFirstQuestion = questions.length > 0 && questions[0]?.id === activeQuestionId;
     const isLastQuestion = questions.length > 0 && questions[questions.length - 1]?.id === activeQuestionId;
 
     useEffect(() => {
@@ -1120,11 +1121,32 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
 
     if (loadError) {
         return (
-            <div className="min-h-screen flex flex-col items-center justify-center gap-3">
-                <div className="text-sm text-red-600">{loadError}</div>
-                <Link href="/" className="text-sm underline">
-                    Back
-                </Link>
+            <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-4 text-center">
+                <div className="max-w-md rounded-2xl border p-5" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+                    <div className="text-base font-semibold">Unable to load exam</div>
+                    <div className="mt-1 text-sm text-red-500">{loadError}</div>
+                    <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                        <button
+                            type="button"
+                            onClick={() => window.location.reload()}
+                            className="inline-flex h-9 items-center justify-center rounded-full border px-4 text-xs font-semibold ui-click"
+                            style={{
+                                borderColor: "rgba(59, 130, 246, 0.5)",
+                                background: "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))",
+                                color: "#e0f2fe",
+                            }}
+                        >
+                            Retry
+                        </button>
+                        <Link
+                            href="/"
+                            className="inline-flex h-9 items-center justify-center rounded-full border px-4 text-xs ui-click"
+                            style={{ borderColor: "var(--border)", background: "var(--muted)" }}
+                        >
+                            ← Back to Home
+                        </Link>
+                    </div>
+                </div>
             </div>
         );
     }
@@ -1335,6 +1357,7 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
                                             className="col-span-2 inline-flex min-h-9 min-w-0 items-center justify-center rounded-full border px-1 text-[10px] whitespace-nowrap ui-click"
                                             style={{ borderColor: "var(--border)", background: "var(--muted)" }}
                                             onClick={goPrev}
+                                            disabled={isFirstQuestion}
                                         >
                                             Previous
                                         </button>
@@ -1353,6 +1376,7 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
                                             className="col-span-2 inline-flex min-h-9 min-w-0 items-center justify-center rounded-full border px-1 text-[10px] whitespace-nowrap ui-click"
                                             style={{ borderColor: "var(--border)", background: "var(--muted)" }}
                                             onClick={nextWithAutoSave}
+                                            disabled={isLastQuestion}
                                             title="Save an answer if selected, or leave unanswered and continue"
                                         >
                                             Next / Skip
@@ -1387,6 +1411,7 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
                                             className="inline-flex min-h-9 items-center justify-center rounded-full border px-3 text-sm whitespace-nowrap ui-click"
                                             style={{ borderColor: "var(--border)", background: "var(--muted)" }}
                                             onClick={goPrev}
+                                            disabled={isFirstQuestion}
                                         >
                                             Previous
                                         </button>
@@ -1419,6 +1444,7 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
                                             className="inline-flex min-h-9 items-center justify-center rounded-full border px-3 text-sm whitespace-nowrap ui-click"
                                             style={{ borderColor: "var(--border)", background: "var(--muted)" }}
                                             onClick={nextWithAutoSave}
+                                            disabled={isLastQuestion}
                                             title="Save an answer if selected, or leave unanswered and continue"
                                         >
                                             Next / Skip
@@ -1456,34 +1482,53 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
                         aria-label="Submit confirmation"
                     >
                         <div
-                            className="w-full max-w-sm rounded-2xl border p-4"
+                            className="w-full max-w-sm rounded-2xl border p-4 sm:p-5"
                             style={{ borderColor: "var(--border)", background: "var(--card)" }}
                         >
                             <div className="text-base font-semibold">Submit Test?</div>
                             <div className="mt-1 text-sm opacity-70">
-                                Do you really want to submit?
+                                Once submitted, you cannot change your answers.
+                            </div>
+
+                            <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs">
+                                <div className="rounded-xl border p-2" style={{ borderColor: "var(--border)", background: "var(--muted)" }}>
+                                    <div className="opacity-70">Answered</div>
+                                    <div className="mt-0.5 text-sm font-semibold text-emerald-500">{answeredCount}</div>
+                                </div>
+                                <div className="rounded-xl border p-2" style={{ borderColor: "var(--border)", background: "var(--muted)" }}>
+                                    <div className="opacity-70">Unanswered</div>
+                                    <div className="mt-0.5 text-sm font-semibold">{Math.max(0, totalQuestions - answeredCount)}</div>
+                                </div>
+                                <div className="rounded-xl border p-2" style={{ borderColor: "var(--border)", background: "var(--muted)" }}>
+                                    <div className="opacity-70">Marked</div>
+                                    <div className="mt-0.5 text-sm font-semibold text-violet-400">{markedCount}</div>
+                                </div>
                             </div>
 
                             <div className="mt-4 flex items-center justify-end gap-2">
                                 <button
                                     type="button"
-                                    className="inline-flex items-center justify-center h-9 rounded-full border px-3 text-xs whitespace-nowrap ui-click"
+                                    className="inline-flex items-center justify-center h-9 rounded-full border px-3.5 text-xs whitespace-nowrap ui-click"
                                     style={{ borderColor: "var(--border)", background: "var(--muted)" }}
                                     onClick={() => setSubmitConfirmOpen(false)}
                                     disabled={submitting}
                                 >
-                                    Cancel
+                                    Resume test
                                 </button>
                                 <button
                                     type="button"
-                                    className="inline-flex items-center justify-center h-9 rounded-full border px-3 text-xs font-medium whitespace-nowrap ui-click"
-                                    style={{ borderColor: "var(--border)", background: "var(--muted)" }}
+                                    className="inline-flex items-center justify-center h-9 rounded-full border px-4 text-xs font-semibold whitespace-nowrap ui-click"
+                                    style={{
+                                        borderColor: "rgba(59, 130, 246, 0.55)",
+                                        background: "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))",
+                                        color: "#e0f2fe",
+                                    }}
                                     onClick={() => {
                                         void submit();
                                     }}
                                     disabled={submitting}
                                 >
-                                    {submitting ? "Submitting…" : "Submit"}
+                                    {submitting ? "Submitting…" : "Confirm Submit"}
                                 </button>
                             </div>
                         </div>

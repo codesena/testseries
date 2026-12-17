@@ -414,10 +414,12 @@ export default async function AdminConsolidatedPage(
         }
 
         consolidated = {
+            testId: selectedTestId,
             attempts: selectedAttempts.map((a) => {
                 const s = selectedStudentById.get(a.studentId);
                 return {
                     id: a.id,
+                    studentId: a.studentId,
                     studentName: s?.name ?? a.studentId,
                     studentUsername: s?.username ?? "unknown",
                     status: a.status,

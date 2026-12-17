@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import {
+    getAssessmentAdminPaperPath,
     getAssessmentAttemptPath,
     getAssessmentLabel,
     getAssessmentReportPath,
@@ -12,8 +13,10 @@ import {
     getSlimHeaderPillStyle,
     slimHeaderPillClassName,
 } from "@/components/common/SlimPageHeader";
+import { ThemeIconToggle } from "@/components/home/ThemeIconToggle";
 import { prisma } from "@/server/db";
-import { getAuthUserId } from "@/server/auth";
+import { getAuthUser } from "@/server/auth";
+import { isAdminUsername } from "@/server/admin";
 
 export const dynamic = "force-dynamic";
 
@@ -46,10 +49,15 @@ export default async function TestAttemptHistoryPage({
 }: {
     params: Promise<{ testId: string }>;
 }) {
-    const userId = await getAuthUserId();
-    if (!userId) {
+    const auth = await getAuthUser();
+    if (!auth) {
         redirect("/login");
     }
+
+    const userId = auth.userId;
+    const isAdmin = isAdminUsername(auth.username);
+    const homeHref = isAdmin ? "/?view=student" : "/";
+    const papersHref = `${homeHref}#tests`;
 
     const { testId } = await params;
 
@@ -102,25 +110,29 @@ export default async function TestAttemptHistoryPage({
                 actions={
                     <>
                         <Link
-                            href="/"
+                            href={papersHref}
                             className={slimHeaderPillClassName}
                             style={getSlimHeaderPillStyle()}
+                        >
+                            ← Papers
+                        </Link>
+                        <Link
+                            href={homeHref}
+                            className={slimHeaderPillClassName}
+                            style={getSlimHeaderPillStyle("ghost")}
                         >
                             Home
                         </Link>
-                        <Link
-                            href="/#tests"
-                            className={slimHeaderPillClassName}
-                            style={getSlimHeaderPillStyle()}
-                        >
-                            All papers
-                        </Link>
-                        <span
-                            className={slimHeaderPillClassName}
-                            style={getSlimHeaderPillStyle("accent")}
-                        >
-                            History
-                        </span>
+                        {isAdmin ? (
+                            <Link
+                                href={getAssessmentAdminPaperPath(variant, test.id)}
+                                className={slimHeaderPillClassName}
+                                style={getSlimHeaderPillStyle("ghost")}
+                            >
+                                Open in Admin
+                            </Link>
+                        ) : null}
+                        <ThemeIconToggle />
                     </>
                 }
             />

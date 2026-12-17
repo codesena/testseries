@@ -1,5 +1,6 @@
 import { prisma } from "@/server/db";
 import { json } from "@/server/json";
+import { isAdminUsername } from "@/server/admin";
 import { setAuthCookie, signAuthToken, verifyPassword } from "@/server/auth";
 import { z } from "zod";
 
@@ -39,5 +40,6 @@ export async function POST(req: Request) {
     const token = await signAuthToken({ userId: user.id, username: user.username });
     await setAuthCookie(token);
 
-    return json({ ok: true });
+    const isAdmin = isAdminUsername(user.username);
+    return json({ ok: true, isAdmin, redirectTo: isAdmin ? "/admin" : "/" });
 }

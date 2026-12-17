@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
+    getAssessmentAdminPaperPath,
     getAssessmentFamily,
     getAssessmentAttemptPath,
     getAssessmentHistoryPath,
@@ -90,7 +91,13 @@ function fmtDate(d: Date) {
     }).format(d);
 }
 
-function AssessmentCard({ assessment }: { assessment: AssessmentCardItem }) {
+function AssessmentCard({
+    assessment,
+    isAdmin,
+}: {
+    assessment: AssessmentCardItem;
+    isAdmin: boolean;
+}) {
     const hasAttempts = assessment.attemptCount > 0;
 
     return (
@@ -132,21 +139,23 @@ function AssessmentCard({ assessment }: { assessment: AssessmentCardItem }) {
                                 : "Unattempted"}
                     </span>
 
-                    <Link
-                        href={getAssessmentHistoryPath(assessment.variant, assessment.id)}
-                        className={`inline-flex items-center justify-center h-9 rounded-full border px-3 text-xs whitespace-nowrap ui-click ${hasAttempts ? "font-semibold" : ""}`}
-                        style={
-                            hasAttempts
-                                ? {
-                                    borderColor: "rgba(59, 130, 246, 0.5)",
-                                    background: "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))",
-                                    color: "#e0f2fe",
-                                }
-                                : { borderColor: "var(--border)", background: "transparent" }
-                        }
-                    >
-                        View history
-                    </Link>
+                    {hasAttempts ? (
+                        <Link
+                            href={getAssessmentHistoryPath(assessment.variant, assessment.id)}
+                            className="inline-flex items-center justify-center h-9 rounded-full border px-3 text-xs font-semibold whitespace-nowrap ui-click"
+                            style={
+                                !assessment.activeAttemptId
+                                    ? {
+                                        borderColor: "rgba(59, 130, 246, 0.5)",
+                                        background: "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))",
+                                        color: "#e0f2fe",
+                                    }
+                                    : { borderColor: "var(--border)", background: "transparent" }
+                            }
+                        >
+                            View history
+                        </Link>
+                    ) : null}
 
                     {assessment.reviewed ? (
                         <Link
@@ -171,15 +180,28 @@ function AssessmentCard({ assessment }: { assessment: AssessmentCardItem }) {
                                     : "Start Paper"}
                         </Link>
                     ) : (
-                        <button
-                            type="button"
-                            disabled
-                            title="This paper is unavailable until it has been reviewed by an admin."
-                            className="inline-flex h-9 cursor-not-allowed items-center justify-center rounded-full border px-4 text-xs font-medium whitespace-nowrap opacity-50"
-                            style={{ borderColor: "var(--border)", background: "var(--muted)", color: "var(--foreground)" }}
-                        >
-                            Awaiting review
-                        </button>
+                        <>
+                            <span
+                                title="This paper is unavailable until it has been reviewed by an admin."
+                                className="inline-flex h-9 items-center justify-center rounded-full border px-3 text-xs font-medium whitespace-nowrap opacity-65"
+                                style={{ borderColor: "var(--border)", background: "var(--muted)", color: "var(--foreground)" }}
+                            >
+                                Awaiting review
+                            </span>
+                            {isAdmin ? (
+                                <Link
+                                    href={getAssessmentAdminPaperPath(assessment.variant, assessment.id)}
+                                    className="inline-flex h-9 items-center justify-center rounded-full border px-3 text-xs font-medium whitespace-nowrap ui-click"
+                                    style={{
+                                        borderColor: "rgba(59, 130, 246, 0.5)",
+                                        background: "rgba(37,99,235,0.16)",
+                                        color: "var(--foreground)",
+                                    }}
+                                >
+                                    Review in Admin
+                                </Link>
+                            ) : null}
+                        </>
                     )}
                 </div>
             </div>
@@ -198,6 +220,14 @@ export default async function Home(props: {
     const userId = auth.userId;
     const isAdmin = isAdminUsername(auth.username);
     const searchParams = await props.searchParams;
+    const viewParam = typeof searchParams.view === "string" ? searchParams.view : "";
+
+    // Open Admin view by default for admins unless they explicitly switch to student view.
+    if (isAdmin && viewParam !== "student") {
+        redirect("/admin");
+    }
+
+    const homeHref = isAdmin ? "/?view=student" : "/";
     const rawQ = typeof searchParams.q === "string" ? searchParams.q : "";
     const rawStatus = typeof searchParams.status === "string" ? searchParams.status : "all";
     const rawFormat = typeof searchParams.format === "string" ? searchParams.format : "all";
@@ -542,7 +572,13 @@ export default async function Home(props: {
 
                 <section id="tests" className="mt-10 scroll-mt-24">
                     <h2 className="text-2xl font-semibold">Available Papers</h2>
-                    <TestsFilterForm rawQ={rawQ} rawStatus={rawStatus} rawFormat={rawFormat} />
+                    <TestsFilterForm
+                        rawQ={rawQ}
+                        rawStatus={rawStatus}
+                        rawFormat={rawFormat}
+                        isStudentViewForAdmin={isAdmin}
+                        resetHref={`${homeHref}#tests`}
+                    />
                     <div className="mt-2 text-xs opacity-60">
                         Search and filters apply to both available and retake papers.
                     </div>
@@ -552,7 +588,7 @@ export default async function Home(props: {
 
                     <div className="mt-6 grid gap-3">
                         {availableAssessments.map((assessment) => (
-                            <AssessmentCard key={assessment.key} assessment={assessment} />
+                            <AssessmentCard key={assessment.key} assessment={assessment} isAdmin={isAdmin} />
                         ))}
 
                         {availableTotal === 0 ? (
@@ -574,13 +610,23 @@ export default async function Home(props: {
                                 <div className="text-2xl">🔎</div>
                                 <div className="mt-2 text-base font-medium">No papers match your filter</div>
                                 <div className="mt-1 text-sm opacity-70">Try a different search keyword or reset filters.</div>
+                                <div className="mt-4">
+                                    <Link
+                                        href={`${homeHref}#tests`}
+                                        className="inline-flex h-9 items-center justify-center rounded-full border px-4 text-xs font-medium ui-click"
+                                        style={{ borderColor: "var(--border)", background: "var(--muted)" }}
+                                    >
+                                        Reset filters
+                                    </Link>
+                                </div>
                             </div>
                         ) : availableAssessments.length === 0 ? (
                             <div
                                 className="rounded-xl border p-4 text-center text-sm opacity-70"
                                 style={{ borderColor: "var(--border)", background: "var(--card)" }}
                             >
-                                Your matching attempted papers are listed in Retake Papers below.
+                                Your matching attempted papers are listed in{" "}
+                                <a href="#retake-papers" className="underline font-medium">Retake Papers</a> below.
                             </div>
                         ) : null}
                     </div>
@@ -601,7 +647,7 @@ export default async function Home(props: {
 
                     <div className="mt-4 grid gap-3">
                         {retakeAssessments.map((assessment) => (
-                            <AssessmentCard key={assessment.key} assessment={assessment} />
+                            <AssessmentCard key={assessment.key} assessment={assessment} isAdmin={isAdmin} />
                         ))}
 
                         {retakeAssessments.length === 0 ? (
@@ -617,6 +663,17 @@ export default async function Home(props: {
                                         ? "Papers you finish or leave will appear here for another attempt."
                                         : "Clear filters or choose Attempted to see your previous papers."}
                                 </div>
+                                {totalRetakeAssessments > 0 ? (
+                                    <div className="mt-4">
+                                        <Link
+                                            href={`${homeHref}#retake-papers`}
+                                            className="inline-flex h-9 items-center justify-center rounded-full border px-4 text-xs font-medium ui-click"
+                                            style={{ borderColor: "var(--border)", background: "var(--muted)" }}
+                                        >
+                                            Clear filters
+                                        </Link>
+                                    </div>
+                                ) : null}
                             </div>
                         ) : null}
                     </div>

@@ -159,10 +159,21 @@ export default async function AdminPapersPage() {
                                     <div className="flex flex-wrap items-center gap-2 md:col-span-2 md:justify-self-end lg:col-span-1 lg:flex-col lg:items-end lg:justify-self-auto">
                                         <Link
                                             href={getAssessmentAdminPaperPath(variant, t.id)}
+                                            className="inline-flex h-9 w-full items-center justify-center rounded-full border px-3 text-xs font-medium whitespace-nowrap ui-click md:w-auto"
+                                            style={{
+                                                borderColor: "rgba(59, 130, 246, 0.5)",
+                                                background: "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))",
+                                                color: "#e0f2fe",
+                                            }}
+                                        >
+                                            Open paper
+                                        </Link>
+                                        <Link
+                                            href={`/admin/consolidated?testId=${t.id}`}
                                             className="inline-flex h-9 w-full items-center justify-center rounded-full border px-3 text-xs whitespace-nowrap ui-click md:w-auto"
                                             style={{ borderColor: "var(--border)", background: "var(--muted)" }}
                                         >
-                                            Open paper
+                                            Consolidated
                                         </Link>
                                         <PaperDeleteButton endpoint={`/api/admin/tests/${t.id}`} paperTitle={t.title} />
                                     </div>
@@ -246,7 +257,7 @@ function PaperCandidateDropdown({
                 {candidates.length > 0 ? candidates.map((candidate) => (
                     <Link
                         key={candidate.id}
-                        href={`/admin/candidate/${candidate.id}/${route}/${paperId}`}
+                        href={`/admin/candidate/${candidate.id}/${route}/${paperId}?from=papers`}
                         className="inline-flex max-w-full items-center rounded-full border px-3 py-1.5 text-xs ui-click"
                         style={{ borderColor: "var(--border)", background: "var(--muted)" }}
                         title={`${candidate.name} (${candidate.username})`}

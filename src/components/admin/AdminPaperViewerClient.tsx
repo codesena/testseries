@@ -8,6 +8,7 @@ import { OptionContent, QuestionContent } from "@/components/common/MathText";
 import { MediaImageGroup } from "@/components/common/QuestionMediaLayout";
 import { AddQuestionJsonButton } from "./AddQuestionJsonButton";
 import { QuestionDeleteButton } from "./QuestionDeleteButton";
+import { ThemeIconToggle } from "@/components/home/ThemeIconToggle";
 
 type PaperQuestion = {
     id: string;
@@ -182,6 +183,8 @@ export function AdminPaperViewerClient({
     const [uploadFolderSaved, setUploadFolderSaved] = useState(false);
     const [mode, setMode] = useState<"view" | "edit">("view");
     const [paperJsonOpen, setPaperJsonOpen] = useState(false);
+    const [subjectFilter, setSubjectFilter] = useState<string>("all");
+    const [onlyWithIssues, setOnlyWithIssues] = useState(false);
     const [editUiMode, setEditUiMode] = useState<"form" | "json">("form");
     const [editError, setEditError] = useState<string | null>(null);
     const [editSuccess, setEditSuccess] = useState<string | null>(null);
@@ -228,6 +231,29 @@ export function AdminPaperViewerClient({
     const activeUploadFolder = slugifyFolderName(uploadFolderName) || DEFAULT_UPLOAD_FOLDER;
     const draftUploadFolder = slugifyFolderName(uploadFolderDraft) || DEFAULT_UPLOAD_FOLDER;
     const isUploadFolderDirty = draftUploadFolder !== activeUploadFolder;
+
+    const subjectTabs = useMemo(() => {
+        const counts = new Map<string, number>();
+        for (const q of viewerQuestions) {
+            counts.set(q.subjectName, (counts.get(q.subjectName) ?? 0) + 1);
+        }
+        return Array.from(counts.entries()).map(([name, count]) => ({ name, count }));
+    }, [viewerQuestions]);
+
+    const totalQuestionsWithIssues = useMemo(
+        () => viewerQuestions.filter((q) => (issueCountByQuestionId[q.id] ?? 0) > 0).length,
+        [viewerQuestions, issueCountByQuestionId],
+    );
+
+    const visibleQuestions = useMemo(
+        () =>
+            viewerQuestions.filter((q) => {
+                if (subjectFilter !== "all" && q.subjectName !== subjectFilter) return false;
+                if (onlyWithIssues && (issueCountByQuestionId[q.id] ?? 0) === 0) return false;
+                return true;
+            }),
+        [viewerQuestions, subjectFilter, onlyWithIssues, issueCountByQuestionId],
+    );
 
     useEffect(() => {
         if (mode === "view") {
@@ -766,60 +792,81 @@ export function AdminPaperViewerClient({
                 >
                     <div className="mx-auto w-full min-w-0 max-w-5xl px-3 sm:px-4 py-1.5">
                         <div className="rounded-xl border px-3 py-2" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
-                            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-                                <div className="inline-flex items-center gap-2 shrink-0">
-                                    <div
-                                        className="inline-flex h-7 w-7 items-center justify-center rounded-full border text-[11px] font-semibold"
+                            <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <Link
+                                        href="/admin"
+                                        className="inline-flex items-center gap-2 shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
+                                    >
+                                        <div
+                                            className="inline-flex h-7 w-7 items-center justify-center rounded-full border text-[11px] font-semibold"
+                                            style={{ borderColor: "var(--border)", background: "var(--muted)" }}
+                                        >
+                                            A
+                                        </div>
+                                        <span className="text-sm sm:text-base font-semibold whitespace-nowrap">Admin panel</span>
+                                    </Link>
+
+                                    <Link
+                                        href="/admin/papers"
+                                        className="inline-flex shrink-0 items-center justify-center h-8 rounded-full border px-3 text-[11px] sm:text-xs whitespace-nowrap ui-click"
                                         style={{ borderColor: "var(--border)", background: "var(--muted)" }}
                                     >
-                                        A
-                                    </div>
-                                    <span className="text-sm sm:text-base font-semibold whitespace-nowrap">Admin panel</span>
+                                        ← Papers
+                                    </Link>
+
+                                    <Link
+                                        href={`/admin/consolidated?testId=${testId}`}
+                                        className="inline-flex shrink-0 items-center justify-center h-8 rounded-full border px-3 text-[11px] sm:text-xs whitespace-nowrap ui-click"
+                                        style={{ borderColor: "var(--border)", background: "transparent" }}
+                                    >
+                                        Consolidated
+                                    </Link>
+
+                                    <Link
+                                        href="/admin/issues"
+                                        className="inline-flex shrink-0 items-center justify-center h-8 rounded-full border px-3 text-[11px] sm:text-xs whitespace-nowrap ui-click"
+                                        style={{ borderColor: "var(--border)", background: "transparent" }}
+                                    >
+                                        Issues
+                                    </Link>
                                 </div>
 
-                                <button
-                                    type="button"
-                                    className="inline-flex shrink-0 items-center justify-center h-8 rounded-full border px-3 text-[11px] sm:text-xs font-medium whitespace-nowrap ui-click"
-                                    style={{
-                                        borderColor: mode === "edit" ? "rgba(59, 130, 246, 0.5)" : "var(--border)",
-                                        background: mode === "edit"
-                                            ? "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))"
-                                            : "var(--muted)",
-                                        color: mode === "edit" ? "#e0f2fe" : undefined,
-                                    }}
-                                    onClick={() => setMode((prev) => (prev === "view" ? "edit" : "view"))}
-                                >
-                                    {mode === "edit" ? "Edit mode" : "View mode"}
-                                </button>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <button
+                                        type="button"
+                                        className="inline-flex shrink-0 items-center justify-center h-8 rounded-full border px-3 text-[11px] sm:text-xs font-medium whitespace-nowrap ui-click"
+                                        style={{
+                                            borderColor: mode === "edit" ? "rgba(59, 130, 246, 0.5)" : "var(--border)",
+                                            background: mode === "edit"
+                                                ? "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))"
+                                                : "var(--muted)",
+                                            color: mode === "edit" ? "#e0f2fe" : undefined,
+                                        }}
+                                        onClick={() => setMode((prev) => (prev === "view" ? "edit" : "view"))}
+                                    >
+                                        {mode === "edit" ? "Edit mode" : "View mode"}
+                                    </button>
 
-                                <Link
-                                    href="/admin/papers"
-                                    aria-current="location"
-                                    className="inline-flex shrink-0 items-center justify-center h-8 rounded-full border px-3 text-[11px] sm:text-xs whitespace-nowrap ui-click"
-                                    style={{
-                                        borderColor: "rgba(59, 130, 246, 0.5)",
-                                        background: "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))",
-                                        color: "#e0f2fe",
-                                    }}
-                                >
-                                    Papers
-                                </Link>
+                                    <button
+                                        type="button"
+                                        className="inline-flex shrink-0 items-center justify-center h-8 rounded-full border px-3 text-[11px] sm:text-xs whitespace-nowrap ui-click"
+                                        style={{ borderColor: "var(--border)", background: "var(--muted)" }}
+                                        onClick={() => setPaperJsonOpen(true)}
+                                    >
+                                        {mode === "view" ? "View whole JSON" : "Edit whole JSON"}
+                                    </button>
 
-                                <button
-                                    type="button"
-                                    className="inline-flex shrink-0 items-center justify-center h-8 rounded-full border px-3 text-[11px] sm:text-xs whitespace-nowrap ui-click"
-                                    style={{ borderColor: "var(--border)", background: "var(--muted)" }}
-                                    onClick={() => setPaperJsonOpen(true)}
-                                >
-                                    {mode === "view" ? "View whole JSON" : "Edit whole JSON"}
-                                </button>
+                                    {mode === "edit" ? <AddQuestionJsonButton paperType="main" paperId={testId} subjects={subjects} /> : null}
 
-                                {mode === "edit" ? <AddQuestionJsonButton paperType="main" paperId={testId} subjects={subjects} /> : null}
+                                    <ThemeIconToggle />
+                                </div>
 
                                 {mode === "edit" ? (
-                                    <>
+                                    <div className="flex w-full flex-wrap items-center gap-2 border-t pt-2" style={{ borderColor: "var(--border)" }}>
+                                        <span className="text-xs opacity-70">Image upload folder:</span>
                                         <div
-                                            className="h-8 inline-flex items-center rounded-full border px-3 w-[10.5rem] sm:w-[12rem] md:w-[13rem] shrink-0"
+                                            className="h-8 inline-flex items-center rounded-full border px-3 w-[11rem] sm:w-[13rem] shrink-0"
                                             style={uploadFolderSaved
                                                 ? {
                                                     borderColor: "rgba(34, 197, 94, 0.65)",
@@ -854,7 +901,7 @@ export function AdminPaperViewerClient({
                                         >
                                             {uploadFolderSaved ? "Saved" : "Save folder"}
                                         </button>
-                                    </>
+                                    </div>
                                 ) : null}
                             </div>
                         </div>
@@ -925,8 +972,66 @@ export function AdminPaperViewerClient({
                         {paperTitleError ? <p className="mt-2 text-sm text-red-500" role="alert">{paperTitleError}</p> : null}
                         {paperTitleSuccess ? <p className="mt-2 text-sm text-emerald-500" role="status">{paperTitleSuccess}</p> : null}
                     </div>
+
+                    {viewerQuestions.length > 0 ? (
+                        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2.5" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                                <button
+                                    type="button"
+                                    onClick={() => setSubjectFilter("all")}
+                                    className="inline-flex h-8 items-center justify-center rounded-full border px-3 text-xs font-medium whitespace-nowrap ui-click"
+                                    style={subjectFilter === "all"
+                                        ? {
+                                            borderColor: "rgba(59, 130, 246, 0.55)",
+                                            background: "rgba(37, 99, 235, 0.2)",
+                                            color: "#93c5fd",
+                                        }
+                                        : { borderColor: "var(--border)", background: "var(--muted)" }}
+                                >
+                                    All ({viewerQuestions.length})
+                                </button>
+                                {subjectTabs.map((sub) => (
+                                    <button
+                                        key={sub.name}
+                                        type="button"
+                                        onClick={() => setSubjectFilter(sub.name)}
+                                        className="inline-flex h-8 items-center justify-center rounded-full border px-3 text-xs font-medium whitespace-nowrap ui-click"
+                                        style={subjectFilter === sub.name
+                                            ? {
+                                                borderColor: "rgba(59, 130, 246, 0.55)",
+                                                background: "rgba(37, 99, 235, 0.2)",
+                                                color: "#93c5fd",
+                                            }
+                                            : { borderColor: "var(--border)", background: "var(--muted)" }}
+                                    >
+                                        {sub.name} ({sub.count})
+                                    </button>
+                                ))}
+                                {totalQuestionsWithIssues > 0 ? (
+                                    <button
+                                        type="button"
+                                        onClick={() => setOnlyWithIssues((prev) => !prev)}
+                                        className="inline-flex h-8 items-center justify-center rounded-full border px-3 text-xs font-medium whitespace-nowrap ui-click"
+                                        style={onlyWithIssues
+                                            ? {
+                                                borderColor: "rgba(239, 68, 68, 0.7)",
+                                                background: "rgba(127, 29, 29, 0.3)",
+                                                color: "#fecaca",
+                                            }
+                                            : { borderColor: "rgba(239, 68, 68, 0.45)", background: "transparent" }}
+                                    >
+                                        With issues ({totalQuestionsWithIssues})
+                                    </button>
+                                ) : null}
+                            </div>
+                            <span className="text-xs opacity-65">
+                                Showing {visibleQuestions.length} of {viewerQuestions.length}
+                            </span>
+                        </div>
+                    ) : null}
+
                     <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
-                        {viewerQuestions.map((q) => {
+                        {visibleQuestions.map((q) => {
                             const isEditing = editOpenForQuestionId === q.id;
                             const editPayload = isEditing ? parsedEditRaw : null;
                             const editOptions = editPayload ? coerceOptions(editPayload.options) : [];

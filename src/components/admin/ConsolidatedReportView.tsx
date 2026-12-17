@@ -1,6 +1,7 @@
 "use client";
 
-import { MathJax, MathJaxContext } from "better-react-mathjax";
+import Link from "next/link";
+import { MathJaxContext } from "better-react-mathjax";
 import { OptionContent, QuestionContent } from "@/components/common/MathText";
 import { MediaImageGroup } from "@/components/common/QuestionMediaLayout";
 import { useState } from "react";
@@ -29,6 +30,7 @@ const mathjaxConfig = {
 
 export type ConsolidatedAttemptMeta = {
     id: string;
+    studentId: string;
     studentName: string;
     studentUsername: string;
     status: string;
@@ -86,6 +88,7 @@ type ConsolidatedQuestion = {
 };
 
 export type ConsolidatedReportData = {
+    testId: string;
     attempts: ConsolidatedAttemptMeta[];
     questions: ConsolidatedQuestion[];
 };
@@ -226,12 +229,34 @@ export function ConsolidatedReportView({ data }: { data: ConsolidatedReportData 
                     <div className="text-sm font-medium">Selected attempts</div>
                     <div className="mt-3 grid gap-2">
                         {data.attempts.map((a) => (
-                            <div key={a.id} className="rounded-xl border p-3" style={{ borderColor: "var(--border)", background: "var(--muted)" }}>
-                                <div className="text-sm font-medium">{a.studentName} ({a.studentUsername})</div>
-                                <div className="mt-1 text-xs opacity-70">
-                                    Attempt {shortAttemptId(a.id)} · {a.status} · Score {a.overallScore ?? "-"}
+                            <div key={a.id} className="rounded-xl border p-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between" style={{ borderColor: "var(--border)", background: "var(--muted)" }}>
+                                <div className="min-w-0">
+                                    <div className="text-sm font-medium">{a.studentName} ({a.studentUsername})</div>
+                                    <div className="mt-1 text-xs opacity-70">
+                                        Attempt {shortAttemptId(a.id)} · {a.status} · Score {a.overallScore ?? "-"}
+                                    </div>
+                                    <div className="text-xs opacity-60">Start {fmtDate(a.startTimestamp)} · End {fmtDate(a.endTimestamp)}</div>
                                 </div>
-                                <div className="text-xs opacity-60">Start {fmtDate(a.startTimestamp)} · End {fmtDate(a.endTimestamp)}</div>
+                                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                    <Link
+                                        href={`/admin/candidate/${a.studentId}/test/${data.testId}/attempt/${a.id}/report`}
+                                        className="inline-flex h-8 items-center justify-center rounded-full border px-3 text-xs font-medium whitespace-nowrap ui-click"
+                                        style={{
+                                            borderColor: "rgba(59, 130, 246, 0.5)",
+                                            background: "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))",
+                                            color: "#e0f2fe",
+                                        }}
+                                    >
+                                        View report
+                                    </Link>
+                                    <Link
+                                        href={`/admin/candidate/${a.studentId}`}
+                                        className="inline-flex h-8 items-center justify-center rounded-full border px-3 text-xs whitespace-nowrap ui-click"
+                                        style={{ borderColor: "var(--border)", background: "var(--card)" }}
+                                    >
+                                        Candidate
+                                    </Link>
+                                </div>
                             </div>
                         ))}
                     </div>

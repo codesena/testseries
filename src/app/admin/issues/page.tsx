@@ -142,6 +142,30 @@ export default async function AdminIssueReportsPage() {
         : [];
     const attemptOwnerById = new Map(attemptOwners.map((u) => [u.id, u] as const));
 
+    const reportedQuestionIds = Array.from(
+        new Set([
+            ...reports.map((r) => String(r.questionId)),
+            ...adminReports.map((r) => String(r.questionId)),
+        ]),
+    );
+    const questionPaperLinks = reportedQuestionIds.length
+        ? await prisma.testQuestion.findMany({
+            where: { questionId: { in: reportedQuestionIds } },
+            select: {
+                questionId: true,
+                test: { select: { id: true, title: true } },
+            },
+        })
+        : [];
+    const papersByQuestionId = new Map<string, Array<{ id: string; title: string }>>();
+    for (const row of questionPaperLinks) {
+        const list = papersByQuestionId.get(row.questionId) ?? [];
+        if (!list.some((p) => p.id === row.test.id)) {
+            list.push({ id: row.test.id, title: row.test.title });
+            papersByQuestionId.set(row.questionId, list);
+        }
+    }
+
     const groupByQuestionId = new Map<
         string,
         {
@@ -152,6 +176,7 @@ export default async function AdminIssueReportsPage() {
             imageUrls: string[] | null;
             imageSvg: string | null;
             options: unknown;
+            papers: Array<{ id: string; title: string }>;
             reports: Array<{
                 id: string;
                 createdAt: string;
@@ -164,6 +189,7 @@ export default async function AdminIssueReportsPage() {
                 attemptOwnerName: string | null;
                 attemptOwnerUsername: string | null;
                 attemptOwnerId: string | null;
+                testId: string | null;
                 testTitle: string | null;
                 source: "student" | "admin";
             }>;
@@ -192,6 +218,7 @@ export default async function AdminIssueReportsPage() {
                 ? (attemptOwnerById.get(r.attempt.studentId)?.username ?? null)
                 : null,
             attemptOwnerId: r.attempt?.studentId ?? null,
+            testId: r.attempt?.test?.id ?? null,
             testTitle: r.attempt?.test?.title ?? null,
             source: "student" as const,
         };
@@ -205,6 +232,7 @@ export default async function AdminIssueReportsPage() {
                 imageUrls: coerceImageUrls(r.question?.imageUrls),
                 imageSvg: r.question?.imageSvg ?? null,
                 options: r.question?.options ?? null,
+                papers: papersByQuestionId.get(qid) ?? [],
                 reports: [reportItem],
                 latestCreatedAt: createdAtIso,
             });
@@ -233,6 +261,7 @@ export default async function AdminIssueReportsPage() {
             attemptOwnerName: null,
             attemptOwnerUsername: null,
             attemptOwnerId: null,
+            testId: null,
             testTitle: null,
             source: "admin" as const,
         };
@@ -246,6 +275,7 @@ export default async function AdminIssueReportsPage() {
                 imageUrls: coerceImageUrls(r.question?.imageUrls),
                 imageSvg: r.question?.imageSvg ?? null,
                 options: r.question?.options ?? null,
+                papers: papersByQuestionId.get(qid) ?? [],
                 reports: [reportItem],
                 latestCreatedAt: createdAtIso,
             });

@@ -4,6 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { apiPost } from "@/lib/api";
+import { ThemeIconToggle } from "@/components/home/ThemeIconToggle";
+
+type LoginResponse = {
+    ok: boolean;
+    isAdmin?: boolean;
+    redirectTo?: string;
+};
 
 export default function LoginPage() {
     const router = useRouter();
@@ -15,18 +22,33 @@ export default function LoginPage() {
     return (
         <div className="min-h-screen flex flex-col">
             <header
-                className="sticky top-0 z-50 border-b"
-                style={{ borderColor: "var(--border)", background: "var(--background)" }}
+                className="sticky top-0 z-50 border-b backdrop-blur-md"
+                style={{
+                    borderColor: "var(--border)",
+                    background: "color-mix(in srgb, var(--background) 88%, transparent)",
+                }}
             >
-                <div className="max-w-md mx-auto px-4 py-3 flex items-center justify-between">
-                    <Link
-                        href="/"
-                        className="inline-flex items-center justify-center h-9 rounded-full border px-3 text-xs whitespace-nowrap ui-click"
-                        style={{ borderColor: "var(--border)", background: "var(--muted)" }}
-                    >
-                        Home
-                    </Link>
-                    <div className="text-sm opacity-70">Login</div>
+                <div className="max-w-md mx-auto px-4 py-2.5 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2 min-w-0">
+                        <div
+                            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-[11px] font-semibold"
+                            style={{ borderColor: "var(--border)", background: "var(--muted)" }}
+                            aria-hidden="true"
+                        >
+                            J
+                        </div>
+                        <span className="truncate text-sm font-semibold">JEE Test Series</span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                        <ThemeIconToggle />
+                        <Link
+                            href="/signup"
+                            className="inline-flex items-center justify-center h-8 rounded-full border px-3 text-xs whitespace-nowrap ui-click"
+                            style={{ borderColor: "var(--border)", background: "var(--muted)" }}
+                        >
+                            Signup
+                        </Link>
+                    </div>
                 </div>
             </header>
 
@@ -43,8 +65,10 @@ export default function LoginPage() {
                         setError(null);
                         setLoading(true);
                         try {
-                            await apiPost("/api/auth/login", { username, password });
-                            router.push("/");
+                            const res = await apiPost<LoginResponse>("/api/auth/login", { username, password });
+                            const destination = res.redirectTo ?? (res.isAdmin ? "/admin" : "/");
+                            router.replace(destination);
+                            router.refresh();
                         } catch (err) {
                             setError(
                                 err instanceof Error

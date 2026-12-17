@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { MathJaxContext } from "better-react-mathjax";
 import { OptionContent, QuestionContent } from "@/components/common/MathText";
 import { MediaImageGroup } from "@/components/common/QuestionMediaLayout";
+import { ReportQuestionEditorButton } from "@/components/admin/ReportQuestionEditorButton";
 import type { QuestionOption } from "@/lib/types";
 
 const mathjaxConfig = {
@@ -36,6 +38,7 @@ type IssueReportItem = {
     attemptOwnerName: string | null;
     attemptOwnerUsername: string | null;
     attemptOwnerId: string | null;
+    testId: string | null;
     testTitle: string | null;
     source: "student" | "admin";
 };
@@ -48,6 +51,7 @@ export type IssueQuestionGroup = {
     imageUrls: string[] | null;
     imageSvg: string | null;
     options: unknown;
+    papers: Array<{ id: string; title: string }>;
     reports: IssueReportItem[];
     latestCreatedAt: string;
 };
@@ -175,6 +179,18 @@ export function IssueReportsClient({ groups }: { groups: IssueQuestionGroup[] })
                                     {g.topicName ? ` · ${g.topicName}` : ""}
                                 </div>
                                 <div className="flex flex-wrap items-center gap-2">
+                                    <ReportQuestionEditorButton questionId={g.questionId} questionNumber={idx + 1} />
+                                    {g.papers.map((paper) => (
+                                        <Link
+                                            key={paper.id}
+                                            href={`/admin/paper/${paper.id}`}
+                                            className="inline-flex items-center justify-center h-8 rounded-full border px-3 text-xs whitespace-nowrap ui-click"
+                                            style={{ borderColor: "var(--border)", background: "var(--muted)" }}
+                                            title={paper.title}
+                                        >
+                                            Open paper
+                                        </Link>
+                                    ))}
                                     {g.reports.length ? (
                                         <button
                                             type="button"
@@ -269,7 +285,23 @@ export function IssueReportsClient({ groups }: { groups: IssueQuestionGroup[] })
                                                     <div className="text-sm font-medium break-words">{r.issue}</div>
                                                     <div className="mt-1 text-xs opacity-70 break-words">{meta}</div>
                                                 </div>
-                                                <div className="text-xs opacity-70 break-all">AttemptId: {r.attemptId ?? "-"}</div>
+                                                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                                    {r.attemptId && r.attemptOwnerId && r.testId ? (
+                                                        <Link
+                                                            href={`/admin/candidate/${r.attemptOwnerId}/test/${r.testId}/attempt/${r.attemptId}/report`}
+                                                            className="inline-flex h-8 items-center justify-center rounded-full border px-3 text-xs font-medium whitespace-nowrap ui-click"
+                                                            style={{
+                                                                borderColor: "rgba(59, 130, 246, 0.5)",
+                                                                background: "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))",
+                                                                color: "#e0f2fe",
+                                                            }}
+                                                        >
+                                                            View attempt report
+                                                        </Link>
+                                                    ) : (
+                                                        <div className="text-xs opacity-70 break-all">AttemptId: {r.attemptId ?? "-"}</div>
+                                                    )}
+                                                </div>
                                             </div>
 
                                             {r.details ? (

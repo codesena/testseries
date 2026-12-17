@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { MathJax, MathJaxContext } from "better-react-mathjax";
+import { MathJaxContext } from "better-react-mathjax";
 import { useEffect, useState } from "react";
 import { apiGet } from "@/lib/api";
 import type { QuestionOption } from "@/lib/types";
@@ -12,6 +12,7 @@ import {
     getSlimHeaderPillStyle,
     slimHeaderPillClassName,
 } from "@/components/common/SlimPageHeader";
+import { ThemeIconToggle } from "@/components/home/ThemeIconToggle";
 import { formatDateTimeIST } from "@/lib/time";
 import { QuestionReportFilterBar, type QuestionFilterValue } from "@/components/report/QuestionReportFilterBar";
 import { prepareReportForPrint } from "@/lib/report-print";
@@ -143,7 +144,16 @@ function answerToOptionKeys(value: unknown): string[] {
     return [];
 }
 
-export function AttemptReportClient({ attemptId, adminMode = false }: { attemptId: string; adminMode?: boolean }) {
+export function AttemptReportClient({
+    attemptId,
+    adminMode = false,
+    isAdmin = false,
+}: {
+    attemptId: string;
+    adminMode?: boolean;
+    isAdmin?: boolean;
+}) {
+    const studentHomeHref = isAdmin ? "/?view=student" : "/";
     const [data, setData] = useState<ReportPayload | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [redirecting, setRedirecting] = useState(false);
@@ -248,9 +258,31 @@ export function AttemptReportClient({ attemptId, adminMode = false }: { attemptI
     }, [attemptId, adminMode, reportApiPath]);
 
     if (error) {
+        const fallbackHref = adminMode ? "/admin" : studentHomeHref;
+        const fallbackLabel = adminMode ? "← Back to Admin" : "← Back to Home";
         return (
-            <div className="min-h-screen flex items-center justify-center">
-                <div className="text-sm text-red-600">{error}</div>
+            <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-4 text-center">
+                <div className="max-w-md rounded-2xl border p-5" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+                    <div className="text-base font-semibold">Could not load report</div>
+                    <div className="mt-1 text-sm text-red-500">{error}</div>
+                    <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                        <button
+                            type="button"
+                            onClick={() => window.location.reload()}
+                            className={slimHeaderPillClassName}
+                            style={getSlimHeaderPillStyle("accent")}
+                        >
+                            Retry
+                        </button>
+                        <Link
+                            href={fallbackHref}
+                            className={slimHeaderPillClassName}
+                            style={getSlimHeaderPillStyle()}
+                        >
+                            {fallbackLabel}
+                        </Link>
+                    </div>
+                </div>
             </div>
         );
     }
@@ -303,29 +335,93 @@ export function AttemptReportClient({ attemptId, adminMode = false }: { attemptI
         }
     }
 
+    const adminAttemptsHref = `/admin/candidate/${data.attempt.studentId}/test/${data.attempt.test.id}`;
+    const adminCandidateHref = `/admin/candidate/${data.attempt.studentId}`;
+    const adminPaperHref = `/admin/paper/${data.attempt.test.id}`;
+    const adminConsolidatedHref = `/admin/consolidated?testId=${encodeURIComponent(data.attempt.test.id)}&attemptIds=${encodeURIComponent(data.attempt.id)}`;
+
     return (
         <MathJaxContext config={mathjaxConfig}>
             <div className="report-print-root min-h-screen min-w-0 w-full flex flex-col">
                 <SlimPageHeader
-                    badgeLabel="R"
-                    title="Attempt Report"
-                    subtitle="Review performance and timing."
+                    badgeLabel={adminMode ? "A" : "R"}
+                    title={adminMode ? "Admin Attempt Report" : "Attempt Report"}
+                    subtitle={adminMode ? "Inspect candidate performance, timing, and questions." : "Review performance and timing."}
                     actions={
                         <>
-                            <Link
-                                href={`/test/${data.attempt.test.id}/history`}
-                                className={slimHeaderPillClassName}
-                                style={getSlimHeaderPillStyle()}
-                            >
-                                History
-                            </Link>
-                            <Link
-                                href="/"
-                                className={slimHeaderPillClassName}
-                                style={getSlimHeaderPillStyle()}
-                            >
-                                Home
-                            </Link>
+                            {adminMode ? (
+                                <>
+                                    <Link
+                                        href={adminAttemptsHref}
+                                        className={slimHeaderPillClassName}
+                                        style={getSlimHeaderPillStyle()}
+                                    >
+                                        ← Attempts
+                                    </Link>
+                                    <Link
+                                        href={adminCandidateHref}
+                                        className={slimHeaderPillClassName}
+                                        style={getSlimHeaderPillStyle("ghost")}
+                                    >
+                                        Candidate
+                                    </Link>
+                                    <Link
+                                        href={adminPaperHref}
+                                        className={slimHeaderPillClassName}
+                                        style={getSlimHeaderPillStyle("ghost")}
+                                    >
+                                        Open paper
+                                    </Link>
+                                    <Link
+                                        href={adminConsolidatedHref}
+                                        className={slimHeaderPillClassName}
+                                        style={getSlimHeaderPillStyle("ghost")}
+                                    >
+                                        Consolidated
+                                    </Link>
+                                    <Link
+                                        href="/admin"
+                                        className={slimHeaderPillClassName}
+                                        style={getSlimHeaderPillStyle("ghost")}
+                                    >
+                                        Admin
+                                    </Link>
+                                </>
+                            ) : (
+                                <>
+                                    <Link
+                                        href={`/test/${data.attempt.test.id}/history`}
+                                        className={slimHeaderPillClassName}
+                                        style={getSlimHeaderPillStyle()}
+                                    >
+                                        ← History
+                                    </Link>
+                                    <Link
+                                        href={`/test/${data.attempt.test.id}`}
+                                        className={slimHeaderPillClassName}
+                                        style={getSlimHeaderPillStyle("ghost")}
+                                    >
+                                        Retake paper
+                                    </Link>
+                                    <Link
+                                        href={studentHomeHref}
+                                        className={slimHeaderPillClassName}
+                                        style={getSlimHeaderPillStyle("ghost")}
+                                    >
+                                        Home
+                                    </Link>
+                                    {isAdmin ? (
+                                        <Link
+                                            href="/admin"
+                                            className={slimHeaderPillClassName}
+                                            style={getSlimHeaderPillStyle("ghost")}
+                                        >
+                                            Admin
+                                        </Link>
+                                    ) : null}
+                                </>
+                            )}
+                            <ThemeIconToggle />
                             <button
                                 type="button"
                                 className={slimHeaderPillClassName}
@@ -341,6 +437,27 @@ export function AttemptReportClient({ attemptId, adminMode = false }: { attemptI
 
                 <main className="mx-auto box-border w-full min-w-0 max-w-5xl px-3 pt-5 pb-12 sm:px-4 sm:pt-8 sm:pb-16">
                     <section className="w-full min-w-0 rounded-2xl border p-3 sm:p-6" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+                        <nav aria-label="Breadcrumb" className="report-print-controls mb-2 flex flex-wrap items-center gap-1.5 text-xs opacity-70">
+                            {adminMode ? (
+                                <>
+                                    <Link href="/admin" className="hover:underline">Candidates</Link>
+                                    <span aria-hidden="true">/</span>
+                                    <Link href={adminCandidateHref} className="hover:underline">{data.attempt.studentName ?? "Candidate"}</Link>
+                                    <span aria-hidden="true">/</span>
+                                    <Link href={adminAttemptsHref} className="hover:underline truncate max-w-[16rem]">{data.attempt.test.title}</Link>
+                                    <span aria-hidden="true">/</span>
+                                    <span className="font-medium opacity-100">Report</span>
+                                </>
+                            ) : (
+                                <>
+                                    <Link href={studentHomeHref} className="hover:underline">Home</Link>
+                                    <span aria-hidden="true">/</span>
+                                    <Link href={`/test/${data.attempt.test.id}/history`} className="hover:underline truncate max-w-[16rem]">{data.attempt.test.title}</Link>
+                                    <span aria-hidden="true">/</span>
+                                    <span className="font-medium opacity-100">Report</span>
+                                </>
+                            )}
+                        </nav>
                         <h1 className="text-xl sm:text-2xl font-semibold break-words">{data.attempt.test.title}</h1>
                         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                             <span className="inline-flex items-center justify-center h-7 rounded-full border px-2.5" style={{ borderColor: "var(--border)", background: "var(--muted)" }}>

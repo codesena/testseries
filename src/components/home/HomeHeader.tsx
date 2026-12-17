@@ -92,7 +92,7 @@ export function HomeHeader({ isAdmin, userInitial, userName }: HomeHeaderProps) 
                 <div className="max-w-5xl mx-auto px-3 sm:px-4 py-1.5">
                     <div className="rounded-xl border px-3 py-2" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
                         <div className="flex items-center justify-between gap-3">
-                            <div className="min-w-0 flex items-center gap-2">
+                            <Link href="#dashboard" className="min-w-0 flex items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50">
                                 <div
                                     className="inline-flex h-7 w-7 items-center justify-center rounded-full border text-[11px] font-semibold shrink-0"
                                     style={{ borderColor: "var(--border)", background: "var(--muted)" }}
@@ -101,12 +101,12 @@ export function HomeHeader({ isAdmin, userInitial, userName }: HomeHeaderProps) 
                                     J
                                 </div>
                                 <div className="min-w-0">
-                                    <div className="text-sm sm:text-base font-semibold leading-none">JEE Test Series</div>
+                                    <div className="text-sm sm:text-base font-semibold leading-none truncate">JEE Test Series</div>
                                     <div className="hidden sm:block text-[11px] leading-tight" style={{ color: "var(--foreground)", opacity: 0.8 }}>
                                         Practice. Analyze. Improve.
                                     </div>
                                 </div>
-                            </div>
+                            </Link>
 
                             <nav aria-label="Dashboard navigation" className="hidden md:flex items-center gap-1">
                                 <Link
@@ -141,10 +141,15 @@ export function HomeHeader({ isAdmin, userInitial, userName }: HomeHeaderProps) 
                                 {isAdmin ? (
                                     <Link
                                         href="/admin"
-                                        className="hidden md:inline-flex h-8 items-center justify-center rounded-full border px-2.5 text-[11px] whitespace-nowrap ui-click"
-                                        style={{ borderColor: "var(--border)", background: "color-mix(in srgb, var(--muted) 70%, black 30%)" }}
+                                        className="inline-flex h-8 items-center justify-center rounded-full border px-2.5 text-[11px] font-medium whitespace-nowrap ui-click"
+                                        style={{
+                                            borderColor: "rgba(59, 130, 246, 0.5)",
+                                            background: "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))",
+                                            color: "#e0f2fe",
+                                        }}
                                     >
-                                        ⇄ Switch to Admin
+                                        <span className="sm:hidden">⇄ Admin</span>
+                                        <span className="hidden sm:inline">⇄ Admin panel</span>
                                     </Link>
                                 ) : null}
 
@@ -161,28 +166,18 @@ export function HomeHeader({ isAdmin, userInitial, userName }: HomeHeaderProps) 
                                     </button>
                                     {isProfileOpen ? (
                                         <div
-                                            className="absolute right-0 mt-2 min-w-40 rounded-xl border p-1.5 flex flex-col gap-1.5 z-50"
+                                            className="absolute right-0 mt-2 min-w-44 rounded-xl border p-1.5 flex flex-col gap-1.5 z-50 shadow-lg"
                                             style={{ borderColor: "var(--border)", background: "var(--card)" }}
                                         >
-                                            <div className="px-2 py-1 text-xs opacity-70">{userName}</div>
+                                            <div className="px-2 py-1 text-xs opacity-70 truncate">{userName}</div>
                                             <Link
-                                                href="/reset-password"
+                                                href="/reset-password?from=student"
                                                 className="inline-flex h-8 items-center rounded-lg px-3 text-sm ui-click"
                                                 style={{ background: "transparent" }}
                                                 onClick={() => setIsProfileOpen(false)}
                                             >
-                                                Password
+                                                Change password
                                             </Link>
-                                            {isAdmin ? (
-                                                <Link
-                                                    href="/admin"
-                                                    className="md:hidden inline-flex h-8 items-center rounded-lg px-3 text-sm ui-click"
-                                                    style={{ background: "var(--muted)" }}
-                                                    onClick={() => setIsProfileOpen(false)}
-                                                >
-                                                    ⇄ Switch to Admin
-                                                </Link>
-                                            ) : null}
                                             <LogoutButton />
                                         </div>
                                     ) : null}

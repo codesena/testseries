@@ -82,7 +82,16 @@ export default async function AdminPage() {
         );
     }
 
-    const [mainAttemptAgg, advancedAttemptAgg, mainPaperPairs, advancedPaperPairs] = await Promise.all([
+    const [
+        mainAttemptAgg,
+        advancedAttemptAgg,
+        mainPaperPairs,
+        advancedPaperPairs,
+        mainPaperCount,
+        unreviewedMainCount,
+        studentIssueCount,
+        adminIssueCount,
+    ] = await Promise.all([
         prisma.studentAttempt.groupBy({
             by: ["studentId"],
             _count: { _all: true },
@@ -101,7 +110,12 @@ export default async function AdminPage() {
             by: ["userId", "examId"],
             _count: { _all: true },
         }),
+        prisma.testSeries.count(),
+        prisma.testSeries.count({ where: { reviewed: false } }),
+        prisma.questionIssueReport.count(),
+        prisma.adminQuestionIssueReport.count(),
     ]);
+    const totalIssueReports = studentIssueCount + adminIssueCount;
 
     const statsByStudentId = new Map<string, { attemptCount: number; paperCount: number; lastAttemptAt: Date | null }>();
 
@@ -162,6 +176,40 @@ export default async function AdminPage() {
             <AdminNavigation active="candidates" />
 
             <main className="max-w-5xl mx-auto w-full px-4 py-8">
+                <div className="mb-6 grid gap-3 sm:grid-cols-3">
+                    <div className="rounded-xl border p-4" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+                        <div className="text-xs opacity-60">Active candidates</div>
+                        <div className="mt-1 text-xl font-semibold">{candidateRows.length}</div>
+                    </div>
+                    <Link
+                        href="/admin/papers"
+                        className="rounded-xl border p-4 ui-click block"
+                        style={{ borderColor: "var(--border)", background: "var(--card)" }}
+                    >
+                        <div className="flex items-center justify-between gap-2 text-xs opacity-60">
+                            <span>Main papers</span>
+                            <span>Open →</span>
+                        </div>
+                        <div className="mt-1 flex items-baseline gap-2">
+                            <span className="text-xl font-semibold">{mainPaperCount}</span>
+                            {unreviewedMainCount > 0 ? (
+                                <span className="text-xs text-amber-500">· {unreviewedMainCount} awaiting review</span>
+                            ) : null}
+                        </div>
+                    </Link>
+                    <Link
+                        href="/admin/issues"
+                        className="rounded-xl border p-4 ui-click block"
+                        style={{ borderColor: "var(--border)", background: "var(--card)" }}
+                    >
+                        <div className="flex items-center justify-between gap-2 text-xs opacity-60">
+                            <span>Reported issues</span>
+                            <span>Review →</span>
+                        </div>
+                        <div className="mt-1 text-xl font-semibold">{totalIssueReports}</div>
+                    </Link>
+                </div>
+
                 <h1 className="text-2xl font-semibold">Candidates</h1>
                 <div className="mt-2 text-sm opacity-70">Select a candidate to view papers and reports.</div>
 

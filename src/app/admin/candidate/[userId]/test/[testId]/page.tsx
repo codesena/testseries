@@ -9,6 +9,7 @@ import {
     getSlimHeaderPillStyle,
     slimHeaderPillClassName,
 } from "@/components/common/SlimPageHeader";
+import { ThemeIconToggle } from "@/components/home/ThemeIconToggle";
 import { prisma } from "@/server/db";
 import { getAuthUser } from "@/server/auth";
 import { isAdminUsername } from "@/server/admin";
@@ -25,9 +26,10 @@ function hasAnswer(value: unknown): boolean {
     return true;
 }
 
-export default async function AdminCandidateTestPage(
-    props: { params: Promise<{ userId: string; testId: string }> },
-) {
+export default async function AdminCandidateTestPage(props: {
+    params: Promise<{ userId: string; testId: string }>;
+    searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
     const auth = await getAuthUser();
     if (!auth) redirect("/login");
     if (!isAdminUsername(auth.username)) {
@@ -58,6 +60,8 @@ export default async function AdminCandidateTestPage(
     }
 
     const { userId, testId } = await props.params;
+    const searchParams = await props.searchParams;
+    const cameFromPapers = searchParams.from === "papers";
 
     const candidate = await prisma.user.findUnique({
         where: { id: userId },
@@ -145,32 +149,57 @@ export default async function AdminCandidateTestPage(
                 subtitle="Inspect candidate attempts and reports for this paper."
                 actions={
                     <>
+                        {cameFromPapers ? (
+                            <Link
+                                href="/admin/papers"
+                                className={slimHeaderPillClassName}
+                                style={getSlimHeaderPillStyle()}
+                            >
+                                ← All papers
+                            </Link>
+                        ) : null}
                         <Link
                             href={`/admin/candidate/${userId}`}
                             className={slimHeaderPillClassName}
-                            style={getSlimHeaderPillStyle()}
+                            style={getSlimHeaderPillStyle(cameFromPapers ? "ghost" : "muted")}
                         >
-                            Papers
+                            ← Candidate papers
+                        </Link>
+                        <Link
+                            href={`/admin/paper/${testId}`}
+                            className={slimHeaderPillClassName}
+                            style={getSlimHeaderPillStyle("ghost")}
+                        >
+                            Open paper
+                        </Link>
+                        <Link
+                            href={`/admin/consolidated?testId=${testId}`}
+                            className={slimHeaderPillClassName}
+                            style={getSlimHeaderPillStyle("ghost")}
+                        >
+                            Consolidated
                         </Link>
                         <Link
                             href="/admin"
                             className={slimHeaderPillClassName}
-                            style={getSlimHeaderPillStyle()}
+                            style={getSlimHeaderPillStyle("ghost")}
                         >
-                            Admin
+                            Candidates
                         </Link>
-                        <span
-                            className={slimHeaderPillClassName}
-                            style={getSlimHeaderPillStyle("accent")}
-                        >
-                            Attempts
-                        </span>
+                        <ThemeIconToggle />
                     </>
                 }
             />
 
             <main className="max-w-5xl mx-auto w-full px-4 py-8">
                 <section className="rounded-2xl border p-5 sm:p-6" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+                    <nav aria-label="Breadcrumb" className="mb-2 flex flex-wrap items-center gap-1.5 text-xs opacity-70">
+                        <Link href="/admin" className="hover:underline">Candidates</Link>
+                        <span aria-hidden="true">/</span>
+                        <Link href={`/admin/candidate/${userId}`} className="hover:underline">{candidate?.name ?? userId}</Link>
+                        <span aria-hidden="true">/</span>
+                        <span className="font-medium opacity-100">{testTitle}</span>
+                    </nav>
                     <h1 className="text-2xl font-semibold">Attempts</h1>
                     <div className="mt-2 text-sm opacity-70">{candidateLabel}</div>
                     <div className="mt-1 text-sm opacity-70">{testTitle}</div>
