@@ -15,7 +15,7 @@ import {
 import { ThemeIconToggle } from "@/components/home/ThemeIconToggle";
 import { formatDateTimeIST } from "@/lib/time";
 import { QuestionReportFilterBar, type QuestionFilterValue } from "@/components/report/QuestionReportFilterBar";
-import { prepareReportForPrint } from "@/lib/report-print";
+import { areReportAssetsReady, preloadReportAssets, prepareReportForPrint } from "@/lib/report-print";
 import { ReportedIssues, type ReportedIssue } from "@/components/report/ReportedIssues";
 import { ReportQuestionEditorButton } from "@/components/admin/ReportQuestionEditorButton";
 
@@ -164,6 +164,25 @@ export function AttemptReportClient({
     const [questionFilter, setQuestionFilter] = useState<QuestionFilterValue>("all");
     const reportApiPath = `/api/attempts/${attemptId}/report${adminMode ? "?adminMode=true" : ""}`;
 
+    // Pre-warm report images after data loads so tapping Export PDF on mobile can trigger window.print() synchronously.
+    useEffect(() => {
+        if (!data) return;
+        const timer = window.setTimeout(() => {
+            preloadReportAssets(".report-print-root");
+        }, 300);
+        return () => window.clearTimeout(timer);
+    }, [data, questionFilter]);
+
+    // Clear the mobile fallback banner as soon as the browser print dialog actually opens.
+    useEffect(() => {
+        const onBeforePrint = () => {
+            setMobilePdfReady(false);
+            setExportMsg("Print dialog opened. Choose Save as PDF.");
+        };
+        window.addEventListener("beforeprint", onBeforePrint);
+        return () => window.removeEventListener("beforeprint", onBeforePrint);
+    }, []);
+
     const filteredQuestions = data?.analytics.perQuestion
         .map((question, index) => ({ question, index }))
         .filter(({ question }) => {
@@ -304,32 +323,55 @@ export function AttemptReportClient({
     const incorrectCount = Math.max(0, attemptedCount - correctCount);
     const progressPercent = totalQuestions > 0 ? Math.round((attemptedCount / totalQuestions) * 100) : 0;
 
+    function triggerPrintNow() {
+        setMobilePdfReady(false);
+        setExportMsg("Opening print dialog… Choose Save as PDF.");
+        window.print();
+    }
+
     async function exportReportPdf() {
         if (exporting) return;
         if (!data) return;
 
-        if (mobilePdfReady) {
-            setMobilePdfReady(false);
-            setExportMsg("Opening print options…");
-            window.print();
-            setExportMsg("Print options opened. Choose Save as PDF.");
+        // If already prepared (or assets are already loaded in DOM), call window.print() synchronously
+        // so mobile Safari / Chrome preserve the user tap gesture and open the Save-as-PDF dialog immediately.
+        if (mobilePdfReady || areReportAssetsReady(".report-print-root")) {
+            triggerPrintNow();
             return;
         }
 
+        const startedAt = Date.now();
         setExporting(true);
         setExportMsg("Preparing PDF: loading report images and math…");
         try {
-            await prepareReportForPrint();
-            if (window.matchMedia("(max-width: 767px), (pointer: coarse)").matches) {
-                setMobilePdfReady(true);
-                setExportMsg("PDF is ready. Tap Open PDF to show print options.");
+            await prepareReportForPrint(".report-print-root");
+            const elapsedMs = Date.now() - startedAt;
+            const isMobile = window.matchMedia("(max-width: 767px), (pointer: coarse)").matches;
+
+            if (!isMobile || elapsedMs < 1200) {
+                let beforePrintFired = false;
+                const markOpened = () => {
+                    beforePrintFired = true;
+                };
+                window.addEventListener("beforeprint", markOpened, { once: true });
+                window.print();
+                window.setTimeout(() => {
+                    window.removeEventListener("beforeprint", markOpened);
+                    if (isMobile && !beforePrintFired) {
+                        setMobilePdfReady(true);
+                        setExportMsg("PDF is ready. Tap Open PDF below to show your phone's Save as PDF dialog.");
+                    }
+                }, 400);
+                setExportMsg("Print dialog opened. Choose Save as PDF.");
                 return;
             }
-            setExportMsg(null);
-            window.print();
-            setExportMsg("Print dialog opened. Choose Save as PDF.");
+
+            // If preparation took longer than a mobile browser's user-gesture window, offer a 1-tap synchronous print button.
+            setMobilePdfReady(true);
+            setExportMsg("PDF is ready. Tap Open PDF to show your phone's Save as PDF dialog.");
         } catch {
-            setExportMsg("Could not load all report images or math. Check your connection and try again; the PDF was not opened.");
+            setMobilePdfReady(true);
+            setExportMsg("Tap Open PDF to open print options and Save as PDF.");
         } finally {
             setExporting(false);
         }
@@ -650,6 +692,42 @@ export function AttemptReportClient({
                         </div>
                     </div>
                 </main>
+
+                {mobilePdfReady ? (
+                    <div
+                        className="report-print-controls fixed inset-x-3 bottom-4 z-50 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl border p-3 shadow-2xl backdrop-blur-md"
+                        style={{
+                            borderColor: "rgba(59, 130, 246, 0.55)",
+                            background: "color-mix(in srgb, var(--card) 95%, transparent)",
+                            bottom: "calc(1rem + env(safe-area-inset-bottom))",
+                        }}
+                        role="status"
+                    >
+                        <div className="min-w-0 text-xs leading-snug">
+                            <div className="font-semibold">PDF ready to download</div>
+                            <div className="opacity-75">Tap Open PDF, then choose Save as PDF.</div>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                            <button
+                                type="button"
+                                onClick={triggerPrintNow}
+                                className={slimHeaderPillClassName}
+                                style={getSlimHeaderPillStyle("accent")}
+                            >
+                                Open PDF
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setMobilePdfReady(false)}
+                                aria-label="Dismiss PDF notice"
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-full border text-xs ui-click"
+                                style={{ borderColor: "var(--border)", background: "var(--muted)" }}
+                            >
+                                ×
+                            </button>
+                        </div>
+                    </div>
+                ) : null}
             </div>
         </MathJaxContext>
     );

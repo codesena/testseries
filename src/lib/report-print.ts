@@ -5,36 +5,52 @@ type MathJaxPrintWindow = Window & {
     };
 };
 
+function forceEagerLoad(image: HTMLImageElement) {
+    if (image.loading !== "eager") {
+        image.loading = "eager";
+    }
+    if (!image.complete) {
+        const src = image.getAttribute("src");
+        if (src) {
+            // Re-assigning src nudges mobile Safari/Chrome to fetch previously lazy-deferred images immediately.
+            image.src = src;
+        }
+    }
+}
+
 function waitForImage(image: HTMLImageElement, signal: AbortSignal): Promise<void> {
-    image.loading = "eager";
+    forceEagerLoad(image);
 
     const loaded = image.complete
-        ? image.naturalWidth > 0
-            ? Promise.resolve()
-            : Promise.reject(new Error("A report image could not be loaded."))
-        : new Promise<void>((resolve, reject) => {
+        ? Promise.resolve()
+        : new Promise<void>((resolve) => {
             image.addEventListener("load", () => resolve(), { once: true, signal });
-            image.addEventListener("error", () => reject(new Error("A report image could not be loaded.")), { once: true, signal });
+            image.addEventListener("error", () => resolve(), { once: true, signal });
         });
 
     return loaded.then(async () => {
-        if (typeof image.decode === "function") await image.decode();
+        if (typeof image.decode === "function") {
+            try {
+                await image.decode();
+            } catch {
+                // Mobile Safari / WebKit may reject decode() on inline data:image/svg+xml images even when rendered.
+            }
+        }
     });
 }
 
 async function waitForImages(images: HTMLImageElement[], timeoutMs: number): Promise<void> {
+    if (images.length === 0) return;
+
     const controller = new AbortController();
     let timeoutId: number | undefined;
-    const timeout = new Promise<never>((_, reject) => {
-        timeoutId = window.setTimeout(
-            () => reject(new Error("Report images took too long to load.")),
-            timeoutMs,
-        );
+    const timeout = new Promise<void>((resolve) => {
+        timeoutId = window.setTimeout(() => resolve(), timeoutMs);
     });
 
     try {
         await Promise.race([
-            Promise.all(images.map((image) => waitForImage(image, controller.signal))).then(() => undefined),
+            Promise.allSettled(images.map((image) => waitForImage(image, controller.signal))).then(() => undefined),
             timeout,
         ]);
     } finally {
@@ -49,18 +65,66 @@ function waitForLayout(): Promise<void> {
     });
 }
 
-/** Wait until report media, fonts, and math are ready for browser printing. */
+/** Synchronously checks whether report images and fonts are already ready for immediate window.print(). */
+export function areReportAssetsReady(rootSelector = ".report-print-root"): boolean {
+    if (typeof document === "undefined") return false;
+    const root = document.querySelector<HTMLElement>(rootSelector);
+    if (!root) return false;
+
+    const images = Array.from(root.querySelectorAll<HTMLImageElement>("img"));
+    const allImagesComplete = images.every((img) => img.complete);
+    const fontsReady = !document.fonts || document.fonts.status === "loaded";
+    return allImagesComplete && fontsReady;
+}
+
+/** Eagerly triggers loading of report images in the background so tapping Export PDF can print synchronously on phones. */
+export function preloadReportAssets(rootSelector = ".report-print-root"): void {
+    if (typeof document === "undefined") return;
+    const root = document.querySelector<HTMLElement>(rootSelector);
+    if (!root) return;
+
+    const images = Array.from(root.querySelectorAll<HTMLImageElement>("img"));
+    for (const image of images) {
+        forceEagerLoad(image);
+    }
+}
+
+/** Wait until report media, fonts, and math are ready for browser printing. Never blocks indefinitely on broken assets or SVG decode quirks. */
 export async function prepareReportForPrint(rootSelector = ".report-print-root"): Promise<void> {
     const root = document.querySelector<HTMLElement>(rootSelector);
     if (!root) throw new Error("The report content is not ready to print.");
 
     const images = Array.from(root.querySelectorAll<HTMLImageElement>("img"));
-    await waitForImages(images, 60_000);
-    await document.fonts?.ready;
+    await waitForImages(images, 12_000);
 
-    const mathJax = (window as MathJaxPrintWindow).MathJax;
-    await mathJax?.startup?.promise;
-    if (mathJax?.typesetPromise) await mathJax.typesetPromise([root]);
+    try {
+        if (document.fonts?.ready) {
+            await Promise.race([
+                document.fonts.ready,
+                new Promise<void>((resolve) => window.setTimeout(resolve, 2_000)),
+            ]);
+        }
+    } catch {
+        // Proceed even if font loading fails.
+    }
+
+    try {
+        const mathJax = (window as MathJaxPrintWindow).MathJax;
+        if (mathJax?.startup?.promise) {
+            await Promise.race([
+                mathJax.startup.promise,
+                new Promise<void>((resolve) => window.setTimeout(resolve, 3_000)),
+            ]);
+        }
+        if (mathJax?.typesetPromise && !root.querySelector("mjx-container")) {
+            await Promise.race([
+                mathJax.typesetPromise([root]),
+                new Promise<void>((resolve) => window.setTimeout(resolve, 4_000)),
+            ]);
+        }
+    } catch {
+        // Proceed with currently rendered math if MathJax re-typeset throws.
+    }
 
     await waitForLayout();
 }
