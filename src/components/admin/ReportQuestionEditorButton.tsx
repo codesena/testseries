@@ -172,7 +172,7 @@ export function ReportQuestionEditorButton({
         <>
             <button
                 type="button"
-                className="inline-flex h-8 shrink-0 items-center justify-center rounded-full border px-3 text-xs font-medium whitespace-nowrap ui-click"
+                className="report-print-controls print:hidden inline-flex h-8 shrink-0 items-center justify-center rounded-full border px-3 text-xs font-medium whitespace-nowrap ui-click"
                 style={{ borderColor: "var(--border)", background: "var(--muted)" }}
                 onClick={() => void openEditor()}
             >

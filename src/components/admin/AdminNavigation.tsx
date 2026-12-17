@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AdminHeaderControls } from "@/components/admin/AdminHeaderControls";
+import { AutoHideStickyHeader } from "@/components/common/AutoHideStickyHeader";
 
 const sections = [
     { id: "candidates", label: "Candidates", href: "/admin" },
@@ -12,8 +13,7 @@ type AdminSection = (typeof sections)[number]["id"];
 
 export function AdminNavigation({ active }: { active: AdminSection }) {
     return (
-        <header
-            className="sticky top-0 z-50 border-b backdrop-blur-md"
+        <AutoHideStickyHeader
             style={{
                 borderColor: "var(--border)",
                 background: "color-mix(in srgb, var(--background) 90%, transparent)",
@@ -96,6 +96,6 @@ export function AdminNavigation({ active }: { active: AdminSection }) {
                     </div>
                 </div>
             </div>
-        </header>
+        </AutoHideStickyHeader>
     );
 }

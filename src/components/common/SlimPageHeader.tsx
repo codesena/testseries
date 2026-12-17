@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import { AutoHideStickyHeader } from "@/components/common/AutoHideStickyHeader";
 
 export const slimHeaderPillClassName =
     "inline-flex h-8 shrink-0 items-center justify-center rounded-full border px-3 text-[11px] sm:text-xs whitespace-nowrap ui-click";
@@ -41,8 +42,7 @@ export function SlimPageHeader({
     maxWidthClassName?: string;
 }) {
     return (
-        <header
-            className="sticky top-0 z-50 border-b backdrop-blur-md"
+        <AutoHideStickyHeader
             style={{
                 borderColor: "var(--border)",
                 background: "color-mix(in srgb, var(--background) 88%, transparent)",
@@ -67,7 +67,7 @@ export function SlimPageHeader({
                                 <div className="truncate text-sm sm:text-base font-semibold leading-tight">{title}</div>
                                 {subtitle ? (
                                     <div
-                                        className="hidden sm:block text-[11px] leading-tight"
+                                        className="report-header-subtitle hidden sm:block print:block text-[11px] leading-tight"
                                         style={{ color: "var(--foreground)", opacity: 0.78 }}
                                     >
                                         {subtitle}
@@ -77,13 +77,13 @@ export function SlimPageHeader({
                         </div>
 
                         {actions ? (
-                            <div className="flex min-w-0 flex-wrap items-center gap-1.5 pr-0.5 sm:justify-end">
+                            <div className="report-print-controls print:hidden flex min-w-0 flex-wrap items-center gap-1.5 pr-0.5 sm:justify-end">
                                 {actions}
                             </div>
                         ) : null}
                     </div>
                 </div>
             </div>
-        </header>
+        </AutoHideStickyHeader>
     );
 }

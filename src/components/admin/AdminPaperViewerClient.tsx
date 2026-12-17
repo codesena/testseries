@@ -10,6 +10,7 @@ import { AddQuestionJsonButton } from "./AddQuestionJsonButton";
 import { QuestionDeleteButton } from "./QuestionDeleteButton";
 import { SvgQuickInjectBar } from "./SvgQuickInjectBar";
 import { ThemeIconToggle } from "@/components/home/ThemeIconToggle";
+import { AutoHideStickyHeader } from "@/components/common/AutoHideStickyHeader";
 import {
     cleanEditableQuestionJson,
     extractSvgMarkup,
@@ -658,8 +659,7 @@ export function AdminPaperViewerClient({
     return (
         <MathJaxContext config={mathjaxConfig}>
             <div className="min-h-screen flex flex-col">
-                <header
-                    className="sticky top-0 z-50 border-b backdrop-blur-md"
+                <AutoHideStickyHeader
                     style={{
                         borderColor: "var(--border)",
                         background: "color-mix(in srgb, var(--background) 88%, transparent)",
@@ -739,7 +739,7 @@ export function AdminPaperViewerClient({
                             </div>
                         </div>
                     </div>
-                </header>
+                </AutoHideStickyHeader>
 
                 <main className="mx-auto w-full min-w-0 max-w-5xl px-4 py-8">
                     <div className="mb-4 min-w-0 rounded-lg border px-4 py-3" style={{ borderColor: "var(--border)", background: "var(--card)" }}>

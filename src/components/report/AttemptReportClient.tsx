@@ -162,6 +162,7 @@ export function AttemptReportClient({
     const [mobilePdfReady, setMobilePdfReady] = useState(false);
     const [exportMsg, setExportMsg] = useState<string | null>(null);
     const [questionFilter, setQuestionFilter] = useState<QuestionFilterValue>("all");
+    const [subjectFilter, setSubjectFilter] = useState<string>("all");
     const reportApiPath = `/api/attempts/${attemptId}/report${adminMode ? "?adminMode=true" : ""}`;
 
     // Pre-warm report images after data loads so tapping Export PDF on mobile can trigger window.print() synchronously.
@@ -171,7 +172,7 @@ export function AttemptReportClient({
             preloadReportAssets(".report-print-root");
         }, 300);
         return () => window.clearTimeout(timer);
-    }, [data, questionFilter]);
+    }, [data, questionFilter, subjectFilter]);
 
     // Clear the mobile fallback banner as soon as the browser print dialog actually opens.
     useEffect(() => {
@@ -183,26 +184,43 @@ export function AttemptReportClient({
         return () => window.removeEventListener("beforeprint", onBeforePrint);
     }, []);
 
-    const filteredQuestions = data?.analytics.perQuestion
+    const matchesStatusFilter = (question: ReportPayload["analytics"]["perQuestion"][number], filter: QuestionFilterValue) => {
+        const incorrect = question.attempted && !question.correct;
+        const unattempted = !question.attempted;
+        const over4Minutes = question.timeSpentSeconds > 240;
+        if (filter === "incorrect") return incorrect;
+        if (filter === "unattempted") return unattempted;
+        if (filter === "over4") return over4Minutes;
+        if (filter === "incorrect-over4") return incorrect && over4Minutes;
+        return true;
+    };
+
+    const allQuestions = data?.analytics.perQuestion ?? [];
+    const orderedSubjectNames = Array.from(new Set(allQuestions.map((q) => q.subject)));
+    const subjectFilterOptions = orderedSubjectNames.map((name) => ({
+        name,
+        count: allQuestions.filter((q) => q.subject === name && matchesStatusFilter(q, questionFilter)).length,
+    }));
+
+    const questionsInSelectedSubject = subjectFilter === "all"
+        ? allQuestions
+        : allQuestions.filter((q) => q.subject === subjectFilter);
+
+    const filteredQuestions = allQuestions
         .map((question, index) => ({ question, index }))
-        .filter(({ question }) => {
-            const incorrect = question.attempted && !question.correct;
-            const unattempted = !question.attempted;
-            const over4Minutes = question.timeSpentSeconds > 240;
-            if (questionFilter === "incorrect") return incorrect;
-            if (questionFilter === "unattempted") return unattempted;
-            if (questionFilter === "over4") return over4Minutes;
-            if (questionFilter === "incorrect-over4") return incorrect && over4Minutes;
-            return true;
-        }) ?? [];
+        .filter(({ question }) => (
+            (subjectFilter === "all" || question.subject === subjectFilter) &&
+            matchesStatusFilter(question, questionFilter)
+        ));
+
     const questionFilterCounts: Record<QuestionFilterValue, number> = {
-        all: data?.analytics.perQuestion.length ?? 0,
-        incorrect: data?.analytics.perQuestion.filter((question) => question.attempted && !question.correct).length ?? 0,
-        unattempted: data?.analytics.perQuestion.filter((question) => !question.attempted).length ?? 0,
-        over4: data?.analytics.perQuestion.filter((question) => question.timeSpentSeconds > 240).length ?? 0,
-        "incorrect-over4": data?.analytics.perQuestion.filter(
+        all: questionsInSelectedSubject.length,
+        incorrect: questionsInSelectedSubject.filter((question) => question.attempted && !question.correct).length,
+        unattempted: questionsInSelectedSubject.filter((question) => !question.attempted).length,
+        over4: questionsInSelectedSubject.filter((question) => question.timeSpentSeconds > 240).length,
+        "incorrect-over4": questionsInSelectedSubject.filter(
             (question) => question.attempted && !question.correct && question.timeSpentSeconds > 240,
-        ).length ?? 0,
+        ).length,
     };
 
     useEffect(() => {
@@ -560,33 +578,62 @@ export function AttemptReportClient({
                     </div>
 
                     <div className="mt-8">
-                        <h2 className="text-lg font-semibold">Section Summary</h2>
+                        <div className="report-section-heading flex flex-wrap items-baseline justify-between gap-2">
+                            <h2 className="text-lg font-semibold">Section Summary</h2>
+                            <span className="report-print-controls text-xs opacity-60">Tap a subject to filter questions below</span>
+                        </div>
                         <div className="report-section-summary-grid mt-3 grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-                            {subjects.map(([name, s]) => (
-                                <div key={name} className="rounded-lg border p-4" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
-                                    <div className="font-medium">{name}</div>
-                                    <div className="mt-2 text-sm opacity-80">Time: {fmt(s.totalTimeSeconds)}</div>
-                                    <div className="text-sm text-emerald-400">Correct: {s.correct}</div>
-                                    <div className="text-sm text-red-400">Incorrect: {s.incorrect}</div>
-                                    <div className="text-sm opacity-80">Unattempted: {s.unattempted}</div>
-                                    <div className="text-sm font-semibold text-emerald-400">Net Score: {s.netScore.toFixed(2)}</div>
-                                    <div className="text-sm text-red-400">Net Negative: -{s.netNegative.toFixed(2)}</div>
-                                </div>
-                            ))}
+                            {subjects.map(([name, s]) => {
+                                const isSelected = subjectFilter === name;
+                                return (
+                                    <button
+                                        key={name}
+                                        type="button"
+                                        onClick={() => {
+                                            const next = isSelected ? "all" : name;
+                                            setSubjectFilter(next);
+                                            if (next !== "all") {
+                                                document.getElementById("question-wise-report")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                                            }
+                                        }}
+                                        aria-pressed={isSelected}
+                                        className="rounded-lg border p-4 text-left transition-colors ui-click"
+                                        style={{
+                                            borderColor: isSelected ? "rgba(59, 130, 246, 0.7)" : "var(--border)",
+                                            background: isSelected ? "rgba(37, 99, 235, 0.1)" : "var(--card)",
+                                        }}
+                                    >
+                                        <div className="flex items-center justify-between gap-2">
+                                            <div className="font-medium">{name}</div>
+                                            {isSelected ? <span className="report-print-controls text-[11px] text-sky-400">Filtered</span> : null}
+                                        </div>
+                                        <div className="mt-2 text-sm opacity-80">Time: {fmt(s.totalTimeSeconds)}</div>
+                                        <div className="text-sm text-emerald-400">Correct: {s.correct}</div>
+                                        <div className="text-sm text-red-400">Incorrect: {s.incorrect}</div>
+                                        <div className="text-sm opacity-80">Unattempted: {s.unattempted}</div>
+                                        <div className="text-sm font-semibold text-emerald-400">Net Score: {s.netScore.toFixed(2)}</div>
+                                        <div className="text-sm text-red-400">Net Negative: -{s.netNegative.toFixed(2)}</div>
+                                    </button>
+                                );
+                            })}
                         </div>
                     </div>
 
-                    <div className="mt-8 min-w-0">
-                        <div className="flex min-w-0 flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+                    <div id="question-wise-report" className="report-questions-section mt-8 min-w-0 scroll-mt-6">
+                        <div className="report-section-heading flex min-w-0 flex-col gap-3">
                             <h2 className="text-lg font-semibold">Question-wise Report</h2>
                             <QuestionReportFilterBar
                                 value={questionFilter}
                                 onChange={setQuestionFilter}
                                 filteredCount={filteredQuestions.length}
                                 counts={questionFilterCounts}
+                                totalPaperCount={allQuestions.length}
+                                subjects={subjectFilterOptions}
+                                selectedSubject={subjectFilter}
+                                onSubjectChange={setSubjectFilter}
                             />
                         </div>
-                        <div className="mt-3 grid min-w-0 grid-cols-1 gap-4">
+                        <div className="report-questions-list mt-3 grid min-w-0 grid-cols-1 gap-4">
                             {filteredQuestions.map(({ question: q, index }) => {
                                 const resultLabel = !q.attempted ? "Unattempted" : q.correct ? "Correct" : "Incorrect";
                                 const resultClass = !q.attempted
@@ -628,7 +675,7 @@ export function AttemptReportClient({
                                         </div>
 
                                         {q.options?.length ? (
-                                            <div className="mt-4 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
+                                            <div className="report-options-grid mt-4 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
                                                 {q.options.map((o) => {
                                                     const selected = selectedOptionKeys.includes(o.key);
                                                     const correct = correctOptionKeys.includes(o.key);

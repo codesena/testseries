@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { LogoutButton } from "@/components/LogoutButton";
 import { ThemeIconToggle } from "@/components/home/ThemeIconToggle";
+import { AutoHideStickyHeader } from "@/components/common/AutoHideStickyHeader";
 
 type HomeHeaderProps = {
     isAdmin: boolean;
@@ -82,8 +83,7 @@ export function HomeHeader({ isAdmin, userInitial, userName }: HomeHeaderProps) 
 
     return (
         <>
-            <header
-                className="sticky top-0 z-50 border-b backdrop-blur-md"
+            <AutoHideStickyHeader
                 style={{
                     borderColor: "var(--border)",
                     background: "color-mix(in srgb, var(--background) 88%, transparent)",
@@ -186,7 +186,7 @@ export function HomeHeader({ isAdmin, userInitial, userName }: HomeHeaderProps) 
                         </div>
                     </div>
                 </div>
-            </header>
+            </AutoHideStickyHeader>
             <nav
                 className="fixed bottom-3 left-1/2 z-40 -translate-x-1/2 md:hidden"
                 aria-label="Dashboard navigation"

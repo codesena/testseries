@@ -199,3 +199,65 @@
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+@media print {
+    .questionLayout {
+        grid-template-columns: minmax(0, 1.25fr) minmax(52mm, 0.95fr) !important;
+        gap: 3mm !important;
+        align-items: start !important;
+    }
+
+    .questionLayout.imageOnly,
+    .questionLayout.stackedQuestionLayout {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    .questionImages {
+        grid-template-columns: repeat(var(--media-columns, 1), minmax(0, 1fr)) !important;
+        gap: 2.5mm !important;
+    }
+
+    .questionImages[data-responsive-columns="true"] {
+        grid-template-columns: repeat(var(--media-columns, 2), minmax(0, 1fr)) !important;
+    }
+
+    .optionImages,
+    .inlineImages {
+        grid-template-columns: repeat(var(--media-columns, 1), minmax(0, 1fr)) !important;
+        gap: 2mm !important;
+    }
+
+    .imageFrame {
+        min-height: 0 !important;
+        max-height: 62mm !important;
+        padding: 1.5mm !important;
+        aspect-ratio: auto !important;
+        overflow: visible !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        border-color: #cbd5e1 !important;
+        background: #f8fafc !important;
+    }
+
+    .questionImages .image {
+        width: auto !important;
+        height: auto !important;
+        max-width: 100% !important;
+        max-height: 58mm !important;
+        object-fit: contain !important;
+    }
+
+    .optionImages .imageFrame {
+        min-height: 0 !important;
+        max-height: 38mm !important;
+    }
+
+    .optionImages .image,
+    .inlineImages .image {
+        width: auto !important;
+        height: auto !important;
+        max-width: 100% !important;
+        max-height: 34mm !important;
+        object-fit: contain !important;
+    }
+}

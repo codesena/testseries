@@ -747,7 +747,13 @@ mjx-container > mjx-help {
 
 @page {
   size: A4 portrait;
-  margin: 12mm;
+  margin: 11mm;
+  @top-left { content: ""; }
+  @top-center { content: ""; }
+  @top-right { content: ""; }
+  @bottom-left { content: ""; }
+  @bottom-center { content: ""; }
+  @bottom-right { content: ""; }
 }
 
 @media print {
@@ -756,12 +762,26 @@ mjx-container > mjx-help {
     color-scheme: light !important;
     background: #fff !important;
     color: #111827 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
     print-color-adjust: exact !important;
     -webkit-print-color-adjust: exact !important;
   }
 
+  /* Normalize root font size in physical pt so phone (72dpi) and laptop (96dpi) PDFs match identically. */
+  html {
+    font-size: 9.5pt !important;
+  }
+
   body {
-    font-size: 10pt !important;
+    font-size: 9.5pt !important;
+  }
+
+  a[href]::after {
+    content: none !important;
   }
 
   .report-print-root {
@@ -771,7 +791,10 @@ mjx-container > mjx-help {
     --muted-foreground: #475569 !important;
     --border: #cbd5e1 !important;
     --card: #ffffff !important;
+    display: block !important;
+    height: auto !important;
     min-height: 0 !important;
+    overflow: visible !important;
     background: #fff !important;
     color: #111827 !important;
   }
@@ -779,6 +802,7 @@ mjx-container > mjx-help {
   .report-print-root > header {
     position: static !important;
     z-index: auto !important;
+    transform: none !important;
     border: 0 !important;
     background: #fff !important;
     backdrop-filter: none !important;
@@ -789,9 +813,13 @@ mjx-container > mjx-help {
     display: none !important;
   }
 
+  .report-print-root > header .report-header-subtitle {
+    display: block !important;
+  }
+
   .report-print-root > header > div {
     max-width: none !important;
-    padding: 0 0 8mm !important;
+    padding: 0 0 5mm !important;
   }
 
   .report-print-root > header > div > div {
@@ -802,10 +830,12 @@ mjx-container > mjx-help {
   }
 
   .report-print-root main {
+    display: block !important;
     width: 100% !important;
     max-width: none !important;
     margin: 0 !important;
     padding: 0 !important;
+    overflow: visible !important;
   }
 
   .report-print-root * {
@@ -837,14 +867,28 @@ mjx-container > mjx-help {
   }
 
   .report-print-root main > section,
-  .report-print-root main > div > div,
+  .report-print-root .report-summary-stats > div,
   .report-print-root .report-section-summary-grid > div,
+  .report-print-root .report-section-summary-grid > button,
   .report-print-root .report-question-card,
   .report-print-root .report-option-card {
     border-color: #cbd5e1 !important;
-    background-color: #fff !important;
+    background: #fff !important;
   }
 
+  .report-print-root main > section {
+    padding: 4.5mm 5mm !important;
+    border-radius: 3mm !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .report-print-root main > section h1 {
+    font-size: 15pt !important;
+    line-height: 1.25 !important;
+  }
+
+  .report-print-root .report-summary-stats > div.report-score-card,
   .report-print-root .report-score-card {
     border-color: #2563eb !important;
     background: #eff6ff !important;
@@ -852,16 +896,76 @@ mjx-container > mjx-help {
 
   .report-print-root .report-summary-stats,
   .report-print-root .report-section-summary-grid {
+    display: grid !important;
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     gap: 3mm !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
 
-  .report-print-root .report-option-correct {
+  .report-print-root .report-summary-stats {
+    margin-top: 4.5mm !important;
+  }
+
+  .report-print-root .report-summary-stats > div,
+  .report-print-root .report-section-summary-grid > div,
+  .report-print-root .report-section-summary-grid > button {
+    padding: 3.2mm 3.8mm !important;
+    border-radius: 2.2mm !important;
+  }
+
+  .report-print-root .report-section-heading {
+    display: block !important;
+    break-after: avoid !important;
+    page-break-after: avoid !important;
+  }
+
+  .report-print-root .report-questions-section {
+    display: block !important;
+    margin-top: 0 !important;
+    break-before: page !important;
+    page-break-before: always !important;
+  }
+
+  /* Block flow (never CSS Grid/Flex) guarantees Safari & Chrome honor break-inside: avoid on every question card. */
+  .report-print-root .report-questions-list {
+    display: block !important;
+    margin-top: 3mm !important;
+  }
+
+  .report-print-root .report-question-card {
+    display: block !important;
+    position: relative !important;
+    overflow: visible !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    -webkit-column-break-inside: avoid !important;
+    margin-top: 0 !important;
+    margin-bottom: 4mm !important;
+    padding: 3.5mm 4mm !important;
+    border-radius: 2.5mm !important;
+  }
+
+  .report-print-root .report-options-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 2.2mm !important;
+    margin-top: 3mm !important;
+  }
+
+  .report-print-root .report-option-card {
+    padding: 2.4mm 3mm !important;
+    border-radius: 1.5mm !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .report-print-root .report-option-card.report-option-correct {
     border-color: #059669 !important;
     background: #ecfdf5 !important;
   }
 
-  .report-print-root .report-option-selected:not(.report-option-correct) {
+  .report-print-root .report-option-card.report-option-selected:not(.report-option-correct) {
     border-color: #dc2626 !important;
     background: #fef2f2 !important;
   }
@@ -871,19 +975,15 @@ mjx-container > mjx-help {
     display: none !important;
   }
 
-  .report-print-root .report-question-card {
-    break-inside: avoid-page;
-    page-break-inside: avoid;
-    margin-bottom: 4mm !important;
-  }
-
   .report-print-root .report-question-math,
-  .report-print-root .matching-list-table-wrap {
+  .report-print-root .matching-list-table-wrap,
+  .report-print-root .rich-stem-table-wrapper {
     overflow: visible !important;
   }
 
   .report-print-root .report-question-math mjx-container {
     overflow: visible !important;
+    max-width: 100% !important;
   }
 
   .report-print-root img,
