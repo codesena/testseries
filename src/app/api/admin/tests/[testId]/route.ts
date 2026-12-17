@@ -124,13 +124,30 @@ export async function PUT(req: Request, ctx: { params: Promise<{ testId: string 
             const newQuestions: Prisma.QuestionCreateManyInput[] = [];
             const questionLinks: Prisma.TestQuestionCreateManyInput[] = [];
             for (const [index, item] of body.data.questions.entries()) {
-                const imageUrls: Prisma.InputJsonValue | Prisma.NullableJsonNullValueInput = item.imageUrls == null ? Prisma.JsonNull : item.imageUrls as Prisma.InputJsonValue;
-                const data = { subjectId: item.subjectId, topicName: item.topicName, questionText: item.questionText, imageUrls, imageSvg: item.imageSvg ?? null, options: item.options as Prisma.InputJsonValue, correctAnswer: item.correctAnswer as Prisma.InputJsonValue, markingSchemeType: item.markingSchemeType, difficultyRank: item.difficultyRank ?? null };
+                const baseData = {
+                    subjectId: item.subjectId,
+                    topicName: item.topicName,
+                    questionText: item.questionText,
+                    imageSvg: item.imageSvg ?? null,
+                    options: item.options as Prisma.InputJsonValue,
+                    correctAnswer: item.correctAnswer as Prisma.InputJsonValue,
+                    markingSchemeType: item.markingSchemeType,
+                    difficultyRank: item.difficultyRank ?? null,
+                };
                 const questionId = item.id ?? randomUUID();
                 if (item.id) {
-                    await tx.question.update({ where: { id: item.id }, data });
+                    const imageUrlsPatch = item.imageUrls === undefined
+                        ? {}
+                        : {
+                            imageUrls: item.imageUrls === null
+                                ? Prisma.JsonNull
+                                : (item.imageUrls as Prisma.InputJsonValue),
+                        };
+                    await tx.question.update({ where: { id: item.id }, data: { ...baseData, ...imageUrlsPatch } });
                 } else {
-                    newQuestions.push({ id: questionId, ...data });
+                    const imageUrls: Prisma.InputJsonValue | Prisma.NullableJsonNullValueInput =
+                        item.imageUrls == null ? Prisma.JsonNull : (item.imageUrls as Prisma.InputJsonValue);
+                    newQuestions.push({ id: questionId, ...baseData, imageUrls });
                 }
                 questionLinks.push({ testId: params.data.testId, questionId, orderIndex: item.orderIndex ?? index });
             }

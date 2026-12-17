@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { OptionContent, QuestionContent } from "@/components/common/MathText";
+import { SvgQuickInjectBar } from "@/components/admin/SvgQuickInjectBar";
+import { stripCodeFences } from "@/lib/question-json";
 
 type MainSubject = { id: number; name: string };
 type AdvancedSection = { subject: "PHYSICS" | "CHEMISTRY" | "MATHEMATICS"; subjectName: string; sectionCode: string; title: string };
@@ -30,6 +32,7 @@ export function AddQuestionJsonButton({
     const [raw, setRaw] = useState(paperType === "main" ? mainTemplate(subjects[0]?.id) : advancedTemplate);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [notice, setNotice] = useState<string | null>(null);
     const preview = parseQuestionPreview(raw);
 
     function changeSubject(nextSubjectId: string) {
@@ -40,7 +43,7 @@ export function AddQuestionJsonButton({
     function updateQuestionField(field: string, value: unknown) {
         setRaw((current) => {
             try {
-                const parsed = JSON.parse(current) as unknown;
+                const parsed = JSON.parse(stripCodeFences(current)) as unknown;
                 if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return current;
                 return JSON.stringify({ ...(parsed as Record<string, unknown>), [field]: value }, null, 2);
             } catch {
@@ -49,11 +52,57 @@ export function AddQuestionJsonButton({
         });
     }
 
+    async function pasteJson() {
+        try {
+            const clip = await navigator.clipboard.readText();
+            const cleaned = stripCodeFences(clip);
+            if (!cleaned) {
+                setError("Clipboard is empty.");
+                return;
+            }
+            try {
+                const parsed = JSON.parse(cleaned) as Record<string, unknown>;
+                setRaw(JSON.stringify(parsed, null, 2));
+                if (paperType === "main" && typeof parsed.subjectId === "number") {
+                    setSubjectId(String(parsed.subjectId));
+                }
+                setError(null);
+                setNotice("Pasted and formatted question JSON.");
+            } catch {
+                setRaw(cleaned);
+                setNotice(null);
+                setError("Pasted text is not valid JSON yet — check syntax.");
+            }
+        } catch {
+            setError("Could not read clipboard. Paste directly inside the JSON box with Ctrl/Cmd+V.");
+        }
+    }
+
+    async function copyJson() {
+        try {
+            await navigator.clipboard.writeText(raw);
+            setError(null);
+            setNotice("Question JSON copied.");
+        } catch {
+            setError("Could not copy JSON.");
+        }
+    }
+
+    function formatJson() {
+        try {
+            setRaw(JSON.stringify(JSON.parse(stripCodeFences(raw)), null, 2));
+            setError(null);
+            setNotice("JSON formatted.");
+        } catch {
+            setError("Invalid JSON syntax.");
+        }
+    }
+
     async function addQuestion() {
         if (saving) return;
         let question: Record<string, unknown>;
         try {
-            const parsed = JSON.parse(raw) as unknown;
+            const parsed = JSON.parse(stripCodeFences(raw)) as unknown;
             if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Enter one question as a JSON object.");
             question = parsed as Record<string, unknown>;
         } catch (cause) {
@@ -68,6 +117,7 @@ export function AddQuestionJsonButton({
 
         setSaving(true);
         setError(null);
+        setNotice(null);
         try {
             const endpoint = paperType === "main"
                 ? `/api/admin/tests/${paperId}/questions`
@@ -91,16 +141,21 @@ export function AddQuestionJsonButton({
         }
     }
 
+    const optionSvgMap = preview
+        ? Object.fromEntries(preview.options.map((opt) => [opt.key, opt.imageSvg])) as Partial<Record<"A" | "B" | "C" | "D", string | null>>
+        : {};
+    const isNumerical = preview?.markingScheme === "MAINS_NUMERICAL" || preview?.markingScheme === "ADV_NAT";
+
     return (
         <>
             <button
                 type="button"
-                onClick={() => { setError(null); setOpen(true); }}
+                onClick={() => { setError(null); setNotice(null); setOpen(true); }}
                 disabled={paperType === "main" ? subjects.length === 0 : sections.length === 0}
                 className="inline-flex h-8 items-center justify-center rounded-full border px-3 text-[11px] sm:text-xs whitespace-nowrap ui-click disabled:opacity-50"
                 style={{ borderColor: "var(--border)", background: "var(--muted)" }}
             >
-                Add question
+                + Add question
             </button>
 
             {open && typeof document !== "undefined" ? createPortal(
@@ -110,11 +165,13 @@ export function AddQuestionJsonButton({
                     role="presentation"
                     onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) setOpen(false); }}
                 >
-                    <section role="dialog" aria-modal="true" aria-labelledby="add-question-title" className="max-h-[calc(100dvh-1.5rem)] w-full max-w-3xl overflow-y-auto rounded-2xl border p-4 shadow-2xl" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+                    <section role="dialog" aria-modal="true" aria-labelledby="add-question-title" className="max-h-[calc(100dvh-1.5rem)] w-full max-w-4xl overflow-y-auto rounded-2xl border p-4 shadow-2xl" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
                         <div className="flex items-center justify-between gap-3">
                             <div>
-                                <h2 id="add-question-title" className="text-base font-semibold">Add one question</h2>
-                                <p className="mt-1 text-xs opacity-70">Paste a single question object. Put SVG markup in imageSvg on the question or an option; markingSchemeName is the scoring scheme name.</p>
+                                <h2 id="add-question-title" className="text-base font-semibold">Add question (JSON / SVG)</h2>
+                                <p className="mt-0.5 text-xs opacity-70">
+                                    Paste a question JSON object below, or inject raw &lt;svg&gt; diagrams directly with one click.
+                                </p>
                             </div>
                             <button type="button" disabled={saving} onClick={() => setOpen(false)} className="rounded-full border px-3 py-1.5 text-xs ui-click disabled:opacity-50" style={{ borderColor: "var(--border)" }}>Close</button>
                         </div>
@@ -148,30 +205,61 @@ export function AddQuestionJsonButton({
                             </label>
                         )}
 
+                        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                            <button type="button" disabled={saving} onClick={() => void pasteJson()} className="inline-flex h-8 items-center rounded-full border px-3 text-xs ui-click" style={{ borderColor: "var(--border)", background: "var(--muted)" }}>Paste JSON</button>
+                            <button type="button" disabled={saving} onClick={formatJson} className="inline-flex h-8 items-center rounded-full border px-3 text-xs ui-click" style={{ borderColor: "var(--border)", background: "transparent" }}>Format JSON</button>
+                            <button type="button" disabled={saving} onClick={() => void copyJson()} className="inline-flex h-8 items-center rounded-full border px-3 text-xs ui-click" style={{ borderColor: "var(--border)", background: "transparent" }}>Copy JSON</button>
+                            <span className="ml-auto text-[11px] opacity-65">
+                                {preview ? "✓ Valid JSON" : "Fix JSON syntax to preview"}
+                            </span>
+                        </div>
+
+                        {paperType === "main" ? (
+                            <div className="mt-2">
+                                <SvgQuickInjectBar
+                                    rawJson={raw}
+                                    onUpdateJson={setRaw}
+                                    onStatus={(msg, err) => {
+                                        setNotice(msg);
+                                        setError(err);
+                                    }}
+                                    showOptions={!isNumerical}
+                                    disabled={saving}
+                                    questionSvg={preview?.questionImageSvg}
+                                    optionSvgs={optionSvgMap}
+                                />
+                            </div>
+                        ) : null}
+
                         <textarea
                             value={raw}
                             onChange={(event) => setRaw(event.target.value)}
                             spellCheck={false}
                             aria-label="Question JSON"
-                            className="mt-3 min-h-[22rem] w-full rounded-xl border p-3 font-mono text-xs leading-relaxed"
-                            style={{ borderColor: "var(--border)", background: "var(--background)", color: "var(--foreground)" }}
+                            className="mt-2.5 min-h-[18rem] w-full rounded-xl border p-3 font-mono text-xs leading-relaxed"
+                            style={{ borderColor: "rgba(56,189,248,.4)", background: "#0b1220", color: "#e2e8f0" }}
                         />
                         {preview ? (
                             <div className="mt-3 rounded-xl border p-3" style={{ borderColor: "var(--border)", background: "var(--muted)" }}>
-                                <div className="text-xs font-medium">Preview</div>
-                                <div className="mt-1 text-[11px] opacity-70">Marking scheme: {preview.markingScheme || "not set"}</div>
-                                <QuestionContent text={preview.questionText} imageUrls={preview.questionImageUrls} imageSvg={preview.questionImageSvg} className="mt-2 text-sm" />
-                                <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                                    {preview.options.map((option) => (
-                                        <div key={option.key} className="rounded-lg border p-2 text-sm" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
-                                            <span className="mr-1 opacity-65">{option.key}.</span>
-                                            <OptionContent text={option.text} imageUrls={option.imageUrls} imageSvg={option.imageSvg} />
-                                        </div>
-                                    ))}
+                                <div className="flex items-center justify-between gap-2">
+                                    <div className="text-xs font-medium">Live preview</div>
+                                    <div className="text-[11px] opacity-70">{preview.markingScheme || "not set"}</div>
                                 </div>
+                                <QuestionContent text={preview.questionText} imageUrls={preview.questionImageUrls} imageSvg={preview.questionImageSvg} className="mt-2 text-sm" />
+                                {!isNumerical && preview.options.length > 0 ? (
+                                    <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                                        {preview.options.map((option) => (
+                                            <div key={option.key} className="rounded-lg border p-2 text-sm" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+                                                <span className="mr-1 opacity-65">{option.key}.</span>
+                                                <OptionContent text={option.text} imageUrls={option.imageUrls} imageSvg={option.imageSvg} />
+                                            </div>
+                                        ))}
+                                    </div>
+                                ) : null}
                             </div>
                         ) : null}
                         {error ? <p className="mt-2 text-xs text-red-500" role="alert">{error}</p> : null}
+                        {notice ? <p className="mt-2 text-xs text-emerald-500" role="status">{notice}</p> : null}
                         <div className="mt-3 flex justify-end gap-2">
                             <button type="button" disabled={saving} onClick={() => setOpen(false)} className="h-9 rounded-full border px-4 text-xs ui-click disabled:opacity-50" style={{ borderColor: "var(--border)" }}>Cancel</button>
                             <button type="button" disabled={saving} onClick={() => void addQuestion()} className="h-9 rounded-full border px-4 text-xs font-medium ui-click disabled:opacity-50" style={{ borderColor: "rgba(59,130,246,.55)", background: "linear-gradient(135deg, rgba(37,99,235,.95), rgba(14,165,233,.9))", color: "#e0f2fe" }}>{saving ? "Adding…" : "Add question"}</button>
@@ -186,7 +274,7 @@ export function AddQuestionJsonButton({
 
 function parseQuestionPreview(raw: string) {
     try {
-        const question = JSON.parse(raw) as Record<string, unknown>;
+        const question = JSON.parse(stripCodeFences(raw)) as Record<string, unknown>;
         if (!question || typeof question !== "object" || Array.isArray(question)) return null;
         const questionAssets = question.stemAssets && typeof question.stemAssets === "object" && !Array.isArray(question.stemAssets)
             ? question.stemAssets as Record<string, unknown>
@@ -235,7 +323,6 @@ function mainTemplate(subjectId = 1) {
         subjectId,
         topicName: "Topic name",
         questionText: "Question text",
-        imageUrls: [],
         imageSvg: null,
         options: [
             { key: "A", text: "Option A", imageSvg: null },
@@ -245,7 +332,6 @@ function mainTemplate(subjectId = 1) {
         ],
         correctAnswer: "A",
         markingSchemeType: "MAINS_SINGLE",
-        difficultyRank: null,
     }, null, 2);
 }
 

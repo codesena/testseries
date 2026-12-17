@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { stripCodeFences } from "@/lib/question-json";
 
 function highlightedJson(raw: string): string {
     const escaped = raw.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -57,13 +58,30 @@ export function PaperJsonEditor({
             .finally(() => setBusy(false));
     }, [endpoint, initialJson, method, open, readOnly]);
 
+    const jsonStatus = useMemo(() => {
+        const cleaned = stripCodeFences(raw);
+        if (!cleaned) return { valid: false as const, label: "Empty" };
+        try {
+            const parsed = JSON.parse(cleaned) as Record<string, unknown>;
+            const questionCount = Array.isArray(parsed?.questions) ? parsed.questions.length : null;
+            return {
+                valid: true as const,
+                label: questionCount !== null
+                    ? `Valid JSON · ${questionCount} question${questionCount === 1 ? "" : "s"}`
+                    : "Valid JSON",
+            };
+        } catch {
+            return { valid: false as const, label: "Invalid JSON syntax" };
+        }
+    }, [raw]);
+
     if (!open) return null;
 
     async function save() {
-        if (readOnly) return;
+        if (readOnly || busy) return;
         let parsed: unknown;
         try {
-            parsed = JSON.parse(raw);
+            parsed = JSON.parse(stripCodeFences(raw));
         } catch {
             setError("Invalid JSON. Fix the syntax before saving.");
             return;
@@ -98,22 +116,76 @@ export function PaperJsonEditor({
         }
     }
 
+    async function pasteJson() {
+        if (readOnly || busy) return;
+        try {
+            const text = await navigator.clipboard.readText();
+            const cleaned = stripCodeFences(text);
+            if (!cleaned) {
+                setError("Clipboard is empty.");
+                return;
+            }
+            try {
+                const formatted = JSON.stringify(JSON.parse(cleaned), null, 2);
+                setRaw(formatted);
+                setError(null);
+                setMessage("Pasted and formatted JSON from clipboard.");
+            } catch {
+                setRaw(cleaned);
+                setMessage(null);
+                setError("Pasted text is not valid JSON yet — check syntax before saving.");
+            }
+        } catch {
+            setError("Could not read clipboard. Paste directly inside the code editor with Ctrl/Cmd+V.");
+        }
+    }
+
+    function formatJson() {
+        try {
+            setRaw(JSON.stringify(JSON.parse(stripCodeFences(raw)), null, 2));
+            setError(null);
+            setMessage("JSON formatted.");
+        } catch {
+            setError("Invalid JSON. Fix the syntax before formatting.");
+        }
+    }
+
     return (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-3">
+        <div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-3"
+            onKeyDown={(e) => {
+                if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s" && !readOnly) {
+                    e.preventDefault();
+                    void save();
+                }
+            }}
+        >
             <div className="flex max-h-[94dvh] w-full max-w-5xl flex-col rounded-2xl border p-4 shadow-2xl" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
-                <div className="mb-3 flex items-center justify-between gap-3">
+                <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
                     <div>
-                        <h2 className="text-base font-semibold">{readOnly ? "Whole paper JSON" : "Edit whole paper JSON"}</h2>
-                        <p className="text-xs opacity-70">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <h2 className="text-base font-semibold">{readOnly ? "Whole paper JSON" : "Edit whole paper JSON"}</h2>
+                            {!busy || raw ? (
+                                <span
+                                    className="inline-flex h-6 items-center rounded-full border px-2.5 text-[11px]"
+                                    style={jsonStatus.valid
+                                        ? { borderColor: "rgba(16,185,129,0.5)", background: "rgba(16,185,129,0.12)" }
+                                        : { borderColor: "rgba(239,68,68,0.5)", background: "rgba(239,68,68,0.12)" }}
+                                >
+                                    {jsonStatus.label}
+                                </span>
+                            ) : null}
+                        </div>
+                        <p className="mt-0.5 text-xs opacity-70">
                             {readOnly
-                                ? "Read-only view of the complete paper object, including question order and content."
-                                : "Edit the complete paper object, including its question order and content."}
+                                ? "Read-only JSON of the complete paper, including question order, text, and inline SVG diagrams."
+                                : "Paste or edit complete paper JSON with inline SVG diagrams (imageSvg). Press Ctrl/Cmd+S to save."}
                         </p>
                     </div>
                     <button type="button" onClick={onClose} className="rounded-full border px-3 py-1.5 text-xs ui-click" style={{ borderColor: "var(--border)" }}>Close</button>
                 </div>
-                {error ? <div className="mb-2 rounded-lg border border-red-500/50 bg-red-500/10 p-2 text-xs text-red-200">{error}</div> : null}
-                {message ? <div className="mb-2 rounded-lg border border-emerald-500/50 bg-emerald-500/10 p-2 text-xs text-emerald-200">{message}</div> : null}
+                {error ? <div className="mb-2 rounded-lg border border-red-500/50 bg-red-500/10 p-2 text-xs text-red-400">{error}</div> : null}
+                {message ? <div className="mb-2 rounded-lg border border-emerald-500/50 bg-emerald-500/10 p-2 text-xs text-emerald-400">{message}</div> : null}
                 {readOnly ? (
                     busy && !raw ? (
                         <div className="flex min-h-[55vh] flex-1 items-center justify-center rounded-xl border text-sm opacity-70" style={{ borderColor: "var(--border)" }}>
@@ -142,7 +214,10 @@ export function PaperJsonEditor({
                 )}
                 <div className="mt-3 flex flex-wrap justify-end gap-2">
                     {!readOnly ? (
-                        <button type="button" className="rounded-full border px-3 py-1.5 text-xs ui-click" style={{ borderColor: "var(--border)" }} onClick={() => { try { setRaw(JSON.stringify(JSON.parse(raw), null, 2)); setError(null); } catch { setError("Invalid JSON."); } }}>Format JSON</button>
+                        <>
+                            <button type="button" className="rounded-full border px-3 py-1.5 text-xs ui-click" style={{ borderColor: "var(--border)", background: "var(--muted)" }} onClick={() => void pasteJson()} disabled={busy}>Paste JSON</button>
+                            <button type="button" className="rounded-full border px-3 py-1.5 text-xs ui-click" style={{ borderColor: "var(--border)" }} onClick={formatJson} disabled={busy || !raw}>Format JSON</button>
+                        </>
                     ) : null}
                     <button type="button" className="rounded-full border px-3 py-1.5 text-xs ui-click" style={{ borderColor: "var(--border)" }} onClick={() => void copyJson()} disabled={busy || !raw}>Copy JSON</button>
                     {!readOnly ? (

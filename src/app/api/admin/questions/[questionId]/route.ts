@@ -15,12 +15,12 @@ const UpdateSchema = z.object({
     subjectId: z.number().int(),
     topicName: z.string().trim().min(1).max(400),
     questionText: z.string().trim().min(1),
-    imageUrls: z.unknown().nullable(),
+    imageUrls: z.unknown().nullable().optional(),
     imageSvg: z.string().max(250_000).nullable().optional().refine((value) => value == null || isSafeSvgSource(value), "SVG must be valid, self-contained markup without scripts or external references"),
     options: z.unknown().refine(areOptionSvgSourcesSafe, "Option SVGs must be self-contained markup without scripts or external references"),
     correctAnswer: z.unknown(),
     markingSchemeType: z.nativeEnum(MarkingSchemeType),
-    difficultyRank: z.number().int().nullable(),
+    difficultyRank: z.number().int().nullable().optional(),
 });
 
 async function ensureAdmin() {
@@ -94,10 +94,19 @@ export async function PUT(
         return json({ error: "options and correctAnswer are required" }, { status: 400 });
     }
 
-    const imageUrlsInput: Prisma.InputJsonValue | Prisma.NullableJsonNullValueInput =
-        body.data.imageUrls === null
-            ? Prisma.JsonNull
-            : (body.data.imageUrls as Prisma.InputJsonValue);
+    const imageUrlsData:
+        | { imageUrls: Prisma.InputJsonValue | Prisma.NullableJsonNullValueInput }
+        | Record<string, never> =
+        body.data.imageUrls === undefined
+            ? {}
+            : {
+                imageUrls: body.data.imageUrls === null
+                    ? Prisma.JsonNull
+                    : (body.data.imageUrls as Prisma.InputJsonValue),
+            };
+
+    const difficultyRankData: { difficultyRank: number | null } | Record<string, never> =
+        body.data.difficultyRank === undefined ? {} : { difficultyRank: body.data.difficultyRank };
 
     const updated = await prisma.question.update({
         where: { id: params.data.questionId },
@@ -105,12 +114,12 @@ export async function PUT(
             subjectId: body.data.subjectId,
             topicName: body.data.topicName,
             questionText: body.data.questionText,
-            imageUrls: imageUrlsInput,
-            imageSvg: body.data.imageSvg,
+            ...imageUrlsData,
+            imageSvg: body.data.imageSvg === undefined ? undefined : body.data.imageSvg,
             options: body.data.options as Prisma.InputJsonValue,
             correctAnswer: body.data.correctAnswer as Prisma.InputJsonValue,
             markingSchemeType: body.data.markingSchemeType,
-            difficultyRank: body.data.difficultyRank,
+            ...difficultyRankData,
         },
         select: {
             id: true,

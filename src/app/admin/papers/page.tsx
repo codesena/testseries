@@ -130,11 +130,15 @@ export default async function AdminPapersPage() {
             <AdminNavigation active="papers" />
 
             <main className="max-w-5xl mx-auto w-full px-4 py-8">
-                <div>
-                    <h1 className="text-2xl font-semibold">Papers</h1>
-                    <div className="mt-3"><NewPaperJsonButton /></div>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                    <div>
+                        <h1 className="text-2xl font-semibold">Papers</h1>
+                        <div className="mt-1 text-sm opacity-70">
+                            Create or open a paper to edit questions in JSON/code with inline SVG diagrams.
+                        </div>
+                    </div>
+                    <NewPaperJsonButton />
                 </div>
-                <div className="mt-2 text-sm opacity-70">Select a paper to open the paper view.</div>
 
                 <div className="mt-6 grid gap-3">
                     {tests.map((t) => {
