@@ -118,6 +118,7 @@ model Question {
   issueReports QuestionIssueReport[]
   adminIssueReports AdminQuestionIssueReport[]
   attemptReflections AttemptQuestionReflection[]
+  importantMarks ImportantQuestion[]
 
   @@index([subjectId])
   @@map("Questions")
@@ -162,6 +163,7 @@ model User {
   issueReports QuestionIssueReport[]
   adminIssueReports AdminQuestionIssueReport[]
   examV2Attempts ExamV2Attempt[]
+  importantQuestions ImportantQuestion[]
 
   @@map("Users")
 }
@@ -399,6 +401,7 @@ model StudentAttempt {
   activities ActivityLog[]
   issueReports QuestionIssueReport[]
   reflections AttemptQuestionReflection[]
+  importantMarks ImportantQuestion[]
 
   @@index([studentId])
   @@index([testId])
@@ -489,4 +492,25 @@ model AttemptQuestionReflection {
   @@id([attemptId, questionId])
   @@index([questionId, updatedAt])
   @@map("AttemptQuestionReflections")
+}
+
+/// A question a student has marked as Important from one of their reports,
+/// with an optional personal note. One mark per (student, question).
+model ImportantQuestion {
+  userId     String   @db.Uuid
+  questionId String   @db.Uuid
+  attemptId  String?  @db.Uuid
+  testId     String?  @db.Uuid
+  note       String?  @db.Text
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question Question        @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  attempt  StudentAttempt? @relation(fields: [attemptId], references: [id], onDelete: SetNull)
+
+  @@id([userId, questionId])
+  @@index([userId, updatedAt])
+  @@index([attemptId])
+  @@map("ImportantQuestions")
 }

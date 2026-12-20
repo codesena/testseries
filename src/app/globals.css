@@ -970,6 +970,19 @@ mjx-container > mjx-help {
     background: #fef2f2 !important;
   }
 
+  .report-print-root .report-important-note {
+    border-color: #d97706 !important;
+    background: #fffbeb !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .report-print-root .report-important-badge {
+    border-color: #d97706 !important;
+    background: #fffbeb !important;
+    color: #92400e !important;
+  }
+
   .report-print-root .report-print-controls,
   .report-print-root .report-export-status {
     display: none !important;

@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { MathJaxContext } from "better-react-mathjax";
-import { useEffect, useState } from "react";
-import { apiGet } from "@/lib/api";
+import { useEffect, useRef, useState } from "react";
+import { apiGet, apiPost } from "@/lib/api";
 import type { QuestionOption } from "@/lib/types";
 import { MediaImageGroup } from "@/components/common/QuestionMediaLayout";
 import { OptionContent, QuestionContent } from "@/components/common/MathText";
@@ -14,7 +14,7 @@ import {
 } from "@/components/common/SlimPageHeader";
 import { ThemeIconToggle } from "@/components/home/ThemeIconToggle";
 import { formatDateTimeIST } from "@/lib/time";
-import { QuestionReportFilterBar, type QuestionFilterValue } from "@/components/report/QuestionReportFilterBar";
+import { QuestionReportFilterBar, type ReportQuestionFilterValue } from "@/components/report/QuestionReportFilterBar";
 import { areReportAssetsReady, preloadReportAssets, prepareReportForPrint } from "@/lib/report-print";
 import { ReportedIssues, type ReportedIssue } from "@/components/report/ReportedIssues";
 import { ReportQuestionEditorButton } from "@/components/admin/ReportQuestionEditorButton";
@@ -37,7 +37,13 @@ const mathjaxConfig = {
     },
 } as const;
 
+type ImportantMark = {
+    note: string | null;
+    updatedAt: string;
+};
+
 type ReportPayload = {
+    canMarkImportant?: boolean;
     attempt: {
         id: string;
         studentId: string;
@@ -81,6 +87,7 @@ type ReportPayload = {
             paletteStatus: string;
             marks: number;
             issueReports: ReportedIssue[];
+            importantMark?: ImportantMark | null;
         }>;
     };
 };
@@ -161,9 +168,40 @@ export function AttemptReportClient({
     const [exporting, setExporting] = useState(false);
     const [mobilePdfReady, setMobilePdfReady] = useState(false);
     const [exportMsg, setExportMsg] = useState<string | null>(null);
-    const [questionFilter, setQuestionFilter] = useState<QuestionFilterValue>("all");
+    const [questionFilter, setQuestionFilter] = useState<ReportQuestionFilterValue>("all");
     const [subjectFilter, setSubjectFilter] = useState<string>("all");
+    const [markingMode, setMarkingMode] = useState(false);
+    const [importantMarksByQid, setImportantMarksByQid] = useState<Record<string, ImportantMark>>({});
+    const [draftNotes, setDraftNotes] = useState<Record<string, string>>({});
+    const [savingMarkByQid, setSavingMarkByQid] = useState<Record<string, boolean>>({});
+    const [savedNoticeByQid, setSavedNoticeByQid] = useState<Record<string, string>>({});
+    const [markErrorByQid, setMarkErrorByQid] = useState<Record<string, string>>({});
+    const [focusNoteQid, setFocusNoteQid] = useState<string | null>(null);
+    const seededAttemptIdRef = useRef<string | null>(null);
+    const noteInputRefs = useRef<Record<string, HTMLTextAreaElement | null>>({});
     const reportApiPath = `/api/attempts/${attemptId}/report${adminMode ? "?adminMode=true" : ""}`;
+
+    // Reset local marking state when navigating to a different attempt.
+    useEffect(() => {
+        seededAttemptIdRef.current = null;
+        setMarkingMode(false);
+        setImportantMarksByQid({});
+        setDraftNotes({});
+        setSavedNoticeByQid({});
+        setMarkErrorByQid({});
+        setFocusNoteQid(null);
+    }, [attemptId]);
+
+    // Focus the requested question's note input once marking mode renders it.
+    useEffect(() => {
+        if (!markingMode || !focusNoteQid) return;
+        const el = noteInputRefs.current[focusNoteQid];
+        if (el) {
+            el.focus();
+            el.setSelectionRange(el.value.length, el.value.length);
+            setFocusNoteQid(null);
+        }
+    }, [markingMode, focusNoteQid]);
 
     // Pre-warm report images after data loads so tapping Export PDF on mobile can trigger window.print() synchronously.
     useEffect(() => {
@@ -184,7 +222,7 @@ export function AttemptReportClient({
         return () => window.removeEventListener("beforeprint", onBeforePrint);
     }, []);
 
-    const matchesStatusFilter = (question: ReportPayload["analytics"]["perQuestion"][number], filter: QuestionFilterValue) => {
+    const matchesStatusFilter = (question: ReportPayload["analytics"]["perQuestion"][number], filter: ReportQuestionFilterValue) => {
         const incorrect = question.attempted && !question.correct;
         const unattempted = !question.attempted;
         const over4Minutes = question.timeSpentSeconds > 240;
@@ -192,10 +230,13 @@ export function AttemptReportClient({
         if (filter === "unattempted") return unattempted;
         if (filter === "over4") return over4Minutes;
         if (filter === "incorrect-over4") return incorrect && over4Minutes;
+        if (filter === "important") return Boolean(importantMarksByQid[question.questionId]);
         return true;
     };
 
     const allQuestions = data?.analytics.perQuestion ?? [];
+    const canMarkImportant = Boolean(data?.canMarkImportant ?? !adminMode);
+    const markedCount = allQuestions.filter((q) => Boolean(importantMarksByQid[q.questionId])).length;
     const orderedSubjectNames = Array.from(new Set(allQuestions.map((q) => q.subject)));
     const subjectFilterOptions = orderedSubjectNames.map((name) => ({
         name,
@@ -213,7 +254,7 @@ export function AttemptReportClient({
             matchesStatusFilter(question, questionFilter)
         ));
 
-    const questionFilterCounts: Record<QuestionFilterValue, number> = {
+    const questionFilterCounts: Record<ReportQuestionFilterValue, number> = {
         all: questionsInSelectedSubject.length,
         incorrect: questionsInSelectedSubject.filter((question) => question.attempted && !question.correct).length,
         unattempted: questionsInSelectedSubject.filter((question) => !question.attempted).length,
@@ -221,6 +262,7 @@ export function AttemptReportClient({
         "incorrect-over4": questionsInSelectedSubject.filter(
             (question) => question.attempted && !question.correct && question.timeSpentSeconds > 240,
         ).length,
+        important: questionsInSelectedSubject.filter((question) => Boolean(importantMarksByQid[question.questionId])).length,
     };
 
     useEffect(() => {
@@ -230,6 +272,19 @@ export function AttemptReportClient({
         const applyReportData = (res: ReportPayload) => {
             setData(res);
             setError(null);
+            if (seededAttemptIdRef.current !== res.attempt.id) {
+                seededAttemptIdRef.current = res.attempt.id;
+                const seeded: Record<string, ImportantMark> = {};
+                for (const q of res.analytics.perQuestion) {
+                    if (q.importantMark) {
+                        seeded[q.questionId] = {
+                            note: q.importantMark.note ?? null,
+                            updatedAt: q.importantMark.updatedAt,
+                        };
+                    }
+                }
+                setImportantMarksByQid(seeded);
+            }
         };
 
         const fetchLatest = async () => {
@@ -395,6 +450,90 @@ export function AttemptReportClient({
         }
     }
 
+    async function saveImportantMark(questionId: string, noteValue?: string) {
+        if (!data || savingMarkByQid[questionId]) return;
+        const noteToSave = noteValue !== undefined
+            ? noteValue
+            : (draftNotes[questionId] ?? importantMarksByQid[questionId]?.note ?? "");
+
+        setSavingMarkByQid((prev) => ({ ...prev, [questionId]: true }));
+        setMarkErrorByQid((prev) => {
+            const next = { ...prev };
+            delete next[questionId];
+            return next;
+        });
+        setSavedNoticeByQid((prev) => {
+            const next = { ...prev };
+            delete next[questionId];
+            return next;
+        });
+
+        try {
+            const res = await apiPost<{
+                ok: boolean;
+                mark: { questionId: string; note: string | null; updatedAt: string };
+            }>("/api/important-questions", {
+                questionId,
+                attemptId: data.attempt.id,
+                note: noteToSave,
+            });
+            setImportantMarksByQid((prev) => ({
+                ...prev,
+                [questionId]: { note: res.mark.note, updatedAt: res.mark.updatedAt },
+            }));
+            setDraftNotes((prev) => ({ ...prev, [questionId]: res.mark.note ?? "" }));
+            setSavedNoticeByQid((prev) => ({ ...prev, [questionId]: "Saved" }));
+            window.setTimeout(() => {
+                setSavedNoticeByQid((prev) => {
+                    if (prev[questionId] !== "Saved") return prev;
+                    const next = { ...prev };
+                    delete next[questionId];
+                    return next;
+                });
+            }, 2000);
+        } catch (e) {
+            const msg = e instanceof Error ? e.message : "Could not save important mark.";
+            setMarkErrorByQid((prev) => ({ ...prev, [questionId]: msg }));
+        } finally {
+            setSavingMarkByQid((prev) => ({ ...prev, [questionId]: false }));
+        }
+    }
+
+    async function removeImportantMark(questionId: string) {
+        if (savingMarkByQid[questionId]) return;
+        setSavingMarkByQid((prev) => ({ ...prev, [questionId]: true }));
+        setMarkErrorByQid((prev) => {
+            const next = { ...prev };
+            delete next[questionId];
+            return next;
+        });
+        setSavedNoticeByQid((prev) => {
+            const next = { ...prev };
+            delete next[questionId];
+            return next;
+        });
+
+        try {
+            const res = await fetch(`/api/important-questions?questionId=${encodeURIComponent(questionId)}`, {
+                method: "DELETE",
+            });
+            if (!res.ok) {
+                const text = await res.text().catch(() => "");
+                throw new Error(text || `Failed to remove mark (${res.status})`);
+            }
+            setImportantMarksByQid((prev) => {
+                const next = { ...prev };
+                delete next[questionId];
+                return next;
+            });
+        } catch (e) {
+            const msg = e instanceof Error ? e.message : "Could not remove mark.";
+            setMarkErrorByQid((prev) => ({ ...prev, [questionId]: msg }));
+        } finally {
+            setSavingMarkByQid((prev) => ({ ...prev, [questionId]: false }));
+        }
+    }
+
     const adminAttemptsHref = `/admin/candidate/${data.attempt.studentId}/test/${data.attempt.test.id}`;
     const adminCandidateHref = `/admin/candidate/${data.attempt.studentId}`;
     const adminPaperHref = `/admin/paper/${data.attempt.test.id}`;
@@ -482,6 +621,28 @@ export function AttemptReportClient({
                                 </>
                             )}
                             <ThemeIconToggle />
+                            {canMarkImportant ? (
+                                <button
+                                    type="button"
+                                    aria-pressed={markingMode}
+                                    className={slimHeaderPillClassName}
+                                    style={markingMode
+                                        ? {
+                                            borderColor: "rgba(245, 158, 11, 0.7)",
+                                            background: "linear-gradient(135deg, rgba(217,119,6,0.95), rgba(245,158,11,0.9))",
+                                            color: "#fffbeb",
+                                        }
+                                        : {
+                                            borderColor: "rgba(245, 158, 11, 0.45)",
+                                            background: "var(--muted)",
+                                        }}
+                                    onClick={() => setMarkingMode((prev) => !prev)}
+                                >
+                                    {markingMode
+                                        ? (markedCount > 0 ? `★ Marking ON (${markedCount})` : "★ Marking ON")
+                                        : (markedCount > 0 ? `★ Mark important (${markedCount})` : "★ Mark important")}
+                                </button>
+                            ) : null}
                             <button
                                 type="button"
                                 className={slimHeaderPillClassName}
@@ -621,7 +782,61 @@ export function AttemptReportClient({
 
                     <div id="question-wise-report" className="report-questions-section mt-8 min-w-0 scroll-mt-6">
                         <div className="report-section-heading flex min-w-0 flex-col gap-3">
-                            <h2 className="text-lg font-semibold">Question-wise Report</h2>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <h2 className="text-lg font-semibold">Question-wise Report</h2>
+                                {!markingMode && canMarkImportant && markedCount > 0 ? (
+                                    <Link
+                                        href="/important"
+                                        className="report-print-controls inline-flex h-8 items-center justify-center rounded-full border px-3 text-xs font-medium whitespace-nowrap ui-click"
+                                        style={{
+                                            borderColor: "rgba(245, 158, 11, 0.5)",
+                                            background: "rgba(245, 158, 11, 0.12)",
+                                            color: "#fbbf24",
+                                        }}
+                                    >
+                                        ★ View Important ({markedCount}) →
+                                    </Link>
+                                ) : null}
+                            </div>
+                            {markingMode && canMarkImportant ? (
+                                <div
+                                    className="report-print-controls flex flex-col gap-2 rounded-xl border p-3 sm:flex-row sm:items-center sm:justify-between"
+                                    style={{
+                                        borderColor: "rgba(245, 158, 11, 0.55)",
+                                        background: "rgba(245, 158, 11, 0.1)",
+                                    }}
+                                    role="status"
+                                >
+                                    <div className="min-w-0 text-xs leading-snug">
+                                        <span className="font-semibold">★ Marking mode is ON</span>
+                                        <span className="opacity-85"> — mark any question as Important and add your custom note.</span>
+                                    </div>
+                                    <div className="flex shrink-0 flex-wrap items-center gap-2">
+                                        <Link
+                                            href="/important"
+                                            className="inline-flex h-8 items-center justify-center rounded-full border px-3 text-xs font-medium whitespace-nowrap ui-click"
+                                            style={{
+                                                borderColor: "rgba(245, 158, 11, 0.55)",
+                                                background: "var(--card)",
+                                            }}
+                                        >
+                                            View Important ({markedCount}) →
+                                        </Link>
+                                        <button
+                                            type="button"
+                                            onClick={() => setMarkingMode(false)}
+                                            className="inline-flex h-8 items-center justify-center rounded-full border px-3 text-xs font-medium whitespace-nowrap ui-click"
+                                            style={{
+                                                borderColor: "rgba(245, 158, 11, 0.7)",
+                                                background: "linear-gradient(135deg, rgba(217,119,6,0.95), rgba(245,158,11,0.9))",
+                                                color: "#fffbeb",
+                                            }}
+                                        >
+                                            Done marking
+                                        </button>
+                                    </div>
+                                </div>
+                            ) : null}
                             <QuestionReportFilterBar
                                 value={questionFilter}
                                 onChange={setQuestionFilter}
@@ -653,20 +868,160 @@ export function AttemptReportClient({
                                         : "opacity-70";
                                 const selectedOptionKeys = answerToOptionKeys(q.selectedAnswer);
                                 const correctOptionKeys = answerToOptionKeys(q.correctAnswer);
+                                const importantMark = importantMarksByQid[q.questionId];
+                                const isMarked = Boolean(importantMark);
+                                const draftNote = draftNotes[q.questionId] ?? importantMark?.note ?? "";
+                                const isSavingMark = Boolean(savingMarkByQid[q.questionId]);
+                                const savedNotice = savedNoticeByQid[q.questionId];
+                                const markError = markErrorByQid[q.questionId];
 
                                 return (
-                                    <div key={q.questionId} className="report-question-card box-border w-full min-w-0 max-w-full overflow-hidden rounded-xl border p-3 shadow-sm sm:p-4" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+                                    <div key={q.questionId} className="report-question-card box-border w-full min-w-0 max-w-full overflow-hidden rounded-xl border p-3 shadow-sm sm:p-4" style={{ borderColor: isMarked ? "rgba(245, 158, 11, 0.55)" : "var(--border)", background: "var(--card)" }}>
                                         <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
                                             <div className="text-xs opacity-70 break-words">
                                                 Q{index + 1} · {q.subject} · {q.topicName}
                                             </div>
                                             <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 text-xs">
+                                                {isMarked ? (
+                                                    <span
+                                                        className="report-important-badge inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold"
+                                                        style={{
+                                                            borderColor: "rgba(245, 158, 11, 0.6)",
+                                                            background: "rgba(245, 158, 11, 0.14)",
+                                                            color: "#f59e0b",
+                                                        }}
+                                                    >
+                                                        ★ Important
+                                                    </span>
+                                                ) : null}
                                                 {adminMode ? <ReportQuestionEditorButton questionId={q.questionId} questionNumber={index + 1} /> : null}
                                                 <div className={`font-medium ${resultClass}`}>{resultLabel}</div>
                                                 <div className={timeClass}>Time: {fmtCompact(q.timeSpentSeconds)}</div>
                                                 <div><span className="opacity-70">Marks: </span><span className={marksClass}>{q.marks.toFixed(2)}</span></div>
                                             </div>
                                         </div>
+
+                                        {!markingMode && isMarked && importantMark.note ? (
+                                            <div
+                                                className="report-important-note mt-3 rounded-xl border p-3"
+                                                style={{
+                                                    borderColor: "rgba(245, 158, 11, 0.45)",
+                                                    background: "rgba(245, 158, 11, 0.08)",
+                                                }}
+                                            >
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <div className="text-xs font-semibold text-amber-400">★ Important note</div>
+                                                    {canMarkImportant ? (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                setMarkingMode(true);
+                                                                setFocusNoteQid(q.questionId);
+                                                            }}
+                                                            className="report-print-controls inline-flex h-6 items-center rounded-full border px-2 text-[11px] ui-click"
+                                                            style={{ borderColor: "rgba(245, 158, 11, 0.45)", background: "transparent" }}
+                                                        >
+                                                            Edit
+                                                        </button>
+                                                    ) : null}
+                                                </div>
+                                                <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed">{importantMark.note}</p>
+                                            </div>
+                                        ) : null}
+
+                                        {markingMode && canMarkImportant ? (
+                                            <div
+                                                className="report-print-controls mt-3 rounded-xl border p-3"
+                                                style={{
+                                                    borderColor: isMarked ? "rgba(245, 158, 11, 0.55)" : "var(--border)",
+                                                    background: isMarked ? "rgba(245, 158, 11, 0.08)" : "var(--muted)",
+                                                }}
+                                            >
+                                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                                    <button
+                                                        type="button"
+                                                        disabled={isSavingMark}
+                                                        aria-pressed={isMarked}
+                                                        onClick={() => {
+                                                            if (isMarked) {
+                                                                void removeImportantMark(q.questionId);
+                                                            } else {
+                                                                void saveImportantMark(q.questionId);
+                                                            }
+                                                        }}
+                                                        className="inline-flex h-8 items-center justify-center rounded-full border px-3 text-xs font-semibold whitespace-nowrap ui-click"
+                                                        style={isMarked
+                                                            ? {
+                                                                borderColor: "rgba(245, 158, 11, 0.7)",
+                                                                background: "linear-gradient(135deg, rgba(217,119,6,0.95), rgba(245,158,11,0.9))",
+                                                                color: "#fffbeb",
+                                                            }
+                                                            : {
+                                                                borderColor: "rgba(245, 158, 11, 0.45)",
+                                                                background: "var(--card)",
+                                                            }}
+                                                    >
+                                                        {isMarked ? "★ Marked as Important" : "☆ Mark as Important"}
+                                                    </button>
+                                                    <div className="flex items-center gap-2 text-xs">
+                                                        {savedNotice ? <span className="font-medium text-emerald-400">{savedNotice}</span> : null}
+                                                        {isMarked ? (
+                                                            <button
+                                                                type="button"
+                                                                disabled={isSavingMark}
+                                                                onClick={() => void removeImportantMark(q.questionId)}
+                                                                className="inline-flex h-7 items-center rounded-full border px-2.5 text-[11px] text-red-400 ui-click"
+                                                                style={{ borderColor: "rgba(239, 68, 68, 0.35)", background: "transparent" }}
+                                                            >
+                                                                Remove mark
+                                                            </button>
+                                                        ) : null}
+                                                    </div>
+                                                </div>
+                                                <textarea
+                                                    ref={(el) => {
+                                                        noteInputRefs.current[q.questionId] = el;
+                                                    }}
+                                                    rows={2}
+                                                    maxLength={4000}
+                                                    value={draftNote}
+                                                    disabled={isSavingMark}
+                                                    onChange={(event) => {
+                                                        const val = event.target.value;
+                                                        setDraftNotes((prev) => ({ ...prev, [q.questionId]: val }));
+                                                    }}
+                                                    onKeyDown={(event) => {
+                                                        if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+                                                            event.preventDefault();
+                                                            void saveImportantMark(q.questionId);
+                                                        }
+                                                    }}
+                                                    placeholder="Add custom note (formula, mistake, trick, shortcut, revision reminder…)"
+                                                    aria-label={`Custom note for question ${index + 1}`}
+                                                    className="mt-2.5 w-full resize-y rounded-lg border px-3 py-2 text-xs leading-relaxed ui-field sm:text-sm"
+                                                    style={{ borderColor: "var(--border)", background: "var(--card)", color: "var(--foreground)" }}
+                                                />
+                                                <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                                                    <span className="text-[11px] opacity-60">
+                                                        {isMarked ? "Tip: Press Ctrl/Cmd + Enter to save note." : "Saving a note automatically marks this question as Important."}
+                                                    </span>
+                                                    <button
+                                                        type="button"
+                                                        disabled={isSavingMark}
+                                                        onClick={() => void saveImportantMark(q.questionId)}
+                                                        className="inline-flex h-8 items-center justify-center rounded-full border px-3 text-xs font-semibold ui-click"
+                                                        style={{
+                                                            borderColor: "rgba(59, 130, 246, 0.55)",
+                                                            background: "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))",
+                                                            color: "#e0f2fe",
+                                                        }}
+                                                    >
+                                                        {isSavingMark ? "Saving…" : "Save note"}
+                                                    </button>
+                                                </div>
+                                                {markError ? <div className="mt-1.5 text-xs text-red-400">{markError}</div> : null}
+                                            </div>
+                                        ) : null}
 
                                         <ReportedIssues reports={q.issueReports} adminMode={adminMode} />
 

@@ -133,6 +133,13 @@ export function HomeHeader({ isAdmin, userInitial, userName }: HomeHeaderProps) 
                                 >
                                     History
                                 </Link>
+                                <Link
+                                    href="/important"
+                                    className="inline-flex items-center justify-center h-8 rounded-full border px-2.5 text-[11px] whitespace-nowrap ui-click"
+                                    style={{ borderColor: "rgba(245, 158, 11, 0.45)", background: "rgba(245, 158, 11, 0.1)", color: "var(--foreground)" }}
+                                >
+                                    ★ Important
+                                </Link>
                             </nav>
 
                             <div className="flex items-center gap-2 shrink-0">
@@ -193,13 +200,13 @@ export function HomeHeader({ isAdmin, userInitial, userName }: HomeHeaderProps) 
                 style={{ bottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}
             >
                 <div
-                    className="flex items-center gap-1 rounded-full border p-1 shadow-lg"
+                    className="flex items-center gap-0.5 rounded-full border p-1 shadow-lg"
                     style={{ borderColor: "var(--border)", background: "color-mix(in srgb, var(--card) 94%, transparent)" }}
                 >
                     <Link
                         href="#dashboard"
                         aria-current={activeSection === "dashboard" ? "location" : undefined}
-                        className="inline-flex h-9 min-w-[4.5rem] items-center justify-center rounded-full border px-3 text-xs font-medium ui-click"
+                        className="inline-flex h-9 min-w-0 items-center justify-center rounded-full border px-2.5 text-[11px] font-medium whitespace-nowrap ui-click"
                         style={sectionLinkStyle(activeSection === "dashboard")}
                     >
                         Home
@@ -207,7 +214,7 @@ export function HomeHeader({ isAdmin, userInitial, userName }: HomeHeaderProps) 
                     <Link
                         href="#tests"
                         aria-current={activeSection === "tests" ? "location" : undefined}
-                        className="inline-flex h-9 min-w-[4.5rem] items-center justify-center rounded-full border px-3 text-xs font-medium ui-click"
+                        className="inline-flex h-9 min-w-0 items-center justify-center rounded-full border px-2.5 text-[11px] font-medium whitespace-nowrap ui-click"
                         style={sectionLinkStyle(activeSection === "tests")}
                     >
                         Papers
@@ -215,10 +222,17 @@ export function HomeHeader({ isAdmin, userInitial, userName }: HomeHeaderProps) 
                     <Link
                         href="#history"
                         aria-current={activeSection === "history" ? "location" : undefined}
-                        className="inline-flex h-9 min-w-[4.5rem] items-center justify-center rounded-full border px-3 text-xs font-medium ui-click"
+                        className="inline-flex h-9 min-w-0 items-center justify-center rounded-full border px-2.5 text-[11px] font-medium whitespace-nowrap ui-click"
                         style={sectionLinkStyle(activeSection === "history")}
                     >
                         History
+                    </Link>
+                    <Link
+                        href="/important"
+                        className="inline-flex h-9 min-w-0 items-center justify-center rounded-full border px-2.5 text-[11px] font-medium whitespace-nowrap ui-click"
+                        style={{ borderColor: "rgba(245, 158, 11, 0.45)", background: "rgba(245, 158, 11, 0.12)", color: "var(--foreground)" }}
+                    >
+                        ★ Important
                     </Link>
                 </div>
             </nav>
