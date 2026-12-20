@@ -9,7 +9,17 @@ function createPrismaClient() {
         throw new Error("DATABASE_URL is required to initialize PrismaClient");
     }
 
-    const adapter = new PrismaPg({ connectionString });
+    const maxConnections =
+        Number(process.env.DB_POOL_MAX) || (process.env.VERCEL ? 2 : 5);
+
+    const adapter = new PrismaPg({
+        connectionString,
+        max: maxConnections,
+        idleTimeoutMillis: 5_000,
+        connectionTimeoutMillis: 15_000,
+        allowExitOnIdle: true,
+        keepAlive: true,
+    });
     return new PrismaClient({
         adapter,
         log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
