@@ -7,6 +7,7 @@ const sections = [
     { id: "consolidated", label: "Consolidated", href: "/admin/consolidated" },
     { id: "papers", label: "Papers", href: "/admin/papers" },
     { id: "issues", label: "Issues", href: "/admin/issues" },
+    { id: "important", label: "★ Important", href: "/admin/important" },
 ] as const;
 
 type AdminSection = (typeof sections)[number]["id"];

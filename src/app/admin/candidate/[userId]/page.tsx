@@ -195,6 +195,13 @@ export default async function AdminCandidatePage(
                         >
                             Issues
                         </Link>
+                        <Link
+                            href={`/admin/important?studentId=${encodeURIComponent(candidate.id)}`}
+                            className={slimHeaderPillClassName}
+                            style={getSlimHeaderPillStyle("ghost")}
+                        >
+                            ★ Important
+                        </Link>
                         <ThemeIconToggle />
                     </>
                 }

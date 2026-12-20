@@ -395,7 +395,7 @@ export async function GET(
     const effectiveScore = liveScore;
 
     return json({
-        canMarkImportant: attempt.studentId === auth.userId,
+        canMarkImportant: attempt.studentId === auth.userId || isAdminUsername(auth.username),
         attempt: {
             id: attempt.id,
             studentId: attempt.studentId,

@@ -13,6 +13,7 @@ import {
     slimHeaderPillClassName,
 } from "@/components/common/SlimPageHeader";
 import { ThemeIconToggle } from "@/components/home/ThemeIconToggle";
+import { AdminNavigation } from "@/components/admin/AdminNavigation";
 import { formatDateTimeIST } from "@/lib/time";
 import { areReportAssetsReady, preloadReportAssets, prepareReportForPrint } from "@/lib/report-print";
 
@@ -35,8 +36,13 @@ const mathjaxConfig = {
 } as const;
 
 type ImportantQuestionItem = {
+    studentId: string;
+    studentName: string;
+    studentUsername: string;
     questionId: string;
     attemptId: string | null;
+    attemptStartedAt: string | null;
+    attemptEndedAt: string | null;
     testId: string | null;
     paperTitle: string;
     questionNumber: number | null;
@@ -53,13 +59,21 @@ type ImportantQuestionItem = {
     markingSchemeType: string;
     correctAnswer: unknown;
     selectedAnswer: unknown;
+    paletteStatus: string | null;
     attempted: boolean | null;
     correct: boolean | null;
     marks: number | null;
     timeSpentSeconds: number | null;
 };
 
-type GroupByMode = "subject" | "chapter" | "paper" | "recent";
+type StudentFilterOption = {
+    id: string;
+    name: string;
+    username: string;
+    count: number;
+};
+
+type GroupByMode = "subject" | "chapter" | "paper" | "student" | "recent";
 
 const SUBJECT_ORDER = new Map([
     ["Physics", 0],
@@ -110,11 +124,44 @@ function answerToOptionKeys(value: unknown): string[] {
     return [];
 }
 
-export function ImportantQuestionsClient({ isAdmin = false }: { isAdmin?: boolean }) {
+function fmtCompact(s: number) {
+    const mm = Math.floor(s / 60);
+    const ss = s % 60;
+    return mm > 0 ? `${mm}m ${ss}s` : `${ss}s`;
+}
+
+function formatPaletteStatus(status: string | null): string {
+    switch (status) {
+        case "ANSWERED_SAVED":
+            return "Answered & Saved";
+        case "MARKED_FOR_REVIEW":
+            return "Marked for Review";
+        case "ANSWERED_MARKED_FOR_REVIEW":
+            return "Answered & Marked for Review";
+        case "VISITED_NOT_ANSWERED":
+            return "Visited, Not Answered";
+        case "NOT_VISITED":
+            return "Not Visited";
+        default:
+            return status ?? "—";
+    }
+}
+
+export function ImportantQuestionsClient({
+    isAdmin = false,
+    adminMode = false,
+    initialStudentId = "all",
+}: {
+    isAdmin?: boolean;
+    adminMode?: boolean;
+    initialStudentId?: string;
+}) {
     const studentHomeHref = isAdmin ? "/?view=student" : "/";
     const [items, setItems] = useState<ImportantQuestionItem[] | null>(null);
+    const [students, setStudents] = useState<StudentFilterOption[]>([]);
     const [error, setError] = useState<string | null>(null);
     const [groupBy, setGroupBy] = useState<GroupByMode>("subject");
+    const [studentFilter, setStudentFilter] = useState<string>(initialStudentId || "all");
     const [subjectFilter, setSubjectFilter] = useState<string>("all");
     const [chapterFilter, setChapterFilter] = useState<string>("all");
     const [paperFilter, setPaperFilter] = useState<string>("all");
@@ -123,10 +170,10 @@ export function ImportantQuestionsClient({ isAdmin = false }: { isAdmin?: boolea
     const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
     const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
 
-    // Inline note editing state
-    const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
+    // Inline note editing state (keyed by `${studentId}::${questionId}`)
+    const [editingNoteKey, setEditingNoteKey] = useState<string | null>(null);
     const [draftNote, setDraftNote] = useState<string>("");
-    const [savingId, setSavingId] = useState<string | null>(null);
+    const [savingKey, setSavingKey] = useState<string | null>(null);
     const [actionError, setActionError] = useState<string | null>(null);
     const [removedUndo, setRemovedUndo] = useState<ImportantQuestionItem | null>(null);
 
@@ -136,12 +183,21 @@ export function ImportantQuestionsClient({ isAdmin = false }: { isAdmin?: boolea
     const [exportMsg, setExportMsg] = useState<string | null>(null);
 
     useEffect(() => {
+        if (!adminMode) return;
+        setStudentFilter(initialStudentId || "all");
+    }, [adminMode, initialStudentId]);
+
+    useEffect(() => {
         let cancelled = false;
         (async () => {
             try {
-                const res = await apiGet<{ items: ImportantQuestionItem[] }>("/api/important-questions");
+                const res = await apiGet<{
+                    items: ImportantQuestionItem[];
+                    students?: StudentFilterOption[];
+                }>(`/api/important-questions${adminMode ? "?adminMode=true" : ""}`);
                 if (!cancelled) {
                     setItems(res.items);
+                    if (res.students) setStudents(res.students);
                     setError(null);
                 }
             } catch (e) {
@@ -156,7 +212,7 @@ export function ImportantQuestionsClient({ isAdmin = false }: { isAdmin?: boolea
         return () => {
             cancelled = true;
         };
-    }, []);
+    }, [adminMode]);
 
     useEffect(() => {
         if (!items || items.length === 0) return;
@@ -177,18 +233,54 @@ export function ImportantQuestionsClient({ isAdmin = false }: { isAdmin?: boolea
 
     const allItems = useMemo(() => items ?? [], [items]);
 
+    // Live student counts updated as marks are removed/restored.
+    const studentOptions = useMemo(() => {
+        if (!adminMode) return [];
+        const liveCounts = new Map<string, number>();
+        const meta = new Map<string, { id: string; name: string; username: string }>();
+        for (const s of students) {
+            meta.set(s.id, { id: s.id, name: s.name, username: s.username });
+        }
+        for (const item of allItems) {
+            liveCounts.set(item.studentId, (liveCounts.get(item.studentId) ?? 0) + 1);
+            if (!meta.has(item.studentId)) {
+                meta.set(item.studentId, {
+                    id: item.studentId,
+                    name: item.studentName,
+                    username: item.studentUsername,
+                });
+            }
+        }
+        return Array.from(meta.values())
+            .map((u) => ({ ...u, count: liveCounts.get(u.id) ?? 0 }))
+            .sort((a, b) => {
+                if (b.count !== a.count) return b.count - a.count;
+                return a.name.localeCompare(b.name);
+            });
+    }, [adminMode, students, allItems]);
+
+    const selectedStudentMeta = useMemo(
+        () => (adminMode && studentFilter !== "all" ? studentOptions.find((s) => s.id === studentFilter) ?? null : null),
+        [adminMode, studentFilter, studentOptions],
+    );
+
+    const studentScopedItems = useMemo(() => {
+        if (!adminMode || studentFilter === "all") return allItems;
+        return allItems.filter((item) => item.studentId === studentFilter);
+    }, [adminMode, studentFilter, allItems]);
+
     const subjectCounts = useMemo(() => {
         const map = new Map<string, number>();
-        for (const item of allItems) {
+        for (const item of studentScopedItems) {
             map.set(item.subject, (map.get(item.subject) ?? 0) + 1);
         }
         return Array.from(map.entries())
             .sort(([a], [b]) => compareSubjects(a, b))
             .map(([name, count]) => ({ name, count }));
-    }, [allItems]);
+    }, [studentScopedItems]);
 
     const chapterOptions = useMemo(() => {
-        const scoped = allItems.filter((item) => (
+        const scoped = studentScopedItems.filter((item) => (
             (subjectFilter === "all" || item.subject === subjectFilter) &&
             (paperFilter === "all" || item.paperTitle === paperFilter)
         ));
@@ -199,31 +291,31 @@ export function ImportantQuestionsClient({ isAdmin = false }: { isAdmin?: boolea
         return Array.from(map.entries())
             .sort(([a], [b]) => a.localeCompare(b))
             .map(([name, count]) => ({ name, count }));
-    }, [allItems, subjectFilter, paperFilter]);
+    }, [studentScopedItems, subjectFilter, paperFilter]);
 
     const paperOptions = useMemo(() => {
         const map = new Map<string, number>();
-        for (const item of allItems) {
+        for (const item of studentScopedItems) {
             map.set(item.paperTitle, (map.get(item.paperTitle) ?? 0) + 1);
         }
         return Array.from(map.entries())
             .sort(([a], [b]) => a.localeCompare(b))
             .map(([name, count]) => ({ name, count }));
-    }, [allItems]);
+    }, [studentScopedItems]);
 
     const totalChapters = useMemo(
-        () => new Set(allItems.map((i) => `${i.subject}::${i.topicName}`)).size,
-        [allItems],
+        () => new Set(studentScopedItems.map((i) => `${i.subject}::${i.topicName}`)).size,
+        [studentScopedItems],
     );
 
     const totalPapers = useMemo(
-        () => new Set(allItems.map((i) => i.paperTitle)).size,
-        [allItems],
+        () => new Set(studentScopedItems.map((i) => i.paperTitle)).size,
+        [studentScopedItems],
     );
 
     const filteredItems = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
-        return allItems.filter((item) => {
+        return studentScopedItems.filter((item) => {
             if (subjectFilter !== "all" && item.subject !== subjectFilter) return false;
             if (chapterFilter !== "all" && item.topicName !== chapterFilter) return false;
             if (paperFilter !== "all" && item.paperTitle !== paperFilter) return false;
@@ -234,6 +326,8 @@ export function ImportantQuestionsClient({ isAdmin = false }: { isAdmin?: boolea
                     item.topicName,
                     item.subject,
                     item.paperTitle,
+                    adminMode ? item.studentName : "",
+                    adminMode ? item.studentUsername : "",
                 ]
                     .join(" ")
                     .toLowerCase();
@@ -241,7 +335,7 @@ export function ImportantQuestionsClient({ isAdmin = false }: { isAdmin?: boolea
             }
             return true;
         });
-    }, [allItems, subjectFilter, chapterFilter, paperFilter, searchQuery]);
+    }, [studentScopedItems, subjectFilter, chapterFilter, paperFilter, searchQuery, adminMode]);
 
     const groups = useMemo(() => {
         if (groupBy === "recent") {
@@ -255,7 +349,9 @@ export function ImportantQuestionsClient({ isAdmin = false }: { isAdmin?: boolea
                 ? item.subject
                 : groupBy === "chapter"
                     ? item.topicName
-                    : item.paperTitle;
+                    : groupBy === "student"
+                        ? `${item.studentName} (@${item.studentUsername})`
+                        : item.paperTitle;
             const list = bucket.get(key) ?? [];
             list.push(item);
             bucket.set(key, list);
@@ -269,6 +365,11 @@ export function ImportantQuestionsClient({ isAdmin = false }: { isAdmin?: boolea
                 if (listB.length !== listA.length) return listB.length - listA.length;
                 return a.localeCompare(b);
             });
+        } else if (groupBy === "student") {
+            entries.sort(([a, listA], [b, listB]) => {
+                if (listB.length !== listA.length) return listB.length - listA.length;
+                return a.localeCompare(b);
+            });
         } else {
             entries.sort(([a], [b]) => a.localeCompare(b));
         }
@@ -276,7 +377,9 @@ export function ImportantQuestionsClient({ isAdmin = false }: { isAdmin?: boolea
         return entries.map(([key, list]) => {
             const subtitle = groupBy === "chapter"
                 ? Array.from(new Set(list.map((i) => i.subject))).sort(compareSubjects).join(", ")
-                : null;
+                : groupBy === "student"
+                    ? Array.from(new Set(list.map((i) => i.subject))).sort(compareSubjects).join(", ")
+                    : null;
             return {
                 key: `${groupBy}::${key}`,
                 title: key,
@@ -287,12 +390,14 @@ export function ImportantQuestionsClient({ isAdmin = false }: { isAdmin?: boolea
     }, [filteredItems, groupBy]);
 
     const hasActiveFilters =
+        (adminMode && studentFilter !== "all") ||
         subjectFilter !== "all" ||
         chapterFilter !== "all" ||
         paperFilter !== "all" ||
         searchQuery.trim() !== "";
 
     function resetFilters() {
+        setStudentFilter("all");
         setSubjectFilter("all");
         setChapterFilter("all");
         setPaperFilter("all");
@@ -346,8 +451,9 @@ export function ImportantQuestionsClient({ isAdmin = false }: { isAdmin?: boolea
     }
 
     async function saveNote(item: ImportantQuestionItem) {
-        if (savingId) return;
-        setSavingId(item.questionId);
+        const key = `${item.studentId}::${item.questionId}`;
+        if (savingKey) return;
+        setSavingKey(key);
         setActionError(null);
         try {
             const res = await apiPost<{
@@ -356,53 +462,59 @@ export function ImportantQuestionsClient({ isAdmin = false }: { isAdmin?: boolea
             }>("/api/important-questions", {
                 questionId: item.questionId,
                 attemptId: item.attemptId,
+                ...(adminMode ? { studentId: item.studentId } : {}),
                 note: draftNote,
             });
             setItems((prev) =>
                 (prev ?? []).map((row) =>
-                    row.questionId === item.questionId
+                    row.questionId === item.questionId && row.studentId === item.studentId
                         ? { ...row, note: res.mark.note, updatedAt: res.mark.updatedAt }
                         : row,
                 ),
             );
-            setEditingNoteId(null);
+            setEditingNoteKey(null);
             setDraftNote("");
         } catch (e) {
             setActionError(e instanceof Error ? e.message : "Could not save note.");
         } finally {
-            setSavingId(null);
+            setSavingKey(null);
         }
     }
 
     async function removeMark(item: ImportantQuestionItem) {
-        if (savingId) return;
-        setSavingId(item.questionId);
+        const key = `${item.studentId}::${item.questionId}`;
+        if (savingKey) return;
+        setSavingKey(key);
         setActionError(null);
         try {
-            const res = await fetch(`/api/important-questions?questionId=${encodeURIComponent(item.questionId)}`, {
+            const studentParam = adminMode ? `&studentId=${encodeURIComponent(item.studentId)}` : "";
+            const res = await fetch(`/api/important-questions?questionId=${encodeURIComponent(item.questionId)}${studentParam}`, {
                 method: "DELETE",
             });
             if (!res.ok) {
                 const text = await res.text().catch(() => "");
                 throw new Error(text || `Failed to remove question (${res.status})`);
             }
-            setItems((prev) => (prev ?? []).filter((row) => row.questionId !== item.questionId));
+            setItems((prev) =>
+                (prev ?? []).filter((row) => !(row.questionId === item.questionId && row.studentId === item.studentId)),
+            );
             setRemovedUndo(item);
-            if (editingNoteId === item.questionId) {
-                setEditingNoteId(null);
+            if (editingNoteKey === key) {
+                setEditingNoteKey(null);
                 setDraftNote("");
             }
         } catch (e) {
             setActionError(e instanceof Error ? e.message : "Could not remove question.");
         } finally {
-            setSavingId(null);
+            setSavingKey(null);
         }
     }
 
     async function undoRemove() {
-        if (!removedUndo || savingId) return;
+        if (!removedUndo || savingKey) return;
         const restore = removedUndo;
-        setSavingId(restore.questionId);
+        const key = `${restore.studentId}::${restore.questionId}`;
+        setSavingKey(key);
         setActionError(null);
         try {
             const res = await apiPost<{
@@ -411,17 +523,18 @@ export function ImportantQuestionsClient({ isAdmin = false }: { isAdmin?: boolea
             }>("/api/important-questions", {
                 questionId: restore.questionId,
                 attemptId: restore.attemptId,
+                ...(adminMode ? { studentId: restore.studentId } : {}),
                 note: restore.note,
             });
             setItems((prev) => [
                 { ...restore, note: res.mark.note, updatedAt: res.mark.updatedAt },
-                ...(prev ?? []).filter((row) => row.questionId !== restore.questionId),
+                ...(prev ?? []).filter((row) => !(row.questionId === restore.questionId && row.studentId === restore.studentId)),
             ]);
             setRemovedUndo(null);
         } catch (e) {
             setActionError(e instanceof Error ? e.message : "Could not restore question.");
         } finally {
-            setSavingId(null);
+            setSavingKey(null);
         }
     }
 
@@ -452,43 +565,47 @@ export function ImportantQuestionsClient({ isAdmin = false }: { isAdmin?: boolea
     return (
         <MathJaxContext config={mathjaxConfig}>
             <div className="report-print-root min-h-screen min-w-0 w-full flex flex-col">
-                <SlimPageHeader
-                    badgeLabel="★"
-                    title="Important Questions"
-                    subtitle="Review your marked questions and personal notes."
-                    actions={
-                        <>
-                            <Link
-                                href={studentHomeHref}
-                                className={slimHeaderPillClassName}
-                                style={getSlimHeaderPillStyle()}
-                            >
-                                ← Home
-                            </Link>
-                            {isAdmin ? (
+                {adminMode ? (
+                    <AdminNavigation active="important" />
+                ) : (
+                    <SlimPageHeader
+                        badgeLabel="★"
+                        title="Important Questions"
+                        subtitle="Review your marked questions and personal notes."
+                        actions={
+                            <>
                                 <Link
-                                    href="/admin"
+                                    href={studentHomeHref}
                                     className={slimHeaderPillClassName}
-                                    style={getSlimHeaderPillStyle("ghost")}
+                                    style={getSlimHeaderPillStyle()}
                                 >
-                                    Admin
+                                    ← Home
                                 </Link>
-                            ) : null}
-                            <ThemeIconToggle />
-                            {allItems.length > 0 ? (
-                                <button
-                                    type="button"
-                                    className={slimHeaderPillClassName}
-                                    style={getSlimHeaderPillStyle("accent")}
-                                    onClick={exportPdf}
-                                    disabled={exporting}
-                                >
-                                    {exporting ? "Preparing…" : mobilePdfReady ? "Open PDF" : "Export PDF"}
-                                </button>
-                            ) : null}
-                        </>
-                    }
-                />
+                                {isAdmin ? (
+                                    <Link
+                                        href="/admin/important"
+                                        className={slimHeaderPillClassName}
+                                        style={getSlimHeaderPillStyle("ghost")}
+                                    >
+                                        All students
+                                    </Link>
+                                ) : null}
+                                <ThemeIconToggle />
+                                {allItems.length > 0 ? (
+                                    <button
+                                        type="button"
+                                        className={slimHeaderPillClassName}
+                                        style={getSlimHeaderPillStyle("accent")}
+                                        onClick={exportPdf}
+                                        disabled={exporting}
+                                    >
+                                        {exporting ? "Preparing…" : mobilePdfReady ? "Open PDF" : "Export PDF"}
+                                    </button>
+                                ) : null}
+                            </>
+                        }
+                    />
+                )}
 
                 <main className="mx-auto box-border w-full min-w-0 max-w-5xl px-3 pt-5 pb-16 sm:px-4 sm:pt-8">
                     <section
@@ -497,13 +614,32 @@ export function ImportantQuestionsClient({ isAdmin = false }: { isAdmin?: boolea
                     >
                         <div className="flex flex-wrap items-start justify-between gap-3">
                             <div>
-                                <h1 className="text-xl sm:text-2xl font-semibold">★ Important Questions</h1>
+                                <h1 className="text-xl sm:text-2xl font-semibold">
+                                    ★ {adminMode ? "Student Important Questions" : "Important Questions"}
+                                </h1>
                                 <p className="mt-1 text-xs opacity-70">
-                                    Organize your saved questions subject-wise, chapter-wise, paper-wise, or by recent updates.
+                                    {adminMode
+                                        ? selectedStudentMeta
+                                            ? `Viewing marked questions for ${selectedStudentMeta.name} (@${selectedStudentMeta.username}).`
+                                            : "View and manage marked questions across all students — filter by student, subject, chapter, or paper."
+                                        : "Organize your saved questions subject-wise, chapter-wise, paper-wise, or by recent updates."}
                                 </p>
                             </div>
-                            <div className="text-xs font-medium opacity-75">
-                                {items === null ? "Loading…" : `${allItems.length} marked`}
+                            <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-xs font-medium opacity-75">
+                                    {items === null ? "Loading…" : `${studentScopedItems.length} marked`}
+                                </span>
+                                {adminMode && studentScopedItems.length > 0 ? (
+                                    <button
+                                        type="button"
+                                        className={`report-print-controls ${slimHeaderPillClassName}`}
+                                        style={getSlimHeaderPillStyle("accent")}
+                                        onClick={exportPdf}
+                                        disabled={exporting}
+                                    >
+                                        {exporting ? "Preparing…" : mobilePdfReady ? "Open PDF" : "Export PDF"}
+                                    </button>
+                                ) : null}
                             </div>
                         </div>
 
@@ -516,7 +652,7 @@ export function ImportantQuestionsClient({ isAdmin = false }: { isAdmin?: boolea
                                     style={{ borderColor: "rgba(245, 158, 11, 0.5)", background: "rgba(245, 158, 11, 0.12)" }}
                                 >
                                     <div className="text-[11px] opacity-75">Total marked</div>
-                                    <div className="text-xl font-semibold">{allItems.length}</div>
+                                    <div className="text-xl font-semibold">{studentScopedItems.length}</div>
                                 </div>
                                 <div className="rounded-xl border p-3" style={{ borderColor: "var(--border)", background: "var(--muted)" }}>
                                     <div className="text-[11px] opacity-75">Subjects</div>
@@ -586,6 +722,7 @@ export function ImportantQuestionsClient({ isAdmin = false }: { isAdmin?: boolea
                                             { id: "subject", label: "Subject-wise" },
                                             { id: "chapter", label: "Chapter-wise" },
                                             { id: "paper", label: "Paper-wise" },
+                                            ...(adminMode ? [{ id: "student", label: "Student-wise" } as const] : []),
                                             { id: "recent", label: "Recent" },
                                         ] as const).map((option) => {
                                             const active = groupBy === option.id;
@@ -628,6 +765,83 @@ export function ImportantQuestionsClient({ isAdmin = false }: { isAdmin?: boolea
                                     </button>
                                 </div>
 
+                                {adminMode ? (
+                                    <div className="flex flex-col gap-2 rounded-xl border p-2.5" style={{ borderColor: "var(--border)", background: "var(--muted)" }}>
+                                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                                            <label htmlFor="admin-important-student-filter" className="text-xs font-medium opacity-80">
+                                                Student filter
+                                            </label>
+                                            <select
+                                                id="admin-important-student-filter"
+                                                value={studentFilter}
+                                                onChange={(e) => {
+                                                    setStudentFilter(e.target.value);
+                                                    setSubjectFilter("all");
+                                                    setChapterFilter("all");
+                                                    setPaperFilter("all");
+                                                }}
+                                                className="h-9 w-full rounded-lg border px-2.5 text-xs ui-field sm:max-w-xs"
+                                                style={{ borderColor: "var(--border)", background: "var(--card)", color: "var(--foreground)" }}
+                                            >
+                                                <option value="all">All students ({allItems.length})</option>
+                                                {studentOptions.map((s) => (
+                                                    <option key={s.id} value={s.id}>
+                                                        {s.name} (@{s.username}) — {s.count}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
+                                        {studentOptions.some((s) => s.count > 0) ? (
+                                            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Quick select student">
+                                                <button
+                                                    type="button"
+                                                    aria-pressed={studentFilter === "all"}
+                                                    onClick={() => {
+                                                        setStudentFilter("all");
+                                                        setSubjectFilter("all");
+                                                        setChapterFilter("all");
+                                                        setPaperFilter("all");
+                                                    }}
+                                                    className="inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium whitespace-nowrap ui-click"
+                                                    style={studentFilter === "all"
+                                                        ? { borderColor: "rgba(59,130,246,0.65)", background: "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))", color: "#e0f2fe" }
+                                                        : { borderColor: "var(--border)", background: "var(--card)" }}
+                                                >
+                                                    All students
+                                                    <span className="rounded-full px-1.5 py-0.5 text-[10px]" style={{ background: studentFilter === "all" ? "rgba(255,255,255,0.2)" : "color-mix(in srgb, var(--foreground) 8%, transparent)" }}>
+                                                        {allItems.length}
+                                                    </span>
+                                                </button>
+                                                {studentOptions.filter((s) => s.count > 0).map((s) => {
+                                                    const active = studentFilter === s.id;
+                                                    return (
+                                                        <button
+                                                            key={s.id}
+                                                            type="button"
+                                                            aria-pressed={active}
+                                                            onClick={() => {
+                                                                setStudentFilter(s.id);
+                                                                setSubjectFilter("all");
+                                                                setChapterFilter("all");
+                                                                setPaperFilter("all");
+                                                            }}
+                                                            className="inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium whitespace-nowrap ui-click"
+                                                            style={active
+                                                                ? { borderColor: "rgba(59,130,246,0.65)", background: "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))", color: "#e0f2fe" }
+                                                                : { borderColor: "var(--border)", background: "var(--card)" }}
+                                                        >
+                                                            {s.name}
+                                                            <span className="rounded-full px-1.5 py-0.5 text-[10px]" style={{ background: active ? "rgba(255,255,255,0.2)" : "color-mix(in srgb, var(--foreground) 8%, transparent)" }}>
+                                                                {s.count}
+                                                            </span>
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                        ) : null}
+                                    </div>
+                                ) : null}
+
                                 <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by subject">
                                     <button
                                         type="button"
@@ -643,7 +857,7 @@ export function ImportantQuestionsClient({ isAdmin = false }: { isAdmin?: boolea
                                     >
                                         All subjects
                                         <span className="rounded-full px-1.5 py-0.5 text-[10px]" style={{ background: "color-mix(in srgb, var(--foreground) 10%, transparent)" }}>
-                                            {allItems.length}
+                                            {studentScopedItems.length}
                                         </span>
                                     </button>
                                     {subjectCounts.map((s) => {
@@ -718,7 +932,8 @@ export function ImportantQuestionsClient({ isAdmin = false }: { isAdmin?: boolea
 
                                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                                     <span className="opacity-70" aria-live="polite">
-                                        Showing {filteredItems.length} of {allItems.length}
+                                        Showing {filteredItems.length} of {studentScopedItems.length}
+                                        {adminMode && studentFilter !== "all" ? ` (${allItems.length} total)` : ""}
                                     </span>
                                     {hasActiveFilters ? (
                                         <button
@@ -785,20 +1000,60 @@ export function ImportantQuestionsClient({ isAdmin = false }: { isAdmin?: boolea
 
                                                 <div className={`report-questions-list mt-3 grid min-w-0 grid-cols-1 gap-4 ${isCollapsed ? "hidden print:block" : ""}`}>
                                                     {group.items.map((item) => {
-                                                        const answerVisible = showAnswers || Boolean(revealedIds[item.questionId]);
+                                                        const itemKey = `${item.studentId}::${item.questionId}`;
+                                                        const answerVisible = showAnswers || Boolean(revealedIds[itemKey]);
                                                         const selectedOptionKeys = answerToOptionKeys(item.selectedAnswer);
                                                         const correctOptionKeys = answerToOptionKeys(item.correctAnswer);
-                                                        const isEditing = editingNoteId === item.questionId;
-                                                        const isBusy = savingId === item.questionId;
+                                                        const isEditing = editingNoteKey === itemKey;
+                                                        const isBusy = savingKey === itemKey;
+                                                        const hasAttemptDetails = item.attempted !== null;
+                                                        const resultLabel = !item.attempted ? "Unattempted" : item.correct ? "Correct" : "Incorrect";
+                                                        const resultClass = !item.attempted
+                                                            ? "opacity-70"
+                                                            : item.correct
+                                                                ? "text-green-600"
+                                                                : "text-red-600";
+                                                        const timeSeconds = item.timeSpentSeconds ?? 0;
+                                                        const timeClass = timeSeconds > 240
+                                                            ? "text-red-500 font-medium"
+                                                            : timeSeconds > 180
+                                                                ? "text-amber-400 font-medium"
+                                                                : "opacity-70";
+                                                        const marksValue = item.marks ?? 0;
+                                                        const marksClass = marksValue > 0
+                                                            ? "text-emerald-400 font-medium"
+                                                            : marksValue < 0
+                                                                ? "text-red-400 font-medium"
+                                                                : "opacity-70";
+                                                        const formattedMarks = marksValue > 0
+                                                            ? `+${marksValue.toFixed(2)}`
+                                                            : marksValue.toFixed(2);
+                                                        const reportHref = item.attemptId
+                                                            ? (adminMode && item.testId
+                                                                ? `/admin/candidate/${item.studentId}/test/${item.testId}/attempt/${item.attemptId}/report`
+                                                                : `/attempt/${item.attemptId}/report`)
+                                                            : null;
 
                                                         return (
                                                             <article
-                                                                key={item.questionId}
+                                                                key={itemKey}
                                                                 className="report-question-card box-border w-full min-w-0 max-w-full overflow-hidden rounded-xl border p-3 shadow-sm sm:p-4"
                                                                 style={{ borderColor: "rgba(245, 158, 11, 0.45)", background: "var(--card)" }}
                                                             >
                                                                 <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 text-xs">
                                                                     <div className="flex min-w-0 flex-wrap items-center gap-1.5 opacity-80">
+                                                                        {adminMode ? (
+                                                                            <span
+                                                                                className="inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium"
+                                                                                style={{
+                                                                                    borderColor: "rgba(59, 130, 246, 0.45)",
+                                                                                    background: "rgba(59, 130, 246, 0.12)",
+                                                                                    opacity: 1,
+                                                                                }}
+                                                                            >
+                                                                                {item.studentName} (@{item.studentUsername})
+                                                                            </span>
+                                                                        ) : null}
                                                                         <span className="font-medium">{item.subject}</span>
                                                                         <span aria-hidden="true">·</span>
                                                                         <span className="break-words">{item.topicName}</span>
@@ -809,12 +1064,22 @@ export function ImportantQuestionsClient({ isAdmin = false }: { isAdmin?: boolea
                                                                         </span>
                                                                     </div>
                                                                     <div className="flex flex-wrap items-center gap-2">
+                                                                        {hasAttemptDetails && answerVisible ? (
+                                                                            <>
+                                                                                <span className={`font-medium ${resultClass}`}>{resultLabel}</span>
+                                                                                <span className={timeClass}>Time: {fmtCompact(timeSeconds)}</span>
+                                                                                <span>
+                                                                                    <span className="opacity-70">Marks: </span>
+                                                                                    <span className={marksClass}>{formattedMarks}</span>
+                                                                                </span>
+                                                                            </>
+                                                                        ) : null}
                                                                         <span className="text-[11px] opacity-60">
                                                                             Saved {formatDateTimeIST(item.updatedAt)}
                                                                         </span>
-                                                                        {item.attemptId ? (
+                                                                        {reportHref ? (
                                                                             <Link
-                                                                                href={`/attempt/${item.attemptId}/report`}
+                                                                                href={reportHref}
                                                                                 className="report-print-controls inline-flex h-6 items-center rounded-full border px-2 text-[11px] ui-click"
                                                                                 style={{ borderColor: "var(--border)", background: "var(--muted)" }}
                                                                             >
@@ -871,6 +1136,32 @@ export function ImportantQuestionsClient({ isAdmin = false }: { isAdmin?: boolea
                                                                                                     className="mt-2"
                                                                                                 />
                                                                                             ) : null}
+                                                                                            {answerVisible && (selected || correct) ? (
+                                                                                                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                                                                                                    {selected ? (
+                                                                                                        <span
+                                                                                                            className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${correct ? "text-emerald-400" : "text-red-400"}`}
+                                                                                                            style={{
+                                                                                                                borderColor: correct ? "rgba(16,185,129,0.5)" : "rgba(239,68,68,0.45)",
+                                                                                                                background: correct ? "rgba(16,185,129,0.12)" : "rgba(239,68,68,0.1)",
+                                                                                                            }}
+                                                                                                        >
+                                                                                                            {adminMode ? `Marked by ${item.studentName}` : "Your pick"}
+                                                                                                        </span>
+                                                                                                    ) : null}
+                                                                                                    {correct && !selected ? (
+                                                                                                        <span
+                                                                                                            className="inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold text-emerald-400"
+                                                                                                            style={{
+                                                                                                                borderColor: "rgba(16,185,129,0.5)",
+                                                                                                                background: "rgba(16,185,129,0.12)",
+                                                                                                            }}
+                                                                                                        >
+                                                                                                            Correct answer
+                                                                                                        </span>
+                                                                                                    ) : null}
+                                                                                                </div>
+                                                                                            ) : null}
                                                                                         </div>
                                                                                     </div>
                                                                                 </div>
@@ -880,18 +1171,64 @@ export function ImportantQuestionsClient({ isAdmin = false }: { isAdmin?: boolea
                                                                 ) : null}
 
                                                                 {answerVisible ? (
-                                                                    <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
-                                                                        {item.attempted !== null ? (
+                                                                    <div
+                                                                        className="mt-3 rounded-xl border p-3 text-xs sm:text-sm"
+                                                                        style={{ borderColor: "var(--border)", background: "var(--muted)" }}
+                                                                    >
+                                                                        <div className="grid grid-cols-1 gap-x-5 gap-y-1.5 sm:grid-cols-2 lg:grid-cols-3">
+                                                                            {hasAttemptDetails ? (
+                                                                                <div className="flex flex-wrap items-center gap-1.5">
+                                                                                    <span className="opacity-70">
+                                                                                        {adminMode ? `${item.studentName} marked:` : "Your answer:"}
+                                                                                    </span>
+                                                                                    <span className="font-semibold">{formatAnswer(item.selectedAnswer)}</span>
+                                                                                    <span
+                                                                                        className={`inline-flex items-center rounded-full border px-1.5 py-0.5 text-[10px] font-semibold ${resultClass}`}
+                                                                                        style={{
+                                                                                            borderColor: !item.attempted
+                                                                                                ? "var(--border)"
+                                                                                                : item.correct
+                                                                                                    ? "rgba(16,185,129,0.5)"
+                                                                                                    : "rgba(239,68,68,0.45)",
+                                                                                            background: !item.attempted
+                                                                                                ? "transparent"
+                                                                                                : item.correct
+                                                                                                    ? "rgba(16,185,129,0.12)"
+                                                                                                    : "rgba(239,68,68,0.1)",
+                                                                                        }}
+                                                                                    >
+                                                                                        {resultLabel}
+                                                                                    </span>
+                                                                                </div>
+                                                                            ) : null}
                                                                             <div>
-                                                                                <span className="opacity-70">Your answer: </span>
-                                                                                <span>{formatAnswer(item.selectedAnswer)}</span>
+                                                                                <span className="opacity-70">Correct answer: </span>
+                                                                                <span className="font-semibold text-emerald-400">
+                                                                                    {formatAnswer(item.correctAnswer)}
+                                                                                </span>
                                                                             </div>
-                                                                        ) : null}
-                                                                        <div>
-                                                                            <span className="opacity-70">Correct answer: </span>
-                                                                            <span className="font-medium text-emerald-400">
-                                                                                {formatAnswer(item.correctAnswer)}
-                                                                            </span>
+                                                                            {hasAttemptDetails ? (
+                                                                                <>
+                                                                                    <div>
+                                                                                        <span className="opacity-70">Time taken: </span>
+                                                                                        <span className={timeClass}>{fmtCompact(timeSeconds)}</span>
+                                                                                    </div>
+                                                                                    <div>
+                                                                                        <span className="opacity-70">Marks: </span>
+                                                                                        <span className={marksClass}>{formattedMarks}</span>
+                                                                                    </div>
+                                                                                    <div>
+                                                                                        <span className="opacity-70">Paper status: </span>
+                                                                                        <span className="font-medium">{formatPaletteStatus(item.paletteStatus)}</span>
+                                                                                    </div>
+                                                                                    {item.attemptStartedAt ? (
+                                                                                        <div>
+                                                                                            <span className="opacity-70">Attempted on: </span>
+                                                                                            <span>{formatDateTimeIST(item.attemptStartedAt)} IST</span>
+                                                                                        </div>
+                                                                                    ) : null}
+                                                                                </>
+                                                                            ) : null}
                                                                         </div>
                                                                     </div>
                                                                 ) : (
@@ -901,7 +1238,7 @@ export function ImportantQuestionsClient({ isAdmin = false }: { isAdmin?: boolea
                                                                             onClick={() =>
                                                                                 setRevealedIds((prev) => ({
                                                                                     ...prev,
-                                                                                    [item.questionId]: true,
+                                                                                    [itemKey]: true,
                                                                                 }))
                                                                             }
                                                                             className="inline-flex h-8 items-center rounded-full border px-3 text-xs font-medium ui-click"
@@ -930,7 +1267,7 @@ export function ImportantQuestionsClient({ isAdmin = false }: { isAdmin?: boolea
                                                                                     type="button"
                                                                                     disabled={isBusy}
                                                                                     onClick={() => {
-                                                                                        setEditingNoteId(item.questionId);
+                                                                                        setEditingNoteKey(itemKey);
                                                                                         setDraftNote(item.note ?? "");
                                                                                         setActionError(null);
                                                                                     }}
@@ -976,7 +1313,7 @@ export function ImportantQuestionsClient({ isAdmin = false }: { isAdmin?: boolea
                                                                                     type="button"
                                                                                     disabled={isBusy}
                                                                                     onClick={() => {
-                                                                                        setEditingNoteId(null);
+                                                                                        setEditingNoteKey(null);
                                                                                         setDraftNote("");
                                                                                     }}
                                                                                     className="inline-flex h-8 items-center rounded-full border px-3 text-xs ui-click"

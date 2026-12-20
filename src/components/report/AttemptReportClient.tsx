@@ -475,6 +475,7 @@ export function AttemptReportClient({
             }>("/api/important-questions", {
                 questionId,
                 attemptId: data.attempt.id,
+                ...(adminMode ? { studentId: data.attempt.studentId } : {}),
                 note: noteToSave,
             });
             setImportantMarksByQid((prev) => ({
@@ -514,7 +515,8 @@ export function AttemptReportClient({
         });
 
         try {
-            const res = await fetch(`/api/important-questions?questionId=${encodeURIComponent(questionId)}`, {
+            const studentParam = adminMode && data ? `&studentId=${encodeURIComponent(data.attempt.studentId)}` : "";
+            const res = await fetch(`/api/important-questions?questionId=${encodeURIComponent(questionId)}${studentParam}`, {
                 method: "DELETE",
             });
             if (!res.ok) {
@@ -538,6 +540,9 @@ export function AttemptReportClient({
     const adminCandidateHref = `/admin/candidate/${data.attempt.studentId}`;
     const adminPaperHref = `/admin/paper/${data.attempt.test.id}`;
     const adminConsolidatedHref = `/admin/consolidated?testId=${encodeURIComponent(data.attempt.test.id)}&attemptIds=${encodeURIComponent(data.attempt.id)}`;
+    const importantHref = adminMode
+        ? `/admin/important?studentId=${encodeURIComponent(data.attempt.studentId)}`
+        : "/important";
 
     return (
         <MathJaxContext config={mathjaxConfig}>
@@ -786,7 +791,7 @@ export function AttemptReportClient({
                                 <h2 className="text-lg font-semibold">Question-wise Report</h2>
                                 {!markingMode && canMarkImportant && markedCount > 0 ? (
                                     <Link
-                                        href="/important"
+                                        href={importantHref}
                                         className="report-print-controls inline-flex h-8 items-center justify-center rounded-full border px-3 text-xs font-medium whitespace-nowrap ui-click"
                                         style={{
                                             borderColor: "rgba(245, 158, 11, 0.5)",
@@ -813,7 +818,7 @@ export function AttemptReportClient({
                                     </div>
                                     <div className="flex shrink-0 flex-wrap items-center gap-2">
                                         <Link
-                                            href="/important"
+                                            href={importantHref}
                                             className="inline-flex h-8 items-center justify-center rounded-full border px-3 text-xs font-medium whitespace-nowrap ui-click"
                                             style={{
                                                 borderColor: "rgba(245, 158, 11, 0.55)",
