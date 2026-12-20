@@ -3,6 +3,21 @@ import { PrismaPg } from "@prisma/adapter-pg";
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
+function normalizeConnectionString(raw: string): string {
+    try {
+        const url = new URL(raw);
+        if (url.searchParams.has("uselibpqcompat")) return raw;
+        const sslMode = url.searchParams.get("sslmode")?.toLowerCase();
+        if (sslMode === "require" || sslMode === "prefer" || sslMode === "verify-ca") {
+            url.searchParams.set("sslmode", "verify-full");
+            return url.toString();
+        }
+        return raw;
+    } catch {
+        return raw;
+    }
+}
+
 function createPrismaClient() {
     const connectionString = process.env.DATABASE_URL;
     if (!connectionString) {
@@ -13,7 +28,7 @@ function createPrismaClient() {
         Number(process.env.DB_POOL_MAX) || (process.env.VERCEL ? 2 : 5);
 
     const adapter = new PrismaPg({
-        connectionString,
+        connectionString: normalizeConnectionString(connectionString),
         max: maxConnections,
         idleTimeoutMillis: 5_000,
         connectionTimeoutMillis: 15_000,
