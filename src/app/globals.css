@@ -715,15 +715,41 @@ mjx-container > mjx-help {
     @apply disabled:opacity-60 disabled:cursor-not-allowed;
   }
 
+  .ui-chip {
+    position: relative;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    @apply transition-all duration-150 ease-out;
+    @apply hover:opacity-100;
+    @apply active:opacity-90 active:scale-[0.98];
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/45 dark:focus-visible:ring-white/45;
+    @apply disabled:opacity-60 disabled:cursor-not-allowed;
+  }
+
   @media (pointer: coarse) {
     .ui-click {
       min-height: 38px;
       min-width: 38px;
     }
+
+    .ui-chip {
+      min-height: 32px;
+      min-width: 32px;
+    }
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .ui-click {
+    .ui-click,
+    .ui-chip {
       transform: none !important;
       transition: opacity 120ms ease-out, box-shadow 120ms ease-out;
     }

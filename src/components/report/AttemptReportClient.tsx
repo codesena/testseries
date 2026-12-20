@@ -13,6 +13,7 @@ import {
     slimHeaderPillClassName,
 } from "@/components/common/SlimPageHeader";
 import { ThemeIconToggle } from "@/components/home/ThemeIconToggle";
+import { Badge, NoteTextarea, UiButton, UiLinkButton } from "@/components/ui";
 import { formatDateTimeIST } from "@/lib/time";
 import { QuestionReportFilterBar, type ReportQuestionFilterValue } from "@/components/report/QuestionReportFilterBar";
 import { areReportAssetsReady, preloadReportAssets, prepareReportForPrint } from "@/lib/report-print";
@@ -179,7 +180,30 @@ export function AttemptReportClient({
     const [focusNoteQid, setFocusNoteQid] = useState<string | null>(null);
     const seededAttemptIdRef = useRef<string | null>(null);
     const noteInputRefs = useRef<Record<string, HTMLTextAreaElement | null>>({});
+    const exportMsgTimerRef = useRef<number | null>(null);
     const reportApiPath = `/api/attempts/${attemptId}/report${adminMode ? "?adminMode=true" : ""}`;
+
+    const flashExportMsg = (msg: string | null) => {
+        if (exportMsgTimerRef.current != null) {
+            window.clearTimeout(exportMsgTimerRef.current);
+            exportMsgTimerRef.current = null;
+        }
+        setExportMsg(msg);
+        if (msg) {
+            exportMsgTimerRef.current = window.setTimeout(() => {
+                setExportMsg(null);
+                exportMsgTimerRef.current = null;
+            }, 5000);
+        }
+    };
+
+    useEffect(() => {
+        return () => {
+            if (exportMsgTimerRef.current != null) {
+                window.clearTimeout(exportMsgTimerRef.current);
+            }
+        };
+    }, []);
 
     // Reset local marking state when navigating to a different attempt.
     useEffect(() => {
@@ -212,14 +236,22 @@ export function AttemptReportClient({
         return () => window.clearTimeout(timer);
     }, [data, questionFilter, subjectFilter]);
 
-    // Clear the mobile fallback banner as soon as the browser print dialog actually opens.
+    // Clear the mobile fallback banner & print status as soon as the browser print dialog opens/closes.
     useEffect(() => {
         const onBeforePrint = () => {
             setMobilePdfReady(false);
-            setExportMsg("Print dialog opened. Choose Save as PDF.");
+            flashExportMsg("Print dialog opened. Choose Save as PDF.");
+        };
+        const onAfterPrint = () => {
+            setMobilePdfReady(false);
+            flashExportMsg(null);
         };
         window.addEventListener("beforeprint", onBeforePrint);
-        return () => window.removeEventListener("beforeprint", onBeforePrint);
+        window.addEventListener("afterprint", onAfterPrint);
+        return () => {
+            window.removeEventListener("beforeprint", onBeforePrint);
+            window.removeEventListener("afterprint", onAfterPrint);
+        };
     }, []);
 
     const matchesStatusFilter = (question: ReportPayload["analytics"]["perQuestion"][number], filter: ReportQuestionFilterValue) => {
@@ -398,7 +430,7 @@ export function AttemptReportClient({
 
     function triggerPrintNow() {
         setMobilePdfReady(false);
-        setExportMsg("Opening print dialog… Choose Save as PDF.");
+        flashExportMsg("Opening print dialog… Choose Save as PDF.");
         window.print();
     }
 
@@ -415,7 +447,7 @@ export function AttemptReportClient({
 
         const startedAt = Date.now();
         setExporting(true);
-        setExportMsg("Preparing PDF: loading report images and math…");
+        flashExportMsg("Preparing PDF: loading report images and math…");
         try {
             await prepareReportForPrint(".report-print-root");
             const elapsedMs = Date.now() - startedAt;
@@ -432,19 +464,19 @@ export function AttemptReportClient({
                     window.removeEventListener("beforeprint", markOpened);
                     if (isMobile && !beforePrintFired) {
                         setMobilePdfReady(true);
-                        setExportMsg("PDF is ready. Tap Open PDF below to show your phone's Save as PDF dialog.");
+                        flashExportMsg("PDF is ready. Tap Open PDF below to show your phone's Save as PDF dialog.");
                     }
                 }, 400);
-                setExportMsg("Print dialog opened. Choose Save as PDF.");
+                flashExportMsg("Print dialog opened. Choose Save as PDF.");
                 return;
             }
 
             // If preparation took longer than a mobile browser's user-gesture window, offer a 1-tap synchronous print button.
             setMobilePdfReady(true);
-            setExportMsg("PDF is ready. Tap Open PDF to show your phone's Save as PDF dialog.");
+            flashExportMsg("PDF is ready. Tap Open PDF to show your phone's Save as PDF dialog.");
         } catch {
             setMobilePdfReady(true);
-            setExportMsg("Tap Open PDF to open print options and Save as PDF.");
+            flashExportMsg("Tap Open PDF to open print options and Save as PDF.");
         } finally {
             setExporting(false);
         }
@@ -790,17 +822,9 @@ export function AttemptReportClient({
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <h2 className="text-lg font-semibold">Question-wise Report</h2>
                                 {!markingMode && canMarkImportant && markedCount > 0 ? (
-                                    <Link
-                                        href={importantHref}
-                                        className="report-print-controls inline-flex h-8 items-center justify-center rounded-full border px-3 text-xs font-medium whitespace-nowrap ui-click"
-                                        style={{
-                                            borderColor: "rgba(245, 158, 11, 0.5)",
-                                            background: "rgba(245, 158, 11, 0.12)",
-                                            color: "#fbbf24",
-                                        }}
-                                    >
+                                    <UiLinkButton href={importantHref} variant="warning" size="sm" className="report-print-controls">
                                         ★ View Important ({markedCount}) →
-                                    </Link>
+                                    </UiLinkButton>
                                 ) : null}
                             </div>
                             {markingMode && canMarkImportant ? (
@@ -817,28 +841,17 @@ export function AttemptReportClient({
                                         <span className="opacity-85"> — mark any question as Important and add your custom note.</span>
                                     </div>
                                     <div className="flex shrink-0 flex-wrap items-center gap-2">
-                                        <Link
-                                            href={importantHref}
-                                            className="inline-flex h-8 items-center justify-center rounded-full border px-3 text-xs font-medium whitespace-nowrap ui-click"
-                                            style={{
-                                                borderColor: "rgba(245, 158, 11, 0.55)",
-                                                background: "var(--card)",
-                                            }}
-                                        >
+                                        <UiLinkButton href={importantHref} variant="secondary" size="sm">
                                             View Important ({markedCount}) →
-                                        </Link>
-                                        <button
-                                            type="button"
+                                        </UiLinkButton>
+                                        <UiButton
+                                            variant="warning"
+                                            active
+                                            size="sm"
                                             onClick={() => setMarkingMode(false)}
-                                            className="inline-flex h-8 items-center justify-center rounded-full border px-3 text-xs font-medium whitespace-nowrap ui-click"
-                                            style={{
-                                                borderColor: "rgba(245, 158, 11, 0.7)",
-                                                background: "linear-gradient(135deg, rgba(217,119,6,0.95), rgba(245,158,11,0.9))",
-                                                color: "#fffbeb",
-                                            }}
                                         >
                                             Done marking
-                                        </button>
+                                        </UiButton>
                                     </div>
                                 </div>
                             ) : null}
@@ -888,16 +901,9 @@ export function AttemptReportClient({
                                             </div>
                                             <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 text-xs">
                                                 {isMarked ? (
-                                                    <span
-                                                        className="report-important-badge inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold"
-                                                        style={{
-                                                            borderColor: "rgba(245, 158, 11, 0.6)",
-                                                            background: "rgba(245, 158, 11, 0.14)",
-                                                            color: "#f59e0b",
-                                                        }}
-                                                    >
+                                                    <Badge tone="warning" size="sm" className="report-important-badge">
                                                         ★ Important
-                                                    </span>
+                                                    </Badge>
                                                 ) : null}
                                                 {adminMode ? <ReportQuestionEditorButton questionId={q.questionId} questionNumber={index + 1} /> : null}
                                                 <div className={`font-medium ${resultClass}`}>{resultLabel}</div>
@@ -917,17 +923,17 @@ export function AttemptReportClient({
                                                 <div className="flex items-center justify-between gap-2">
                                                     <div className="text-xs font-semibold text-amber-400">★ Important note</div>
                                                     {canMarkImportant ? (
-                                                        <button
-                                                            type="button"
+                                                        <UiButton
+                                                            variant="warning"
+                                                            size="xs"
+                                                            className="report-print-controls"
                                                             onClick={() => {
                                                                 setMarkingMode(true);
                                                                 setFocusNoteQid(q.questionId);
                                                             }}
-                                                            className="report-print-controls inline-flex h-6 items-center rounded-full border px-2 text-[11px] ui-click"
-                                                            style={{ borderColor: "rgba(245, 158, 11, 0.45)", background: "transparent" }}
                                                         >
                                                             Edit
-                                                        </button>
+                                                        </UiButton>
                                                     ) : null}
                                                 </div>
                                                 <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed">{importantMark.note}</p>
@@ -943,8 +949,10 @@ export function AttemptReportClient({
                                                 }}
                                             >
                                                 <div className="flex flex-wrap items-center justify-between gap-2">
-                                                    <button
-                                                        type="button"
+                                                    <UiButton
+                                                        variant="warning"
+                                                        active={isMarked}
+                                                        size="sm"
                                                         disabled={isSavingMark}
                                                         aria-pressed={isMarked}
                                                         onClick={() => {
@@ -954,36 +962,24 @@ export function AttemptReportClient({
                                                                 void saveImportantMark(q.questionId);
                                                             }
                                                         }}
-                                                        className="inline-flex h-8 items-center justify-center rounded-full border px-3 text-xs font-semibold whitespace-nowrap ui-click"
-                                                        style={isMarked
-                                                            ? {
-                                                                borderColor: "rgba(245, 158, 11, 0.7)",
-                                                                background: "linear-gradient(135deg, rgba(217,119,6,0.95), rgba(245,158,11,0.9))",
-                                                                color: "#fffbeb",
-                                                            }
-                                                            : {
-                                                                borderColor: "rgba(245, 158, 11, 0.45)",
-                                                                background: "var(--card)",
-                                                            }}
                                                     >
                                                         {isMarked ? "★ Marked as Important" : "☆ Mark as Important"}
-                                                    </button>
+                                                    </UiButton>
                                                     <div className="flex items-center gap-2 text-xs">
                                                         {savedNotice ? <span className="font-medium text-emerald-400">{savedNotice}</span> : null}
                                                         {isMarked ? (
-                                                            <button
-                                                                type="button"
+                                                            <UiButton
+                                                                variant="danger"
+                                                                size="xs"
                                                                 disabled={isSavingMark}
                                                                 onClick={() => void removeImportantMark(q.questionId)}
-                                                                className="inline-flex h-7 items-center rounded-full border px-2.5 text-[11px] text-red-400 ui-click"
-                                                                style={{ borderColor: "rgba(239, 68, 68, 0.35)", background: "transparent" }}
                                                             >
                                                                 Remove mark
-                                                            </button>
+                                                            </UiButton>
                                                         ) : null}
                                                     </div>
                                                 </div>
-                                                <textarea
+                                                <NoteTextarea
                                                     ref={(el) => {
                                                         noteInputRefs.current[q.questionId] = el;
                                                     }}
@@ -1003,26 +999,20 @@ export function AttemptReportClient({
                                                     }}
                                                     placeholder="Add custom note (formula, mistake, trick, shortcut, revision reminder…)"
                                                     aria-label={`Custom note for question ${index + 1}`}
-                                                    className="mt-2.5 w-full resize-y rounded-lg border px-3 py-2 text-xs leading-relaxed ui-field sm:text-sm"
-                                                    style={{ borderColor: "var(--border)", background: "var(--card)", color: "var(--foreground)" }}
+                                                    className="mt-2.5"
                                                 />
                                                 <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                                                     <span className="text-[11px] opacity-60">
                                                         {isMarked ? "Tip: Press Ctrl/Cmd + Enter to save note." : "Saving a note automatically marks this question as Important."}
                                                     </span>
-                                                    <button
-                                                        type="button"
+                                                    <UiButton
+                                                        variant="primary"
+                                                        size="sm"
                                                         disabled={isSavingMark}
                                                         onClick={() => void saveImportantMark(q.questionId)}
-                                                        className="inline-flex h-8 items-center justify-center rounded-full border px-3 text-xs font-semibold ui-click"
-                                                        style={{
-                                                            borderColor: "rgba(59, 130, 246, 0.55)",
-                                                            background: "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))",
-                                                            color: "#e0f2fe",
-                                                        }}
                                                     >
                                                         {isSavingMark ? "Saving…" : "Save note"}
-                                                    </button>
+                                                    </UiButton>
                                                 </div>
                                                 {markError ? <div className="mt-1.5 text-xs text-red-400">{markError}</div> : null}
                                             </div>

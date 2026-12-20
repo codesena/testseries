@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { MathJaxContext } from "better-react-mathjax";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { apiGet, apiPost } from "@/lib/api";
 import type { QuestionOption } from "@/lib/types";
 import { MediaImageGroup } from "@/components/common/QuestionMediaLayout";
@@ -14,6 +14,19 @@ import {
 } from "@/components/common/SlimPageHeader";
 import { ThemeIconToggle } from "@/components/home/ThemeIconToggle";
 import { AdminNavigation } from "@/components/admin/AdminNavigation";
+import {
+    Badge,
+    FilterChip,
+    NoteTextarea,
+    SearchField,
+    SectionHeader,
+    SegmentedControl,
+    SelectField,
+    StatTile,
+    SurfaceCard,
+    UiButton,
+    UiLinkButton,
+} from "@/components/ui";
 import { formatDateTimeIST } from "@/lib/time";
 import { areReportAssetsReady, preloadReportAssets, prepareReportForPrint } from "@/lib/report-print";
 
@@ -166,6 +179,7 @@ export function ImportantQuestionsClient({
     const [chapterFilter, setChapterFilter] = useState<string>("all");
     const [paperFilter, setPaperFilter] = useState<string>("all");
     const [searchQuery, setSearchQuery] = useState<string>("");
+    const [showMobileFilters, setShowMobileFilters] = useState<boolean>(false);
     const [showAnswers, setShowAnswers] = useState<boolean>(true);
     const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
     const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
@@ -181,6 +195,29 @@ export function ImportantQuestionsClient({
     const [exporting, setExporting] = useState(false);
     const [mobilePdfReady, setMobilePdfReady] = useState(false);
     const [exportMsg, setExportMsg] = useState<string | null>(null);
+    const exportMsgTimerRef = useRef<number | null>(null);
+
+    const flashExportMsg = (msg: string | null) => {
+        if (exportMsgTimerRef.current != null) {
+            window.clearTimeout(exportMsgTimerRef.current);
+            exportMsgTimerRef.current = null;
+        }
+        setExportMsg(msg);
+        if (msg) {
+            exportMsgTimerRef.current = window.setTimeout(() => {
+                setExportMsg(null);
+                exportMsgTimerRef.current = null;
+            }, 5000);
+        }
+    };
+
+    useEffect(() => {
+        return () => {
+            if (exportMsgTimerRef.current != null) {
+                window.clearTimeout(exportMsgTimerRef.current);
+            }
+        };
+    }, []);
 
     useEffect(() => {
         if (!adminMode) return;
@@ -225,15 +262,22 @@ export function ImportantQuestionsClient({
     useEffect(() => {
         const onBeforePrint = () => {
             setMobilePdfReady(false);
-            setExportMsg("Print dialog opened. Choose Save as PDF.");
+            flashExportMsg("Print dialog opened. Choose Save as PDF.");
+        };
+        const onAfterPrint = () => {
+            setMobilePdfReady(false);
+            flashExportMsg(null);
         };
         window.addEventListener("beforeprint", onBeforePrint);
-        return () => window.removeEventListener("beforeprint", onBeforePrint);
+        window.addEventListener("afterprint", onAfterPrint);
+        return () => {
+            window.removeEventListener("beforeprint", onBeforePrint);
+            window.removeEventListener("afterprint", onAfterPrint);
+        };
     }, []);
 
     const allItems = useMemo(() => items ?? [], [items]);
 
-    // Live student counts updated as marks are removed/restored.
     const studentOptions = useMemo(() => {
         if (!adminMode) return [];
         const liveCounts = new Map<string, number>();
@@ -360,12 +404,7 @@ export function ImportantQuestionsClient({
         const entries = Array.from(bucket.entries());
         if (groupBy === "subject") {
             entries.sort(([a], [b]) => compareSubjects(a, b));
-        } else if (groupBy === "chapter") {
-            entries.sort(([a, listA], [b, listB]) => {
-                if (listB.length !== listA.length) return listB.length - listA.length;
-                return a.localeCompare(b);
-            });
-        } else if (groupBy === "student") {
+        } else if (groupBy === "chapter" || groupBy === "student") {
             entries.sort(([a, listA], [b, listB]) => {
                 if (listB.length !== listA.length) return listB.length - listA.length;
                 return a.localeCompare(b);
@@ -375,11 +414,9 @@ export function ImportantQuestionsClient({
         }
 
         return entries.map(([key, list]) => {
-            const subtitle = groupBy === "chapter"
+            const subtitle = groupBy === "chapter" || groupBy === "student"
                 ? Array.from(new Set(list.map((i) => i.subject))).sort(compareSubjects).join(", ")
-                : groupBy === "student"
-                    ? Array.from(new Set(list.map((i) => i.subject))).sort(compareSubjects).join(", ")
-                    : null;
+                : null;
             return {
                 key: `${groupBy}::${key}`,
                 title: key,
@@ -389,12 +426,24 @@ export function ImportantQuestionsClient({
         });
     }, [filteredItems, groupBy]);
 
+    const advancedFilterCount = (chapterFilter !== "all" ? 1 : 0) + (paperFilter !== "all" ? 1 : 0);
     const hasActiveFilters =
         (adminMode && studentFilter !== "all") ||
         subjectFilter !== "all" ||
         chapterFilter !== "all" ||
         paperFilter !== "all" ||
         searchQuery.trim() !== "";
+
+    const groupOptions = useMemo(
+        () => [
+            { id: "subject" as const, label: "Subject" },
+            { id: "chapter" as const, label: "Chapter" },
+            { id: "paper" as const, label: "Paper" },
+            ...(adminMode ? [{ id: "student" as const, label: "Student" }] : []),
+            { id: "recent" as const, label: "Recent" },
+        ],
+        [adminMode],
+    );
 
     function resetFilters() {
         setStudentFilter("all");
@@ -406,7 +455,7 @@ export function ImportantQuestionsClient({
 
     function triggerPrintNow() {
         setMobilePdfReady(false);
-        setExportMsg("Opening print dialog… Choose Save as PDF.");
+        flashExportMsg("Opening print dialog… Choose Save as PDF.");
         window.print();
     }
 
@@ -418,7 +467,7 @@ export function ImportantQuestionsClient({
         }
         const startedAt = Date.now();
         setExporting(true);
-        setExportMsg("Preparing PDF: loading images and math…");
+        flashExportMsg("Preparing PDF: loading images and math…");
         try {
             await prepareReportForPrint(".report-print-root");
             const elapsedMs = Date.now() - startedAt;
@@ -434,17 +483,17 @@ export function ImportantQuestionsClient({
                     window.removeEventListener("beforeprint", markOpened);
                     if (isMobile && !beforePrintFired) {
                         setMobilePdfReady(true);
-                        setExportMsg("PDF is ready. Tap Open PDF below to show your phone's Save as PDF dialog.");
+                        flashExportMsg("PDF is ready. Tap Open PDF below to show your phone's Save as PDF dialog.");
                     }
                 }, 400);
-                setExportMsg("Print dialog opened. Choose Save as PDF.");
+                flashExportMsg("Print dialog opened. Choose Save as PDF.");
                 return;
             }
             setMobilePdfReady(true);
-            setExportMsg("PDF is ready. Tap Open PDF to show your phone's Save as PDF dialog.");
+            flashExportMsg("PDF is ready. Tap Open PDF to show your phone's Save as PDF dialog.");
         } catch {
             setMobilePdfReady(true);
-            setExportMsg("Tap Open PDF to open print options and Save as PDF.");
+            flashExportMsg("Tap Open PDF to open print options and Save as PDF.");
         } finally {
             setExporting(false);
         }
@@ -541,23 +590,18 @@ export function ImportantQuestionsClient({
     if (error) {
         return (
             <div className="min-h-screen flex items-center justify-center px-4">
-                <div className="max-w-md rounded-2xl border p-5 text-center" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+                <SurfaceCard padding="lg" className="max-w-md w-full text-center">
                     <div className="text-base font-semibold">Could not load Important Questions</div>
                     <div className="mt-1 text-sm text-red-500">{error}</div>
                     <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-                        <button
-                            type="button"
-                            onClick={() => window.location.reload()}
-                            className={slimHeaderPillClassName}
-                            style={getSlimHeaderPillStyle("accent")}
-                        >
+                        <UiButton variant="primary" size="md" onClick={() => window.location.reload()}>
                             Retry
-                        </button>
-                        <Link href={studentHomeHref} className={slimHeaderPillClassName} style={getSlimHeaderPillStyle()}>
+                        </UiButton>
+                        <UiLinkButton href={studentHomeHref} variant="secondary" size="md">
                             ← Home
-                        </Link>
+                        </UiLinkButton>
                     </div>
-                </div>
+                </SurfaceCard>
             </div>
         );
     }
@@ -607,171 +651,118 @@ export function ImportantQuestionsClient({
                     />
                 )}
 
-                <main className="mx-auto box-border w-full min-w-0 max-w-5xl px-3 pt-5 pb-16 sm:px-4 sm:pt-8">
-                    <section
-                        className="w-full min-w-0 rounded-2xl border p-3 sm:p-6"
-                        style={{ borderColor: "var(--border)", background: "var(--card)" }}
-                    >
-                        <div className="flex flex-wrap items-start justify-between gap-3">
-                            <div>
-                                <h1 className="text-xl sm:text-2xl font-semibold">
+                <main className="mx-auto box-border w-full min-w-0 max-w-5xl px-3 pt-4 pb-16 sm:px-4 sm:pt-7">
+                    <SurfaceCard as="section" padding="sm" className="w-full sm:p-5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="min-w-0">
+                                <h1 className="text-lg font-semibold leading-tight sm:text-2xl">
                                     ★ {adminMode ? "Student Important Questions" : "Important Questions"}
                                 </h1>
-                                <p className="mt-1 text-xs opacity-70">
+                                <p className="mt-0.5 text-xs leading-snug opacity-70">
                                     {adminMode
                                         ? selectedStudentMeta
-                                            ? `Viewing marked questions for ${selectedStudentMeta.name} (@${selectedStudentMeta.username}).`
-                                            : "View and manage marked questions across all students — filter by student, subject, chapter, or paper."
-                                        : "Organize your saved questions subject-wise, chapter-wise, paper-wise, or by recent updates."}
+                                            ? `${selectedStudentMeta.name} (@${selectedStudentMeta.username})`
+                                            : "All students — filter by student, subject, chapter, or paper."
+                                        : "Saved questions organized by subject, chapter, paper, or recency."}
                                 </p>
                             </div>
-                            <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-xs font-medium opacity-75">
-                                    {items === null ? "Loading…" : `${studentScopedItems.length} marked`}
-                                </span>
-                                {adminMode && studentScopedItems.length > 0 ? (
-                                    <button
-                                        type="button"
-                                        className={`report-print-controls ${slimHeaderPillClassName}`}
-                                        style={getSlimHeaderPillStyle("accent")}
-                                        onClick={exportPdf}
-                                        disabled={exporting}
-                                    >
-                                        {exporting ? "Preparing…" : mobilePdfReady ? "Open PDF" : "Export PDF"}
-                                    </button>
-                                ) : null}
-                            </div>
+                            {adminMode && studentScopedItems.length > 0 ? (
+                                <UiButton
+                                    variant="primary"
+                                    size="sm"
+                                    className="report-print-controls"
+                                    onClick={exportPdf}
+                                    disabled={exporting}
+                                >
+                                    {exporting ? "Preparing…" : mobilePdfReady ? "Open PDF" : "Export PDF"}
+                                </UiButton>
+                            ) : null}
                         </div>
 
-                        {exportMsg ? <div className="report-export-status mt-2 text-xs opacity-70">{exportMsg}</div> : null}
-
-                        {allItems.length > 0 ? (
-                            <div className="report-summary-stats mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                                <div
-                                    className="rounded-xl border p-3"
-                                    style={{ borderColor: "rgba(245, 158, 11, 0.5)", background: "rgba(245, 158, 11, 0.12)" }}
-                                >
-                                    <div className="text-[11px] opacity-75">Total marked</div>
-                                    <div className="text-xl font-semibold">{studentScopedItems.length}</div>
-                                </div>
-                                <div className="rounded-xl border p-3" style={{ borderColor: "var(--border)", background: "var(--muted)" }}>
-                                    <div className="text-[11px] opacity-75">Subjects</div>
-                                    <div className="text-xl font-semibold">{subjectCounts.length}</div>
-                                </div>
-                                <div className="rounded-xl border p-3" style={{ borderColor: "var(--border)", background: "var(--muted)" }}>
-                                    <div className="text-[11px] opacity-75">Chapters</div>
-                                    <div className="text-xl font-semibold">{totalChapters}</div>
-                                </div>
-                                <div className="rounded-xl border p-3" style={{ borderColor: "var(--border)", background: "var(--muted)" }}>
-                                    <div className="text-[11px] opacity-75">Papers</div>
-                                    <div className="text-xl font-semibold">{totalPapers}</div>
-                                </div>
+                        {exportMsg ? (
+                            <div className="report-export-status mt-2 text-[11px] opacity-75">
+                                {exportMsg}
                             </div>
                         ) : null}
-                    </section>
+
+                        {allItems.length > 0 ? (
+                            <div className="report-summary-stats mt-3 grid grid-cols-4 gap-1.5 sm:mt-4 sm:gap-3">
+                                <StatTile label="Marked" value={studentScopedItems.length} tone="warning" compact />
+                                <StatTile label="Subjects" value={subjectCounts.length} compact />
+                                <StatTile label="Chapters" value={totalChapters} compact />
+                                <StatTile label="Papers" value={totalPapers} compact />
+                            </div>
+                        ) : null}
+                    </SurfaceCard>
 
                     {actionError ? (
-                        <div
-                            className="report-print-controls mt-4 rounded-xl border px-3 py-2 text-xs text-red-400"
+                        <SurfaceCard
+                            padding="sm"
+                            className="report-print-controls mt-3 text-xs text-red-500"
                             style={{ borderColor: "rgba(239, 68, 68, 0.45)", background: "rgba(239, 68, 68, 0.1)" }}
-                            role="alert"
                         >
                             {actionError}
-                        </div>
+                        </SurfaceCard>
                     ) : null}
 
                     {items === null ? (
-                        <div className="mt-8 rounded-2xl border p-8 text-center text-sm opacity-70" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+                        <SurfaceCard padding="lg" className="mt-5 text-center text-sm opacity-70">
                             Loading your important questions…
-                        </div>
+                        </SurfaceCard>
                     ) : allItems.length === 0 ? (
-                        <div className="mt-6 rounded-2xl border p-6 text-center sm:p-10" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+                        <SurfaceCard padding="lg" className="mt-5 text-center sm:p-10">
                             <div className="text-3xl" aria-hidden="true">☆</div>
                             <h2 className="mt-2 text-base font-semibold sm:text-lg">No important questions yet</h2>
                             <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed opacity-75 sm:text-sm">
                                 Open any submitted test report, tap <span className="font-semibold">★ Mark important</span> in the top bar, and save tricky questions with your own custom notes.
                             </p>
                             <div className="mt-5 flex flex-wrap justify-center gap-2">
-                                <Link
-                                    href={`${studentHomeHref}#history`}
-                                    className={slimHeaderPillClassName}
-                                    style={getSlimHeaderPillStyle("accent")}
-                                >
+                                <UiLinkButton href={`${studentHomeHref}#history`} variant="primary" size="md">
                                     Open test history
-                                </Link>
-                                <Link
-                                    href={studentHomeHref}
-                                    className={slimHeaderPillClassName}
-                                    style={getSlimHeaderPillStyle()}
-                                >
+                                </UiLinkButton>
+                                <UiLinkButton href={studentHomeHref} variant="secondary" size="md">
                                     ← Back to Home
-                                </Link>
+                                </UiLinkButton>
                             </div>
-                        </div>
+                        </SurfaceCard>
                     ) : (
                         <>
-                            <section
-                                className="report-print-controls mt-5 flex flex-col gap-3 rounded-2xl border p-3 sm:p-4"
-                                style={{ borderColor: "var(--border)", background: "var(--card)" }}
-                                aria-label="Organize and filter important questions"
+                            <SurfaceCard
+                                as="section"
+                                padding="sm"
+                                className="report-print-controls mt-3.5 flex flex-col gap-2.5 sm:mt-4"
                             >
-                                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                                    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Group questions by">
-                                        <span className="mr-1 text-xs font-medium opacity-70">Group by:</span>
-                                        {([
-                                            { id: "subject", label: "Subject-wise" },
-                                            { id: "chapter", label: "Chapter-wise" },
-                                            { id: "paper", label: "Paper-wise" },
-                                            ...(adminMode ? [{ id: "student", label: "Student-wise" } as const] : []),
-                                            { id: "recent", label: "Recent" },
-                                        ] as const).map((option) => {
-                                            const active = groupBy === option.id;
-                                            return (
-                                                <button
-                                                    key={option.id}
-                                                    type="button"
-                                                    aria-pressed={active}
-                                                    onClick={() => setGroupBy(option.id)}
-                                                    className="inline-flex h-8 items-center justify-center rounded-full border px-3 text-xs font-medium whitespace-nowrap ui-click"
-                                                    style={active
-                                                        ? {
-                                                            borderColor: "rgba(59,130,246,0.65)",
-                                                            background: "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))",
-                                                            color: "#e0f2fe",
-                                                        }
-                                                        : {
-                                                            borderColor: "var(--border)",
-                                                            background: "var(--muted)",
-                                                        }}
-                                                >
-                                                    {option.label}
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
-                                    <button
-                                        type="button"
+                                {/* Row 1: Group by segmented bar (never wraps awkwardly) */}
+                                <div className="flex min-w-0 items-center justify-between gap-2">
+                                    <SegmentedControl
+                                        ariaLabel="Group questions by"
+                                        value={groupBy}
+                                        onChange={setGroupBy}
+                                        options={groupOptions}
+                                    />
+                                    <UiButton
+                                        variant={showAnswers ? "secondary" : "warning"}
+                                        active={!showAnswers}
+                                        size="sm"
+                                        className="hidden sm:inline-flex"
                                         aria-pressed={showAnswers}
                                         onClick={() => {
                                             setShowAnswers((prev) => !prev);
                                             setRevealedIds({});
                                         }}
-                                        className="inline-flex h-8 items-center justify-center self-start rounded-full border px-3 text-xs font-medium whitespace-nowrap ui-click sm:self-auto"
-                                        style={showAnswers
-                                            ? { borderColor: "rgba(16,185,129,0.5)", background: "rgba(16,185,129,0.12)", color: "#34d399" }
-                                            : { borderColor: "var(--border)", background: "var(--muted)" }}
                                     >
-                                        {showAnswers ? "Answers shown" : "Answers hidden (self-test)"}
-                                    </button>
+                                        {showAnswers ? "Answers: On" : "Self-test"}
+                                    </UiButton>
                                 </div>
 
+                                {/* Row 2 (admin only): Student select + 1-row quick pills */}
                                 {adminMode ? (
-                                    <div className="flex flex-col gap-2 rounded-xl border p-2.5" style={{ borderColor: "var(--border)", background: "var(--muted)" }}>
-                                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                                            <label htmlFor="admin-important-student-filter" className="text-xs font-medium opacity-80">
-                                                Student filter
+                                    <div className="flex min-w-0 flex-col gap-2 rounded-xl border p-2" style={{ borderColor: "var(--border)", background: "var(--background)" }}>
+                                        <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-[auto_minmax(0,18rem)] sm:items-center sm:justify-between">
+                                            <label htmlFor="admin-important-student-filter" className="text-xs font-medium opacity-75">
+                                                Student
                                             </label>
-                                            <select
+                                            <SelectField
                                                 id="admin-important-student-filter"
                                                 value={studentFilter}
                                                 onChange={(e) => {
@@ -780,8 +771,6 @@ export function ImportantQuestionsClient({
                                                     setChapterFilter("all");
                                                     setPaperFilter("all");
                                                 }}
-                                                className="h-9 w-full rounded-lg border px-2.5 text-xs ui-field sm:max-w-xs"
-                                                style={{ borderColor: "var(--border)", background: "var(--card)", color: "var(--foreground)" }}
                                             >
                                                 <option value="all">All students ({allItems.length})</option>
                                                 {studentOptions.map((s) => (
@@ -789,109 +778,110 @@ export function ImportantQuestionsClient({
                                                         {s.name} (@{s.username}) — {s.count}
                                                     </option>
                                                 ))}
-                                            </select>
+                                            </SelectField>
                                         </div>
                                         {studentOptions.some((s) => s.count > 0) ? (
-                                            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Quick select student">
-                                                <button
-                                                    type="button"
-                                                    aria-pressed={studentFilter === "all"}
+                                            <div className="flex min-w-0 max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap" role="group" aria-label="Quick select student">
+                                                <FilterChip
+                                                    label="All students"
+                                                    count={allItems.length}
+                                                    active={studentFilter === "all"}
                                                     onClick={() => {
                                                         setStudentFilter("all");
                                                         setSubjectFilter("all");
                                                         setChapterFilter("all");
                                                         setPaperFilter("all");
                                                     }}
-                                                    className="inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium whitespace-nowrap ui-click"
-                                                    style={studentFilter === "all"
-                                                        ? { borderColor: "rgba(59,130,246,0.65)", background: "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))", color: "#e0f2fe" }
-                                                        : { borderColor: "var(--border)", background: "var(--card)" }}
-                                                >
-                                                    All students
-                                                    <span className="rounded-full px-1.5 py-0.5 text-[10px]" style={{ background: studentFilter === "all" ? "rgba(255,255,255,0.2)" : "color-mix(in srgb, var(--foreground) 8%, transparent)" }}>
-                                                        {allItems.length}
-                                                    </span>
-                                                </button>
-                                                {studentOptions.filter((s) => s.count > 0).map((s) => {
-                                                    const active = studentFilter === s.id;
-                                                    return (
-                                                        <button
-                                                            key={s.id}
-                                                            type="button"
-                                                            aria-pressed={active}
-                                                            onClick={() => {
-                                                                setStudentFilter(s.id);
-                                                                setSubjectFilter("all");
-                                                                setChapterFilter("all");
-                                                                setPaperFilter("all");
-                                                            }}
-                                                            className="inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium whitespace-nowrap ui-click"
-                                                            style={active
-                                                                ? { borderColor: "rgba(59,130,246,0.65)", background: "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))", color: "#e0f2fe" }
-                                                                : { borderColor: "var(--border)", background: "var(--card)" }}
-                                                        >
-                                                            {s.name}
-                                                            <span className="rounded-full px-1.5 py-0.5 text-[10px]" style={{ background: active ? "rgba(255,255,255,0.2)" : "color-mix(in srgb, var(--foreground) 8%, transparent)" }}>
-                                                                {s.count}
-                                                            </span>
-                                                        </button>
-                                                    );
-                                                })}
+                                                />
+                                                {studentOptions.filter((s) => s.count > 0).map((s) => (
+                                                    <FilterChip
+                                                        key={s.id}
+                                                        label={s.name}
+                                                        count={s.count}
+                                                        active={studentFilter === s.id}
+                                                        onClick={() => {
+                                                            setStudentFilter(s.id);
+                                                            setSubjectFilter("all");
+                                                            setChapterFilter("all");
+                                                            setPaperFilter("all");
+                                                        }}
+                                                    />
+                                                ))}
                                             </div>
                                         ) : null}
                                     </div>
                                 ) : null}
 
-                                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by subject">
-                                    <button
-                                        type="button"
-                                        aria-pressed={subjectFilter === "all"}
+                                {/* Row 3: Subject chips — single horizontal row on mobile */}
+                                <div
+                                    className="flex min-w-0 max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap"
+                                    role="group"
+                                    aria-label="Filter by subject"
+                                >
+                                    <FilterChip
+                                        label="All"
+                                        count={studentScopedItems.length}
+                                        active={subjectFilter === "all"}
+                                        tone="warning"
                                         onClick={() => {
                                             setSubjectFilter("all");
                                             setChapterFilter("all");
                                         }}
-                                        className="inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium whitespace-nowrap ui-click"
-                                        style={subjectFilter === "all"
-                                            ? { borderColor: "rgba(245,158,11,0.7)", background: "rgba(245,158,11,0.18)", color: "#fbbf24" }
-                                            : { borderColor: "var(--border)", background: "var(--muted)" }}
-                                    >
-                                        All subjects
-                                        <span className="rounded-full px-1.5 py-0.5 text-[10px]" style={{ background: "color-mix(in srgb, var(--foreground) 10%, transparent)" }}>
-                                            {studentScopedItems.length}
-                                        </span>
-                                    </button>
-                                    {subjectCounts.map((s) => {
-                                        const active = subjectFilter === s.name;
-                                        return (
-                                            <button
-                                                key={s.name}
-                                                type="button"
-                                                aria-pressed={active}
-                                                onClick={() => {
-                                                    setSubjectFilter(s.name);
-                                                    setChapterFilter("all");
-                                                }}
-                                                className="inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium whitespace-nowrap ui-click"
-                                                style={active
-                                                    ? { borderColor: "rgba(245,158,11,0.7)", background: "rgba(245,158,11,0.18)", color: "#fbbf24" }
-                                                    : { borderColor: "var(--border)", background: "var(--muted)" }}
-                                            >
-                                                {s.name}
-                                                <span className="rounded-full px-1.5 py-0.5 text-[10px]" style={{ background: "color-mix(in srgb, var(--foreground) 10%, transparent)" }}>
-                                                    {s.count}
-                                                </span>
-                                            </button>
-                                        );
-                                    })}
+                                    />
+                                    {subjectCounts.map((s) => (
+                                        <FilterChip
+                                            key={s.name}
+                                            label={s.name}
+                                            count={s.count}
+                                            active={subjectFilter === s.name}
+                                            tone="warning"
+                                            onClick={() => {
+                                                setSubjectFilter(s.name);
+                                                setChapterFilter("all");
+                                            }}
+                                        />
+                                    ))}
                                 </div>
 
-                                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                                    <select
+                                {/* Row 4: Search + Mobile Filters toggle + Answers toggle */}
+                                <div className="flex min-w-0 items-center gap-1.5">
+                                    <SearchField
+                                        value={searchQuery}
+                                        onChange={(e) => setSearchQuery(e.target.value)}
+                                        placeholder="Search question, note, chapter…"
+                                        aria-label="Search important questions"
+                                    />
+                                    <UiButton
+                                        variant="secondary"
+                                        size="sm"
+                                        active={showMobileFilters || advancedFilterCount > 0}
+                                        className="sm:hidden"
+                                        aria-expanded={showMobileFilters}
+                                        onClick={() => setShowMobileFilters((prev) => !prev)}
+                                    >
+                                        Filters{advancedFilterCount > 0 ? ` (${advancedFilterCount})` : ""}
+                                    </UiButton>
+                                    <UiButton
+                                        variant={showAnswers ? "secondary" : "warning"}
+                                        active={!showAnswers}
+                                        size="sm"
+                                        className="sm:hidden"
+                                        aria-pressed={showAnswers}
+                                        onClick={() => {
+                                            setShowAnswers((prev) => !prev);
+                                            setRevealedIds({});
+                                        }}
+                                    >
+                                        {showAnswers ? "Ans: On" : "Test"}
+                                    </UiButton>
+                                </div>
+
+                                {/* Row 5: Chapter & Paper selects (always visible on sm+, expandable on mobile) */}
+                                <div className={`${showMobileFilters || advancedFilterCount > 0 ? "grid" : "hidden"} grid-cols-1 gap-2 sm:grid sm:grid-cols-2`}>
+                                    <SelectField
                                         value={chapterFilter}
                                         onChange={(e) => setChapterFilter(e.target.value)}
                                         aria-label="Filter by chapter"
-                                        className="h-9 w-full rounded-lg border px-2.5 text-xs ui-field"
-                                        style={{ borderColor: "var(--border)", background: "var(--muted)", color: "var(--foreground)" }}
                                     >
                                         <option value="all">All chapters ({chapterOptions.length})</option>
                                         {chapterOptions.map((c) => (
@@ -899,17 +889,15 @@ export function ImportantQuestionsClient({
                                                 {c.name} ({c.count})
                                             </option>
                                         ))}
-                                    </select>
+                                    </SelectField>
 
-                                    <select
+                                    <SelectField
                                         value={paperFilter}
                                         onChange={(e) => {
                                             setPaperFilter(e.target.value);
                                             setChapterFilter("all");
                                         }}
                                         aria-label="Filter by paper"
-                                        className="h-9 w-full rounded-lg border px-2.5 text-xs ui-field"
-                                        style={{ borderColor: "var(--border)", background: "var(--muted)", color: "var(--foreground)" }}
                                     >
                                         <option value="all">All papers ({paperOptions.length})</option>
                                         {paperOptions.map((p) => (
@@ -917,88 +905,59 @@ export function ImportantQuestionsClient({
                                                 {p.name} ({p.count})
                                             </option>
                                         ))}
-                                    </select>
-
-                                    <input
-                                        type="search"
-                                        value={searchQuery}
-                                        onChange={(e) => setSearchQuery(e.target.value)}
-                                        placeholder="Search question, note, chapter…"
-                                        aria-label="Search important questions"
-                                        className="h-9 w-full rounded-lg border px-3 text-xs ui-field"
-                                        style={{ borderColor: "var(--border)", background: "var(--muted)", color: "var(--foreground)" }}
-                                    />
+                                    </SelectField>
                                 </div>
 
-                                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                                    <span className="opacity-70" aria-live="polite">
+                                {/* Footer row */}
+                                <div className="flex items-center justify-between gap-2 text-[11px] opacity-75">
+                                    <span aria-live="polite">
                                         Showing {filteredItems.length} of {studentScopedItems.length}
                                         {adminMode && studentFilter !== "all" ? ` (${allItems.length} total)` : ""}
                                     </span>
                                     {hasActiveFilters ? (
-                                        <button
-                                            type="button"
-                                            onClick={resetFilters}
-                                            className="inline-flex h-7 items-center rounded-full border px-2.5 text-[11px] ui-click"
-                                            style={{ borderColor: "var(--border)", background: "transparent" }}
-                                        >
-                                            Reset filters
-                                        </button>
+                                        <UiButton variant="ghost" size="xs" onClick={resetFilters}>
+                                            Reset
+                                        </UiButton>
                                     ) : null}
                                 </div>
-                            </section>
+                            </SurfaceCard>
 
                             {filteredItems.length === 0 ? (
-                                <div className="mt-6 rounded-2xl border p-6 text-center text-sm opacity-75" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+                                <SurfaceCard padding="lg" className="mt-5 text-center text-sm opacity-80">
                                     <div>No marked questions match your filters.</div>
-                                    <button
-                                        type="button"
-                                        onClick={resetFilters}
-                                        className={`${slimHeaderPillClassName} mt-3`}
-                                        style={getSlimHeaderPillStyle("accent")}
-                                    >
+                                    <UiButton variant="primary" size="sm" className="mt-3" onClick={resetFilters}>
                                         Reset filters
-                                    </button>
-                                </div>
+                                    </UiButton>
+                                </SurfaceCard>
                             ) : (
-                                <div className="mt-6 flex flex-col gap-6">
+                                <div className="mt-5 flex flex-col gap-5 sm:mt-6 sm:gap-6">
                                     {groups.map((group) => {
                                         const isCollapsed = Boolean(collapsedGroups[group.key]);
                                         return (
                                             <section key={group.key} className="min-w-0">
-                                                <div className="report-section-heading flex items-center justify-between gap-3">
-                                                    <div className="min-w-0">
-                                                        <h2 className="text-base sm:text-lg font-semibold break-words">
-                                                            {group.title}
-                                                            <span
-                                                                className="ml-2 inline-flex items-center rounded-full border px-2 py-0.5 align-middle text-[11px] font-medium"
-                                                                style={{ borderColor: "var(--border)", background: "var(--muted)" }}
-                                                            >
-                                                                {group.items.length}
-                                                            </span>
-                                                        </h2>
-                                                        {group.subtitle ? (
-                                                            <div className="text-xs opacity-65">{group.subtitle}</div>
-                                                        ) : null}
-                                                    </div>
-                                                    {groupBy !== "recent" ? (
-                                                        <button
-                                                            type="button"
+                                                <SectionHeader
+                                                    className="report-section-heading"
+                                                    title={group.title}
+                                                    count={group.items.length}
+                                                    subtitle={group.subtitle}
+                                                    action={groupBy !== "recent" ? (
+                                                        <UiButton
+                                                            variant="ghost"
+                                                            size="xs"
+                                                            className="report-print-controls"
                                                             onClick={() =>
                                                                 setCollapsedGroups((prev) => ({
                                                                     ...prev,
                                                                     [group.key]: !prev[group.key],
                                                                 }))
                                                             }
-                                                            className="report-print-controls inline-flex h-7 shrink-0 items-center rounded-full border px-2.5 text-[11px] ui-click"
-                                                            style={{ borderColor: "var(--border)", background: "var(--muted)" }}
                                                         >
                                                             {isCollapsed ? "Expand" : "Collapse"}
-                                                        </button>
+                                                        </UiButton>
                                                     ) : null}
-                                                </div>
+                                                />
 
-                                                <div className={`report-questions-list mt-3 grid min-w-0 grid-cols-1 gap-4 ${isCollapsed ? "hidden print:block" : ""}`}>
+                                                <div className={`report-questions-list mt-3 grid min-w-0 grid-cols-1 gap-3.5 sm:gap-4 ${isCollapsed ? "hidden print:block" : ""}`}>
                                                     {group.items.map((item) => {
                                                         const itemKey = `${item.studentId}::${item.questionId}`;
                                                         const answerVisible = showAnswers || Boolean(revealedIds[itemKey]);
@@ -1013,6 +972,11 @@ export function ImportantQuestionsClient({
                                                             : item.correct
                                                                 ? "text-green-600"
                                                                 : "text-red-600";
+                                                        const resultTone = !item.attempted
+                                                            ? "neutral"
+                                                            : item.correct
+                                                                ? "success"
+                                                                : "danger";
                                                         const timeSeconds = item.timeSpentSeconds ?? 0;
                                                         const timeClass = timeSeconds > 240
                                                             ? "text-red-500 font-medium"
@@ -1035,24 +999,19 @@ export function ImportantQuestionsClient({
                                                             : null;
 
                                                         return (
-                                                            <article
+                                                            <SurfaceCard
                                                                 key={itemKey}
-                                                                className="report-question-card box-border w-full min-w-0 max-w-full overflow-hidden rounded-xl border p-3 shadow-sm sm:p-4"
-                                                                style={{ borderColor: "rgba(245, 158, 11, 0.45)", background: "var(--card)" }}
+                                                                as="article"
+                                                                padding="sm"
+                                                                className="report-question-card box-border w-full max-w-full overflow-hidden shadow-sm sm:p-4"
+                                                                style={{ borderColor: "rgba(245, 158, 11, 0.45)" }}
                                                             >
                                                                 <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 text-xs">
                                                                     <div className="flex min-w-0 flex-wrap items-center gap-1.5 opacity-80">
                                                                         {adminMode ? (
-                                                                            <span
-                                                                                className="inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium"
-                                                                                style={{
-                                                                                    borderColor: "rgba(59, 130, 246, 0.45)",
-                                                                                    background: "rgba(59, 130, 246, 0.12)",
-                                                                                    opacity: 1,
-                                                                                }}
-                                                                            >
+                                                                            <Badge tone="accent" size="sm">
                                                                                 {item.studentName} (@{item.studentUsername})
-                                                                            </span>
+                                                                            </Badge>
                                                                         ) : null}
                                                                         <span className="font-medium">{item.subject}</span>
                                                                         <span aria-hidden="true">·</span>
@@ -1078,13 +1037,14 @@ export function ImportantQuestionsClient({
                                                                             Saved {formatDateTimeIST(item.updatedAt)}
                                                                         </span>
                                                                         {reportHref ? (
-                                                                            <Link
+                                                                            <UiLinkButton
                                                                                 href={reportHref}
-                                                                                className="report-print-controls inline-flex h-6 items-center rounded-full border px-2 text-[11px] ui-click"
-                                                                                style={{ borderColor: "var(--border)", background: "var(--muted)" }}
+                                                                                variant="secondary"
+                                                                                size="xs"
+                                                                                className="report-print-controls"
                                                                             >
                                                                                 Open report ↗
-                                                                            </Link>
+                                                                            </UiLinkButton>
                                                                         ) : null}
                                                                     </div>
                                                                 </div>
@@ -1109,7 +1069,7 @@ export function ImportantQuestionsClient({
                                                                             return (
                                                                                 <div
                                                                                     key={o.key}
-                                                                                    className={`report-option-card min-w-0 rounded border p-3${showCorrect ? " report-option-correct" : showSelectedWrong ? " report-option-selected" : ""}`}
+                                                                                    className={`report-option-card min-w-0 rounded-lg border p-3${showCorrect ? " report-option-correct" : showSelectedWrong ? " report-option-selected" : ""}`}
                                                                                     style={{
                                                                                         borderColor: showCorrect
                                                                                             ? "rgba(16,185,129,0.5)"
@@ -1139,26 +1099,12 @@ export function ImportantQuestionsClient({
                                                                                             {answerVisible && (selected || correct) ? (
                                                                                                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                                                                                                     {selected ? (
-                                                                                                        <span
-                                                                                                            className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${correct ? "text-emerald-400" : "text-red-400"}`}
-                                                                                                            style={{
-                                                                                                                borderColor: correct ? "rgba(16,185,129,0.5)" : "rgba(239,68,68,0.45)",
-                                                                                                                background: correct ? "rgba(16,185,129,0.12)" : "rgba(239,68,68,0.1)",
-                                                                                                            }}
-                                                                                                        >
+                                                                                                        <Badge tone={correct ? "success" : "danger"}>
                                                                                                             {adminMode ? `Marked by ${item.studentName}` : "Your pick"}
-                                                                                                        </span>
+                                                                                                        </Badge>
                                                                                                     ) : null}
                                                                                                     {correct && !selected ? (
-                                                                                                        <span
-                                                                                                            className="inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold text-emerald-400"
-                                                                                                            style={{
-                                                                                                                borderColor: "rgba(16,185,129,0.5)",
-                                                                                                                background: "rgba(16,185,129,0.12)",
-                                                                                                            }}
-                                                                                                        >
-                                                                                                            Correct answer
-                                                                                                        </span>
+                                                                                                        <Badge tone="success">Correct answer</Badge>
                                                                                                     ) : null}
                                                                                                 </div>
                                                                                             ) : null}
@@ -1182,23 +1128,7 @@ export function ImportantQuestionsClient({
                                                                                         {adminMode ? `${item.studentName} marked:` : "Your answer:"}
                                                                                     </span>
                                                                                     <span className="font-semibold">{formatAnswer(item.selectedAnswer)}</span>
-                                                                                    <span
-                                                                                        className={`inline-flex items-center rounded-full border px-1.5 py-0.5 text-[10px] font-semibold ${resultClass}`}
-                                                                                        style={{
-                                                                                            borderColor: !item.attempted
-                                                                                                ? "var(--border)"
-                                                                                                : item.correct
-                                                                                                    ? "rgba(16,185,129,0.5)"
-                                                                                                    : "rgba(239,68,68,0.45)",
-                                                                                            background: !item.attempted
-                                                                                                ? "transparent"
-                                                                                                : item.correct
-                                                                                                    ? "rgba(16,185,129,0.12)"
-                                                                                                    : "rgba(239,68,68,0.1)",
-                                                                                        }}
-                                                                                    >
-                                                                                        {resultLabel}
-                                                                                    </span>
+                                                                                    <Badge tone={resultTone}>{resultLabel}</Badge>
                                                                                 </div>
                                                                             ) : null}
                                                                             <div>
@@ -1233,22 +1163,19 @@ export function ImportantQuestionsClient({
                                                                     </div>
                                                                 ) : (
                                                                     <div className="report-print-controls mt-3">
-                                                                        <button
-                                                                            type="button"
+                                                                        <UiButton
+                                                                            variant="secondary"
+                                                                            size="sm"
+                                                                            style={{ borderColor: "rgba(16,185,129,0.5)", background: "rgba(16,185,129,0.1)" }}
                                                                             onClick={() =>
                                                                                 setRevealedIds((prev) => ({
                                                                                     ...prev,
                                                                                     [itemKey]: true,
                                                                                 }))
                                                                             }
-                                                                            className="inline-flex h-8 items-center rounded-full border px-3 text-xs font-medium ui-click"
-                                                                            style={{
-                                                                                borderColor: "rgba(16,185,129,0.5)",
-                                                                                background: "rgba(16,185,129,0.1)",
-                                                                            }}
                                                                         >
                                                                             Reveal answer
-                                                                        </button>
+                                                                        </UiButton>
                                                                     </div>
                                                                 )}
 
@@ -1263,35 +1190,33 @@ export function ImportantQuestionsClient({
                                                                         <div className="text-xs font-semibold text-amber-400">★ Your note</div>
                                                                         <div className="report-print-controls flex items-center gap-1.5">
                                                                             {!isEditing ? (
-                                                                                <button
-                                                                                    type="button"
+                                                                                <UiButton
+                                                                                    variant="warning"
+                                                                                    size="xs"
                                                                                     disabled={isBusy}
                                                                                     onClick={() => {
                                                                                         setEditingNoteKey(itemKey);
                                                                                         setDraftNote(item.note ?? "");
                                                                                         setActionError(null);
                                                                                     }}
-                                                                                    className="inline-flex h-7 items-center rounded-full border px-2.5 text-[11px] ui-click"
-                                                                                    style={{ borderColor: "rgba(245, 158, 11, 0.45)", background: "var(--card)" }}
                                                                                 >
                                                                                     {item.note ? "Edit note" : "Add note"}
-                                                                                </button>
+                                                                                </UiButton>
                                                                             ) : null}
-                                                                            <button
-                                                                                type="button"
+                                                                            <UiButton
+                                                                                variant="danger"
+                                                                                size="xs"
                                                                                 disabled={isBusy}
                                                                                 onClick={() => void removeMark(item)}
-                                                                                className="inline-flex h-7 items-center rounded-full border px-2.5 text-[11px] text-red-400 ui-click"
-                                                                                style={{ borderColor: "rgba(239, 68, 68, 0.35)", background: "transparent" }}
                                                                             >
                                                                                 Remove
-                                                                            </button>
+                                                                            </UiButton>
                                                                         </div>
                                                                     </div>
 
                                                                     {isEditing ? (
                                                                         <div className="report-print-controls mt-2">
-                                                                            <textarea
+                                                                            <NoteTextarea
                                                                                 rows={3}
                                                                                 maxLength={4000}
                                                                                 autoFocus
@@ -1305,35 +1230,27 @@ export function ImportantQuestionsClient({
                                                                                     }
                                                                                 }}
                                                                                 placeholder="Write your custom note (formula, mistake, trick, shortcut…)"
-                                                                                className="w-full resize-y rounded-lg border px-3 py-2 text-xs leading-relaxed ui-field sm:text-sm"
-                                                                                style={{ borderColor: "var(--border)", background: "var(--card)", color: "var(--foreground)" }}
                                                                             />
                                                                             <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
-                                                                                <button
-                                                                                    type="button"
+                                                                                <UiButton
+                                                                                    variant="ghost"
+                                                                                    size="sm"
                                                                                     disabled={isBusy}
                                                                                     onClick={() => {
                                                                                         setEditingNoteKey(null);
                                                                                         setDraftNote("");
                                                                                     }}
-                                                                                    className="inline-flex h-8 items-center rounded-full border px-3 text-xs ui-click"
-                                                                                    style={{ borderColor: "var(--border)", background: "transparent" }}
                                                                                 >
                                                                                     Cancel
-                                                                                </button>
-                                                                                <button
-                                                                                    type="button"
+                                                                                </UiButton>
+                                                                                <UiButton
+                                                                                    variant="primary"
+                                                                                    size="sm"
                                                                                     disabled={isBusy}
                                                                                     onClick={() => void saveNote(item)}
-                                                                                    className="inline-flex h-8 items-center rounded-full border px-3 text-xs font-semibold ui-click"
-                                                                                    style={{
-                                                                                        borderColor: "rgba(59, 130, 246, 0.55)",
-                                                                                        background: "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))",
-                                                                                        color: "#e0f2fe",
-                                                                                    }}
                                                                                 >
                                                                                     {isBusy ? "Saving…" : "Save note"}
-                                                                                </button>
+                                                                                </UiButton>
                                                                             </div>
                                                                         </div>
                                                                     ) : item.note ? (
@@ -1344,7 +1261,7 @@ export function ImportantQuestionsClient({
                                                                         <p className="mt-1 text-xs opacity-60">No note added yet.</p>
                                                                     )}
                                                                 </div>
-                                                            </article>
+                                                            </SurfaceCard>
                                                         );
                                                     })}
                                                 </div>
@@ -1358,74 +1275,63 @@ export function ImportantQuestionsClient({
                 </main>
 
                 {removedUndo ? (
-                    <div
-                        className="report-print-controls fixed inset-x-3 bottom-4 z-50 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl border p-3 shadow-2xl backdrop-blur-md"
+                    <SurfaceCard
+                        padding="sm"
+                        className="report-print-controls fixed inset-x-3 bottom-4 z-50 mx-auto flex max-w-md items-center justify-between gap-3 shadow-2xl backdrop-blur-md"
                         style={{
-                            borderColor: "var(--border)",
                             background: "color-mix(in srgb, var(--card) 95%, transparent)",
                             bottom: "calc(1rem + env(safe-area-inset-bottom))",
                         }}
-                        role="status"
                     >
-                        <div className="min-w-0 truncate text-xs">
+                        <div className="min-w-0 truncate text-xs" role="status">
                             Removed from Important Questions.
                         </div>
                         <div className="flex shrink-0 items-center gap-1.5">
-                            <button
-                                type="button"
-                                onClick={() => void undoRemove()}
-                                className={slimHeaderPillClassName}
-                                style={getSlimHeaderPillStyle("accent")}
-                            >
+                            <UiButton variant="primary" size="sm" onClick={() => void undoRemove()}>
                                 Undo
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setRemovedUndo(null)}
+                            </UiButton>
+                            <UiButton
+                                variant="secondary"
+                                size="sm"
+                                className="h-8 w-8 px-0"
                                 aria-label="Dismiss notification"
-                                className="inline-flex h-8 w-8 items-center justify-center rounded-full border text-xs ui-click"
-                                style={{ borderColor: "var(--border)", background: "var(--muted)" }}
+                                onClick={() => setRemovedUndo(null)}
                             >
                                 ×
-                            </button>
+                            </UiButton>
                         </div>
-                    </div>
+                    </SurfaceCard>
                 ) : null}
 
                 {mobilePdfReady ? (
-                    <div
-                        className="report-print-controls fixed inset-x-3 bottom-4 z-50 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl border p-3 shadow-2xl backdrop-blur-md"
+                    <SurfaceCard
+                        padding="sm"
+                        className="report-print-controls fixed inset-x-3 bottom-4 z-50 mx-auto flex max-w-md items-center justify-between gap-3 shadow-2xl backdrop-blur-md"
                         style={{
                             borderColor: "rgba(59, 130, 246, 0.55)",
                             background: "color-mix(in srgb, var(--card) 95%, transparent)",
                             bottom: "calc(1rem + env(safe-area-inset-bottom))",
                         }}
-                        role="status"
                     >
-                        <div className="min-w-0 text-xs leading-snug">
+                        <div className="min-w-0 text-xs leading-snug" role="status">
                             <div className="font-semibold">PDF ready to download</div>
                             <div className="opacity-75">Tap Open PDF, then choose Save as PDF.</div>
                         </div>
                         <div className="flex shrink-0 items-center gap-1.5">
-                            <button
-                                type="button"
-                                onClick={triggerPrintNow}
-                                className={slimHeaderPillClassName}
-                                style={getSlimHeaderPillStyle("accent")}
-                            >
+                            <UiButton variant="primary" size="sm" onClick={triggerPrintNow}>
                                 Open PDF
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setMobilePdfReady(false)}
+                            </UiButton>
+                            <UiButton
+                                variant="secondary"
+                                size="sm"
+                                className="h-8 w-8 px-0"
                                 aria-label="Dismiss PDF notice"
-                                className="inline-flex h-8 w-8 items-center justify-center rounded-full border text-xs ui-click"
-                                style={{ borderColor: "var(--border)", background: "var(--muted)" }}
+                                onClick={() => setMobilePdfReady(false)}
                             >
                                 ×
-                            </button>
+                            </UiButton>
                         </div>
-                    </div>
+                    </SurfaceCard>
                 ) : null}
             </div>
         </MathJaxContext>
