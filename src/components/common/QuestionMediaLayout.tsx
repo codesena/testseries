@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { optimizeImageDelivery } from "@/lib/image-delivery";
 import { svgSourceToDataUrl } from "@/lib/svg";
+import { useResolvedTheme } from "@/lib/use-theme";
 import styles from "./QuestionMediaLayout.module.css";
 
 export type MediaImageVariant = "question" | "option" | "inline";
@@ -36,14 +37,27 @@ export function MediaImageGroup({
     className = "",
     onImageAspectRatio,
 }: MediaImageGroupProps) {
-    const urls = cleanUrls(imageUrls);
-    const images = [
-        ...urls.map((url) => ({ key: url, src: optimizeImageDelivery(url) })),
-        ...imageSvgs.flatMap((svg, index) => {
-            const src = svgSourceToDataUrl(svg);
-            return src ? [{ key: `svg:${index}`, src }] : [];
-        }),
-    ];
+    const resolvedTheme = useResolvedTheme();
+    const images = useMemo(() => {
+        const urls = cleanUrls(imageUrls);
+        return [
+            ...urls.map((url) => ({
+                key: url,
+                src: optimizeImageDelivery(url),
+                printSrc: undefined as string | undefined,
+            })),
+            ...imageSvgs.flatMap((svg, index) => {
+                const src = svgSourceToDataUrl(svg, resolvedTheme);
+                if (!src) return [];
+                const lightSrc = resolvedTheme === "dark" ? svgSourceToDataUrl(svg, "light") : null;
+                return [{
+                    key: `svg:${index}`,
+                    src,
+                    printSrc: lightSrc && lightSrc !== src ? lightSrc : undefined,
+                }];
+            }),
+        ];
+    }, [imageUrls, imageSvgs, resolvedTheme]);
     const [imageRatios, setImageRatios] = useState<Record<string, number>>({});
     const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
     const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -121,6 +135,7 @@ export function MediaImageGroup({
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img
                                     src={image.src}
+                                    data-svg-light-src={image.printSrc}
                                     alt={`${altBase} ${index + 1}`}
                                     className={styles.image}
                                     loading="lazy"
@@ -133,6 +148,7 @@ export function MediaImageGroup({
                             /* eslint-disable-next-line @next/next/no-img-element */
                             <img
                                 src={image.src}
+                                data-svg-light-src={image.printSrc}
                                 alt={`${altBase} ${index + 1}`}
                                 className={styles.image}
                                 loading="lazy"

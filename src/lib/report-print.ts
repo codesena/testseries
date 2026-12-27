@@ -89,11 +89,42 @@ export function preloadReportAssets(rootSelector = ".report-print-root"): void {
     }
 }
 
+/** Swap dark-themed SVG <img> sources to their precomputed light variants before printing. */
+export function applyLightSvgsForPrint(root?: ParentNode): void {
+    if (typeof document === "undefined") return;
+    const images = (root ?? document).querySelectorAll<HTMLImageElement>("img[data-svg-light-src]");
+    for (const image of images) {
+        const lightSrc = image.dataset.svgLightSrc;
+        if (!lightSrc) continue;
+        const currentSrc = image.getAttribute("src") ?? "";
+        if (currentSrc !== lightSrc) {
+            if (!image.dataset.svgScreenSrc) {
+                image.dataset.svgScreenSrc = currentSrc;
+            }
+            image.src = lightSrc;
+        }
+    }
+}
+
+/** Restore screen-themed SVG <img> sources after the print dialog closes. */
+export function restoreScreenSvgsAfterPrint(root?: ParentNode): void {
+    if (typeof document === "undefined") return;
+    const images = (root ?? document).querySelectorAll<HTMLImageElement>("img[data-svg-screen-src]");
+    for (const image of images) {
+        const screenSrc = image.dataset.svgScreenSrc;
+        if (image.dataset.svgLightSrc && screenSrc) {
+            image.src = screenSrc;
+        }
+        delete image.dataset.svgScreenSrc;
+    }
+}
+
 /** Wait until report media, fonts, and math are ready for browser printing. Never blocks indefinitely on broken assets or SVG decode quirks. */
 export async function prepareReportForPrint(rootSelector = ".report-print-root"): Promise<void> {
     const root = document.querySelector<HTMLElement>(rootSelector);
     if (!root) throw new Error("The report content is not ready to print.");
 
+    applyLightSvgsForPrint(root);
     const images = Array.from(root.querySelectorAll<HTMLImageElement>("img"));
     await waitForImages(images, 12_000);
 

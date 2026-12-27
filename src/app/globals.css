@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 :root {
+  color-scheme: light;
   --background: #ffffff;
   --foreground: #171717;
   --muted: #f3f4f6;
@@ -20,6 +21,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
+    color-scheme: dark;
     --background: #212121;
     --foreground: #ececec;
     --muted: #303030;
@@ -30,6 +32,7 @@
 }
 
 html[data-theme="light"] {
+  color-scheme: light;
   --background: #ffffff;
   --foreground: #171717;
   --muted: #f3f4f6;
@@ -39,6 +42,7 @@ html[data-theme="light"] {
 }
 
 html[data-theme="dark"] {
+  color-scheme: dark;
   --background: #212121;
   --foreground: #ececec;
   --muted: #303030;

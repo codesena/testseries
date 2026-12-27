@@ -28,7 +28,7 @@ import {
     UiLinkButton,
 } from "@/components/ui";
 import { formatDateTimeIST } from "@/lib/time";
-import { areReportAssetsReady, preloadReportAssets, prepareReportForPrint } from "@/lib/report-print";
+import { applyLightSvgsForPrint, areReportAssetsReady, preloadReportAssets, prepareReportForPrint } from "@/lib/report-print";
 
 const mathjaxConfig = {
     options: {
@@ -456,6 +456,7 @@ export function ImportantQuestionsClient({
     function triggerPrintNow() {
         setMobilePdfReady(false);
         flashExportMsg("Opening print dialog… Choose Save as PDF.");
+        applyLightSvgsForPrint();
         window.print();
     }
 

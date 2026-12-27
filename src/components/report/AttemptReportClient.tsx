@@ -16,7 +16,7 @@ import { ThemeIconToggle } from "@/components/home/ThemeIconToggle";
 import { Badge, NoteTextarea, UiButton, UiLinkButton } from "@/components/ui";
 import { formatDateTimeIST } from "@/lib/time";
 import { QuestionReportFilterBar, type ReportQuestionFilterValue } from "@/components/report/QuestionReportFilterBar";
-import { areReportAssetsReady, preloadReportAssets, prepareReportForPrint } from "@/lib/report-print";
+import { applyLightSvgsForPrint, areReportAssetsReady, preloadReportAssets, prepareReportForPrint } from "@/lib/report-print";
 import { ReportedIssues, type ReportedIssue } from "@/components/report/ReportedIssues";
 import { ReportQuestionEditorButton } from "@/components/admin/ReportQuestionEditorButton";
 
@@ -431,6 +431,7 @@ export function AttemptReportClient({
     function triggerPrintNow() {
         setMobilePdfReady(false);
         flashExportMsg("Opening print dialog… Choose Save as PDF.");
+        applyLightSvgsForPrint();
         window.print();
     }
 
