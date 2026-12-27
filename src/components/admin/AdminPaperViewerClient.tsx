@@ -138,6 +138,13 @@ function asStringArray(value: unknown): string[] {
     return value.map(String).map((v) => v.trim()).filter(Boolean);
 }
 
+const EMPTY_OPTION_RENDER: Record<"A" | "B" | "C" | "D", boolean> = {
+    A: false,
+    B: false,
+    C: false,
+    D: false,
+};
+
 function coerceMarkingScheme(raw: unknown): PaperQuestion["markingSchemeType"] | null {
     return raw === "MAINS_SINGLE" ||
         raw === "MAINS_NUMERICAL" ||
@@ -175,8 +182,16 @@ export function AdminPaperViewerClient({
     const [paperJsonOpen, setPaperJsonOpen] = useState(false);
     const [subjectFilter, setSubjectFilter] = useState<string>("all");
     const [onlyWithIssues, setOnlyWithIssues] = useState(false);
-    const [editUiMode, setEditUiMode] = useState<"json" | "form">("json");
-    const [livePreview, setLivePreview] = useState(true);
+    const [editUiMode, setEditUiMode] = useState<"json" | "form">("form");
+    const [livePreview, setLivePreview] = useState(false);
+    const [renderQuestionPreview, setRenderQuestionPreview] = useState(false);
+    const [renderOptionPreview, setRenderOptionPreview] = useState<Record<"A" | "B" | "C" | "D", boolean>>(() => ({ ...EMPTY_OPTION_RENDER }));
+
+    function resetEditorPreviewState() {
+        setLivePreview(false);
+        setRenderQuestionPreview(false);
+        setRenderOptionPreview({ ...EMPTY_OPTION_RENDER });
+    }
     const [editError, setEditError] = useState<string | null>(null);
     const [editSuccess, setEditSuccess] = useState<string | null>(null);
     const [editRaw, setEditRaw] = useState("");
@@ -250,7 +265,8 @@ export function AdminPaperViewerClient({
             setEditError(null);
             setEditSuccess(null);
             setEditRaw("");
-            setEditUiMode("json");
+            setEditUiMode("form");
+            resetEditorPreviewState();
         }
     }, [mode]);
 
@@ -462,7 +478,8 @@ export function AdminPaperViewerClient({
         }
 
         setEditOpenForQuestionId(questionId);
-        setEditUiMode("json");
+        setEditUiMode("form");
+        resetEditorPreviewState();
         setEditError(null);
         setEditSuccess(null);
         setEditRaw("");
@@ -545,7 +562,8 @@ export function AdminPaperViewerClient({
             setEditError(null);
             setEditSuccess(null);
             setEditRaw("");
-            setEditUiMode("json");
+            setEditUiMode("form");
+            resetEditorPreviewState();
             window.setTimeout(() => scrollToQuestionCard(savedQuestionId), 0);
         } catch (e) {
             setEditError(e instanceof Error ? e.message : "Failed to save question");
@@ -876,7 +894,7 @@ export function AdminPaperViewerClient({
                             const isNumericalEditQuestion = editPayload
                                 ? editPayload.markingSchemeType === "MAINS_NUMERICAL" || editPayload.markingSchemeType === "ADV_NAT"
                                 : false;
-                            const editScheme = editPayload ? coerceMarkingScheme(editPayload.markingSchemeType) : null;
+                            const editScheme = editPayload ? (coerceMarkingScheme(editPayload.markingSchemeType) ?? q.markingSchemeType) : null;
                             const display: PaperQuestion = isEditing && livePreview && editPayload && editScheme
                                 ? {
                                     ...q,
@@ -1061,50 +1079,54 @@ export function AdminPaperViewerClient({
                                         </div>
                                     ) : null}
 
-                                    <div className="mt-4 text-base leading-relaxed">
-                                        <QuestionContent text={display.questionText} imageUrls={display.imageUrls} imageSvg={display.imageSvg} />
-                                    </div>
-
-                                    <div className="mt-4 grid min-w-0 gap-2 sm:grid-cols-2">
-                                        {display.markingSchemeType === "MAINS_NUMERICAL" || display.markingSchemeType === "ADV_NAT" ? (
-                                            <div className="rounded border p-3 text-sm" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
-                                                Correct answer: <span className="font-medium">{formatAnswer(display.correctAnswer)}</span>
+                                    {!(isEditing && mode === "edit") ? (
+                                        <>
+                                            <div className="mt-4 text-base leading-relaxed">
+                                                <QuestionContent text={display.questionText} imageUrls={display.imageUrls} imageSvg={display.imageSvg} />
                                             </div>
-                                        ) : (
-                                            display.options.map((o) => {
-                                                const optionImageUrls = o.imageUrl ? splitUrlList(o.imageUrl) : [];
-                                                const correct = isCorrectOption(display.markingSchemeType, display.correctAnswer, o.key);
 
-                                                return (
-                                                    <div
-                                                        key={o.key}
-                                                        className={`min-w-0 rounded-lg border p-3 ${correct ? "ring-1 ring-emerald-500" : ""}`}
-                                                        style={{ borderColor: "var(--border)", background: "var(--card)" }}
-                                                    >
-                                                        <div className="flex items-start gap-3">
-                                                            <div className="text-xs font-mono opacity-70">{o.key}.</div>
-                                                            <div className="min-w-0 flex-1 text-sm leading-relaxed">
-                                                                {o.text || o.imageSvg ? <OptionContent text={o.text} imageSvg={o.imageSvg} /> : null}
-
-                                                                {optionImageUrls.length ? (
-                                                                    <MediaImageGroup
-                                                                        imageUrls={optionImageUrls}
-                                                                        altBase={`Option ${o.key}`}
-                                                                        variant="option"
-                                                                        maxImageHeight={320}
-                                                                        className="mt-2"
-                                                                    />
-                                                                ) : null}
-                                                            </div>
-                                                            {correct ? (
-                                                                <div className="text-xs text-emerald-500 font-medium shrink-0">Correct</div>
-                                                            ) : null}
-                                                        </div>
+                                            <div className="mt-4 grid min-w-0 gap-2 sm:grid-cols-2">
+                                                {display.markingSchemeType === "MAINS_NUMERICAL" || display.markingSchemeType === "ADV_NAT" ? (
+                                                    <div className="rounded border p-3 text-sm" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+                                                        Correct answer: <span className="font-medium">{formatAnswer(display.correctAnswer)}</span>
                                                     </div>
-                                                );
-                                            })
-                                        )}
-                                    </div>
+                                                ) : (
+                                                    display.options.map((o) => {
+                                                        const optionImageUrls = o.imageUrl ? splitUrlList(o.imageUrl) : [];
+                                                        const correct = isCorrectOption(display.markingSchemeType, display.correctAnswer, o.key);
+
+                                                        return (
+                                                            <div
+                                                                key={o.key}
+                                                                className={`min-w-0 rounded-lg border p-3 ${correct ? "ring-1 ring-emerald-500" : ""}`}
+                                                                style={{ borderColor: "var(--border)", background: "var(--card)" }}
+                                                            >
+                                                                <div className="flex items-start gap-3">
+                                                                    <div className="text-xs font-mono opacity-70">{o.key}.</div>
+                                                                    <div className="min-w-0 flex-1 text-sm leading-relaxed">
+                                                                        {o.text || o.imageSvg ? <OptionContent text={o.text} imageSvg={o.imageSvg} /> : null}
+
+                                                                        {optionImageUrls.length ? (
+                                                                            <MediaImageGroup
+                                                                                imageUrls={optionImageUrls}
+                                                                                altBase={`Option ${o.key}`}
+                                                                                variant="option"
+                                                                                maxImageHeight={320}
+                                                                                className="mt-2"
+                                                                            />
+                                                                        ) : null}
+                                                                    </div>
+                                                                    {correct ? (
+                                                                        <div className="text-xs text-emerald-500 font-medium shrink-0">Correct</div>
+                                                                    ) : null}
+                                                                </div>
+                                                            </div>
+                                                        );
+                                                    })
+                                                )}
+                                            </div>
+                                        </>
+                                    ) : null}
 
                                     {isEditing && mode === "edit" ? (
                                         <div
@@ -1121,25 +1143,12 @@ export function AdminPaperViewerClient({
                                                 <div>
                                                     <div className="text-sm font-semibold">Edit Q{q.index} (JSON &amp; SVG)</div>
                                                     <div className="text-[11px] opacity-70">
-                                                        Paste question JSON or inject raw &lt;svg&gt; diagrams. Changes preview live above; press Ctrl/Cmd+S to save.
+                                                        Edit fields &amp; inline &lt;svg&gt; diagrams or switch to JSON / Code. Saved changes render on save; toggle Live render to preview in real time (Ctrl/Cmd+S to save).
                                                     </div>
                                                 </div>
 
                                                 <div className="flex flex-wrap items-center gap-2">
                                                     <div className="inline-flex rounded-full border p-0.5" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
-                                                        <button
-                                                            type="button"
-                                                            className="inline-flex items-center justify-center h-7 rounded-full px-3 text-xs font-medium ui-click"
-                                                            style={{
-                                                                border: "1px solid transparent",
-                                                                background: editUiMode === "json" ? "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))" : "transparent",
-                                                                color: editUiMode === "json" ? "#e0f2fe" : "inherit",
-                                                            }}
-                                                            onClick={() => setEditUiMode("json")}
-                                                            disabled={loadingEdit || savingEdit}
-                                                        >
-                                                            JSON / Code
-                                                        </button>
                                                         <button
                                                             type="button"
                                                             className="inline-flex items-center justify-center h-7 rounded-full px-3 text-xs font-medium ui-click"
@@ -1153,18 +1162,90 @@ export function AdminPaperViewerClient({
                                                         >
                                                             SVG &amp; Fields
                                                         </button>
+                                                        <button
+                                                            type="button"
+                                                            className="inline-flex items-center justify-center h-7 rounded-full px-3 text-xs font-medium ui-click"
+                                                            style={{
+                                                                border: "1px solid transparent",
+                                                                background: editUiMode === "json" ? "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))" : "transparent",
+                                                                color: editUiMode === "json" ? "#e0f2fe" : "inherit",
+                                                            }}
+                                                            onClick={() => setEditUiMode("json")}
+                                                            disabled={loadingEdit || savingEdit}
+                                                        >
+                                                            JSON / Code
+                                                        </button>
                                                     </div>
 
                                                     <button
                                                         type="button"
-                                                        className="inline-flex h-8 items-center rounded-full border px-2.5 text-[11px] ui-click"
-                                                        style={{ borderColor: "var(--border)", background: livePreview ? "var(--card)" : "transparent" }}
+                                                        className="inline-flex h-8 items-center rounded-full border px-2.5 text-[11px] font-medium ui-click"
+                                                        style={livePreview
+                                                            ? {
+                                                                borderColor: "rgba(59, 130, 246, 0.55)",
+                                                                background: "rgba(37, 99, 235, 0.16)",
+                                                                color: "inherit",
+                                                            }
+                                                            : { borderColor: "var(--border)", background: "var(--card)" }}
                                                         onClick={() => setLivePreview((v) => !v)}
                                                     >
-                                                        Live preview: {livePreview ? "On" : "Off"}
+                                                        Live render: {livePreview ? "On" : "Off"}
                                                     </button>
                                                 </div>
                                             </div>
+
+                                            {livePreview && editPayload && editScheme ? (
+                                                <div
+                                                    className="mt-3 rounded-xl border p-3 sm:p-4"
+                                                    style={{ borderColor: "rgba(59, 130, 246, 0.45)", background: "var(--card)" }}
+                                                >
+                                                    <div className="mb-2 flex items-center justify-between gap-2 text-[11px] opacity-75">
+                                                        <span className="font-semibold">Real-time preview</span>
+                                                        <span>Updates as you edit</span>
+                                                    </div>
+                                                    <div className="text-base leading-relaxed">
+                                                        <QuestionContent text={display.questionText} imageUrls={display.imageUrls} imageSvg={display.imageSvg} />
+                                                    </div>
+                                                    <div className="mt-3 grid min-w-0 gap-2 sm:grid-cols-2">
+                                                        {display.markingSchemeType === "MAINS_NUMERICAL" || display.markingSchemeType === "ADV_NAT" ? (
+                                                            <div className="rounded border p-3 text-sm" style={{ borderColor: "var(--border)", background: "var(--muted)" }}>
+                                                                Correct answer: <span className="font-medium">{formatAnswer(display.correctAnswer)}</span>
+                                                            </div>
+                                                        ) : (
+                                                            display.options.map((o) => {
+                                                                const optionImageUrls = o.imageUrl ? splitUrlList(o.imageUrl) : [];
+                                                                const correct = isCorrectOption(display.markingSchemeType, display.correctAnswer, o.key);
+                                                                return (
+                                                                    <div
+                                                                        key={`preview-${o.key}`}
+                                                                        className={`min-w-0 rounded-lg border p-3 ${correct ? "ring-1 ring-emerald-500" : ""}`}
+                                                                        style={{ borderColor: "var(--border)", background: "var(--muted)" }}
+                                                                    >
+                                                                        <div className="flex items-start gap-3">
+                                                                            <div className="text-xs font-mono opacity-70">{o.key}.</div>
+                                                                            <div className="min-w-0 flex-1 text-sm leading-relaxed">
+                                                                                {o.text || o.imageSvg ? <OptionContent text={o.text} imageSvg={o.imageSvg} /> : null}
+                                                                                {optionImageUrls.length ? (
+                                                                                    <MediaImageGroup
+                                                                                        imageUrls={optionImageUrls}
+                                                                                        altBase={`Option ${o.key}`}
+                                                                                        variant="option"
+                                                                                        maxImageHeight={320}
+                                                                                        className="mt-2"
+                                                                                    />
+                                                                                ) : null}
+                                                                            </div>
+                                                                            {correct ? (
+                                                                                <div className="text-xs text-emerald-500 font-medium shrink-0">Correct</div>
+                                                                            ) : null}
+                                                                        </div>
+                                                                    </div>
+                                                                );
+                                                            })
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            ) : null}
 
                                             {editUiMode === "json" ? (
                                                 <div className="mt-3 grid gap-2.5">
@@ -1228,6 +1309,13 @@ export function AdminPaperViewerClient({
                                                         placeholder={loadingEdit ? "Loading question JSON..." : "Paste question JSON here"}
                                                     />
                                                 </div>
+                                            ) : loadingEdit ? (
+                                                <div
+                                                    className="mt-3 rounded-xl border p-4 text-center text-xs opacity-75"
+                                                    style={{ borderColor: "var(--border)", background: "var(--card)" }}
+                                                >
+                                                    Loading question fields &amp; SVG…
+                                                </div>
                                             ) : editPayload ? (
                                                 <div className="mt-3 grid gap-3">
                                                     <div className="grid min-w-0 gap-2 sm:grid-cols-3">
@@ -1287,150 +1375,251 @@ export function AdminPaperViewerClient({
                                                         </label>
                                                     </div>
 
-                                                    <label className="block">
-                                                        <div className="text-xs opacity-70">Question text (supports LaTeX)</div>
-                                                        <textarea
-                                                            className="mt-1 w-full min-w-0 min-h-[88px] rounded-lg border px-2.5 py-2 bg-transparent ui-field text-sm"
-                                                            style={{ borderColor: "var(--border)", background: "var(--card)" }}
-                                                            value={typeof editPayload.questionText === "string" ? editPayload.questionText : ""}
-                                                            onChange={(e) => updateEditPayload((payload) => { payload.questionText = e.target.value; })}
-                                                            disabled={loadingEdit || savingEdit}
-                                                        />
-                                                    </label>
-
                                                     <div className="rounded-xl border p-3" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
                                                         <div className="flex flex-wrap items-center justify-between gap-2">
-                                                            <div className="text-xs font-medium">
-                                                                Question SVG (<code className="text-[11px]">imageSvg</code>)
-                                                                {typeof editPayload.imageSvg === "string" && editPayload.imageSvg.trim() ? (
-                                                                    <span className="ml-2 opacity-70">{formatSvgByteSize(editPayload.imageSvg)} / 250 KB</span>
-                                                                ) : null}
-                                                            </div>
-                                                            <div className="flex items-center gap-1.5">
-                                                                <button
-                                                                    type="button"
-                                                                    className="inline-flex h-7 items-center rounded-full border px-2.5 text-[11px] ui-click"
-                                                                    style={{ borderColor: "var(--border)", background: "var(--muted)" }}
-                                                                    onClick={() => void pasteSvgToField("question")}
-                                                                    disabled={loadingEdit || savingEdit}
-                                                                >
-                                                                    Paste SVG
-                                                                </button>
-                                                                {typeof editPayload.imageSvg === "string" && editPayload.imageSvg.trim() ? (
-                                                                    <button
-                                                                        type="button"
-                                                                        className="inline-flex h-7 items-center rounded-full border px-2.5 text-[11px] ui-click"
-                                                                        style={{ borderColor: "rgba(239,68,68,0.45)", background: "transparent" }}
-                                                                        onClick={() => updateEditPayload((payload) => { payload.imageSvg = null; })}
-                                                                        disabled={loadingEdit || savingEdit}
-                                                                    >
-                                                                        Clear SVG
-                                                                    </button>
-                                                                ) : null}
-                                                            </div>
+                                                            <div className="text-xs font-medium">Question (LaTeX &amp; SVG)</div>
+                                                            <button
+                                                                type="button"
+                                                                className="inline-flex h-7 items-center rounded-full border px-2.5 text-[11px] font-medium ui-click"
+                                                                style={renderQuestionPreview
+                                                                    ? {
+                                                                        borderColor: "rgba(59, 130, 246, 0.55)",
+                                                                        background: "rgba(37, 99, 235, 0.16)",
+                                                                        color: "inherit",
+                                                                    }
+                                                                    : { borderColor: "var(--border)", background: "var(--muted)" }}
+                                                                onClick={() => setRenderQuestionPreview((v) => !v)}
+                                                            >
+                                                                Render question: {renderQuestionPreview ? "On" : "Off"}
+                                                            </button>
                                                         </div>
-                                                        <textarea
-                                                            className="mt-2 w-full min-w-0 min-h-[120px] rounded-lg border px-2.5 py-2 font-mono text-xs ui-field"
-                                                            style={{ borderColor: "var(--border)", background: "var(--background)", color: "var(--foreground)" }}
-                                                            value={typeof editPayload.imageSvg === "string" ? editPayload.imageSvg : ""}
-                                                            onChange={(e) => {
-                                                                const extracted = extractSvgMarkup(e.target.value);
-                                                                updateEditPayload((payload) => { payload.imageSvg = extracted || null; });
-                                                            }}
-                                                            disabled={loadingEdit || savingEdit}
-                                                            placeholder="Paste one self-contained <svg>...</svg> diagram here (up to 250 KB)"
-                                                            spellCheck={false}
-                                                        />
-                                                        {editLegacyQuestionUrls.length > 0 ? (
-                                                            <div className="mt-2.5 rounded-lg border p-2.5 text-xs" style={{ borderColor: "var(--border)", background: "var(--muted)" }}>
-                                                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                                                    <span className="opacity-75">
-                                                                        Legacy image{editLegacyQuestionUrls.length === 1 ? "" : "s"} from older paper ({editLegacyQuestionUrls.length}) — image upload is closed
-                                                                    </span>
+
+                                                        <label className="mt-2 block">
+                                                            <div className="text-xs opacity-70">Question text (supports LaTeX)</div>
+                                                            <textarea
+                                                                className="mt-1 w-full min-w-0 min-h-[104px] resize-y rounded-lg border px-2.5 py-2 bg-transparent ui-field text-sm"
+                                                                style={{ borderColor: "var(--border)", background: "var(--background)", color: "var(--foreground)" }}
+                                                                value={typeof editPayload.questionText === "string" ? editPayload.questionText : ""}
+                                                                onChange={(e) => updateEditPayload((payload) => { payload.questionText = e.target.value; })}
+                                                                disabled={loadingEdit || savingEdit}
+                                                            />
+                                                        </label>
+
+                                                        <div className="mt-3 rounded-lg border p-2.5" style={{ borderColor: "var(--border)", background: "var(--muted)" }}>
+                                                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                                                <div className="text-xs font-medium">
+                                                                    Question SVG (<code className="text-[11px]">imageSvg</code>)
+                                                                    {typeof editPayload.imageSvg === "string" && editPayload.imageSvg.trim() ? (
+                                                                        <span className="ml-2 opacity-70">{formatSvgByteSize(editPayload.imageSvg)} / 250 KB</span>
+                                                                    ) : null}
+                                                                </div>
+                                                                <div className="flex items-center gap-1.5">
                                                                     <button
                                                                         type="button"
                                                                         className="inline-flex h-7 items-center rounded-full border px-2.5 text-[11px] ui-click"
-                                                                        style={{ borderColor: "rgba(239,68,68,0.45)", background: "var(--card)" }}
-                                                                        onClick={() => updateEditPayload((payload) => { payload.imageUrls = []; })}
+                                                                        style={{ borderColor: "var(--border)", background: "var(--card)" }}
+                                                                        onClick={() => void pasteSvgToField("question")}
                                                                         disabled={loadingEdit || savingEdit}
                                                                     >
-                                                                        Remove legacy image{editLegacyQuestionUrls.length === 1 ? "" : "s"}
+                                                                        Paste SVG
                                                                     </button>
+                                                                    {typeof editPayload.imageSvg === "string" && editPayload.imageSvg.trim() ? (
+                                                                        <button
+                                                                            type="button"
+                                                                            className="inline-flex h-7 items-center rounded-full border px-2.5 text-[11px] ui-click"
+                                                                            style={{ borderColor: "rgba(239,68,68,0.45)", background: "transparent" }}
+                                                                            onClick={() => updateEditPayload((payload) => { payload.imageSvg = null; })}
+                                                                            disabled={loadingEdit || savingEdit}
+                                                                        >
+                                                                            Clear SVG
+                                                                        </button>
+                                                                    ) : null}
                                                                 </div>
+                                                            </div>
+                                                            <textarea
+                                                                className="mt-2 w-full min-w-0 min-h-[120px] resize-y rounded-lg border px-2.5 py-2 font-mono text-xs ui-field"
+                                                                style={{ borderColor: "var(--border)", background: "var(--background)", color: "var(--foreground)" }}
+                                                                value={typeof editPayload.imageSvg === "string" ? editPayload.imageSvg : ""}
+                                                                onChange={(e) => {
+                                                                    const extracted = extractSvgMarkup(e.target.value);
+                                                                    updateEditPayload((payload) => { payload.imageSvg = extracted || null; });
+                                                                }}
+                                                                disabled={loadingEdit || savingEdit}
+                                                                placeholder="Paste one self-contained <svg>...</svg> diagram here (up to 250 KB)"
+                                                                spellCheck={false}
+                                                            />
+                                                            {editLegacyQuestionUrls.length > 0 ? (
+                                                                <div className="mt-2.5 rounded-lg border p-2.5 text-xs" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+                                                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                                                        <span className="opacity-75">
+                                                                            Legacy image{editLegacyQuestionUrls.length === 1 ? "" : "s"} from older paper ({editLegacyQuestionUrls.length}) — image upload is closed
+                                                                        </span>
+                                                                        <button
+                                                                            type="button"
+                                                                            className="inline-flex h-7 items-center rounded-full border px-2.5 text-[11px] ui-click"
+                                                                            style={{ borderColor: "rgba(239,68,68,0.45)", background: "var(--muted)" }}
+                                                                            onClick={() => updateEditPayload((payload) => { payload.imageUrls = []; })}
+                                                                            disabled={loadingEdit || savingEdit}
+                                                                        >
+                                                                            Remove legacy image{editLegacyQuestionUrls.length === 1 ? "" : "s"}
+                                                                        </button>
+                                                                    </div>
+                                                                </div>
+                                                            ) : null}
+                                                        </div>
+
+                                                        {renderQuestionPreview ? (
+                                                            <div className="mt-2.5 rounded-lg border p-3" style={{ borderColor: "rgba(59, 130, 246, 0.35)", background: "var(--muted)" }}>
+                                                                <div className="mb-1.5 text-[11px] font-medium opacity-70">Question real-time preview</div>
+                                                                <QuestionContent
+                                                                    text={typeof editPayload.questionText === "string" ? editPayload.questionText : ""}
+                                                                    imageUrls={editLegacyQuestionUrls}
+                                                                    imageSvg={typeof editPayload.imageSvg === "string" ? editPayload.imageSvg : null}
+                                                                />
                                                             </div>
                                                         ) : null}
                                                     </div>
 
-                                                    {!isNumericalEditQuestion ? (
-                                                        <div className="grid min-w-0 grid-cols-1 gap-2 md:grid-cols-2">
-                                                            {(["A", "B", "C", "D"] as const).map((key) => {
-                                                                const option = editOptions.find((opt) => opt.key === key) ?? { key, text: "", imageUrl: null, imageSvg: null };
-                                                                const legacyOptionUrls = option.imageUrl ? splitUrlList(option.imageUrl) : [];
-                                                                return (
-                                                                    <div key={`option-editor-${key}`} className="min-w-0 rounded-xl border p-2.5" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
-                                                                        <div className="flex items-center justify-between gap-2">
-                                                                            <div className="text-xs font-medium">Option {key}</div>
-                                                                            <div className="flex items-center gap-1">
-                                                                                <button
-                                                                                    type="button"
-                                                                                    className="inline-flex h-6 items-center rounded-full border px-2 text-[10px] ui-click"
+                                                    {!isNumericalEditQuestion ? (() => {
+                                                        const optionKeys = ["A", "B", "C", "D"] as const;
+                                                        const allOptionsRendered = optionKeys.every((k) => renderOptionPreview[k]);
+                                                        return (
+                                                            <div className="grid min-w-0 gap-2">
+                                                                <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+                                                                    <div className="text-xs font-medium opacity-85">Options (A–D)</div>
+                                                                    <button
+                                                                        type="button"
+                                                                        className="inline-flex h-7 items-center rounded-full border px-2.5 text-[11px] font-medium ui-click"
+                                                                        style={allOptionsRendered
+                                                                            ? {
+                                                                                borderColor: "rgba(59, 130, 246, 0.55)",
+                                                                                background: "rgba(37, 99, 235, 0.16)",
+                                                                                color: "inherit",
+                                                                            }
+                                                                            : { borderColor: "var(--border)", background: "var(--card)" }}
+                                                                        onClick={() => {
+                                                                            const next = !allOptionsRendered;
+                                                                            setRenderOptionPreview({ A: next, B: next, C: next, D: next });
+                                                                        }}
+                                                                    >
+                                                                        Render all options: {allOptionsRendered ? "On" : "Off"}
+                                                                    </button>
+                                                                </div>
+                                                                <div className="grid min-w-0 grid-cols-1 gap-2 md:grid-cols-2">
+                                                                    {optionKeys.map((key) => {
+                                                                        const option = editOptions.find((opt) => opt.key === key) ?? { key, text: "", imageUrl: null, imageSvg: null };
+                                                                        const legacyOptionUrls = option.imageUrl ? splitUrlList(option.imageUrl) : [];
+                                                                        const optionRendered = renderOptionPreview[key];
+                                                                        const optionIsCorrect = editScheme
+                                                                            ? isCorrectOption(editScheme, editPayload.correctAnswer, key)
+                                                                            : false;
+                                                                        return (
+                                                                            <div key={`option-editor-${key}`} className="min-w-0 rounded-xl border p-2.5" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+                                                                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                                                                    <div className="text-xs font-medium">Option {key}</div>
+                                                                                    <div className="flex items-center gap-1">
+                                                                                        <button
+                                                                                            type="button"
+                                                                                            className="inline-flex h-6 items-center rounded-full border px-2 text-[10px] font-medium ui-click"
+                                                                                            style={optionRendered
+                                                                                                ? {
+                                                                                                    borderColor: "rgba(59, 130, 246, 0.55)",
+                                                                                                    background: "rgba(37, 99, 235, 0.16)",
+                                                                                                    color: "inherit",
+                                                                                                }
+                                                                                                : { borderColor: "var(--border)", background: "var(--muted)" }}
+                                                                                            onClick={() => setRenderOptionPreview((prev) => ({ ...prev, [key]: !prev[key] }))}
+                                                                                        >
+                                                                                            {optionRendered ? "Rendering" : "Render"}
+                                                                                        </button>
+                                                                                        <button
+                                                                                            type="button"
+                                                                                            className="inline-flex h-6 items-center rounded-full border px-2 text-[10px] ui-click"
+                                                                                            style={{ borderColor: "var(--border)", background: "var(--muted)" }}
+                                                                                            onClick={() => void pasteSvgToField(key)}
+                                                                                            disabled={loadingEdit || savingEdit}
+                                                                                        >
+                                                                                            Paste SVG
+                                                                                        </button>
+                                                                                        {option.imageSvg ? (
+                                                                                            <button
+                                                                                                type="button"
+                                                                                                className="inline-flex h-6 items-center rounded-full border px-2 text-[10px] ui-click"
+                                                                                                style={{ borderColor: "rgba(239,68,68,0.45)", background: "transparent" }}
+                                                                                                onClick={() => updateEditOptionField(key, { imageSvg: null })}
+                                                                                                disabled={loadingEdit || savingEdit}
+                                                                                            >
+                                                                                                Clear SVG
+                                                                                            </button>
+                                                                                        ) : null}
+                                                                                    </div>
+                                                                                </div>
+                                                                                <textarea
+                                                                                    className="mt-1.5 w-full min-w-0 min-h-[44px] resize-y rounded-lg border px-2 py-1.5 bg-transparent ui-field text-sm"
                                                                                     style={{ borderColor: "var(--border)", background: "var(--muted)" }}
-                                                                                    onClick={() => void pasteSvgToField(key)}
+                                                                                    value={option.text}
+                                                                                    onChange={(e) => updateEditOptionField(key, { text: e.target.value })}
                                                                                     disabled={loadingEdit || savingEdit}
-                                                                                >
-                                                                                    Paste SVG
-                                                                                </button>
-                                                                                {option.imageSvg ? (
-                                                                                    <button
-                                                                                        type="button"
-                                                                                        className="inline-flex h-6 items-center rounded-full border px-2 text-[10px] ui-click"
-                                                                                        style={{ borderColor: "rgba(239,68,68,0.45)", background: "transparent" }}
-                                                                                        onClick={() => updateEditOptionField(key, { imageSvg: null })}
-                                                                                        disabled={loadingEdit || savingEdit}
+                                                                                    placeholder={`Option ${key} text`}
+                                                                                />
+                                                                                <textarea
+                                                                                    className="mt-1.5 w-full min-w-0 min-h-[76px] resize-y rounded-lg border px-2 py-1.5 font-mono text-[11px] ui-field"
+                                                                                    style={{ borderColor: "var(--border)", background: "var(--background)", color: "var(--foreground)" }}
+                                                                                    value={option.imageSvg ?? ""}
+                                                                                    onChange={(e) => {
+                                                                                        const extracted = extractSvgMarkup(e.target.value);
+                                                                                        updateEditOptionField(key, { imageSvg: extracted || null });
+                                                                                    }}
+                                                                                    disabled={loadingEdit || savingEdit}
+                                                                                    placeholder={`Option ${key} SVG (<svg>...</svg>)`}
+                                                                                    spellCheck={false}
+                                                                                />
+                                                                                {legacyOptionUrls.length > 0 ? (
+                                                                                    <div className="mt-1.5 flex items-center justify-between gap-2 rounded-lg border px-2 py-1 text-[11px]" style={{ borderColor: "var(--border)", background: "var(--muted)" }}>
+                                                                                        <span className="opacity-70">Legacy option image attached</span>
+                                                                                        <button
+                                                                                            type="button"
+                                                                                            className="underline opacity-85"
+                                                                                            onClick={() => updateEditOptionField(key, { imageUrl: null })}
+                                                                                            disabled={loadingEdit || savingEdit}
+                                                                                        >
+                                                                                            Remove
+                                                                                        </button>
+                                                                                    </div>
+                                                                                ) : null}
+                                                                                {optionRendered ? (
+                                                                                    <div
+                                                                                        className={`mt-2 min-w-0 rounded-lg border p-2.5 text-sm leading-relaxed ${optionIsCorrect ? "ring-1 ring-emerald-500" : ""}`}
+                                                                                        style={{ borderColor: "rgba(59, 130, 246, 0.35)", background: "var(--muted)" }}
                                                                                     >
-                                                                                        Clear SVG
-                                                                                    </button>
+                                                                                        <div className="mb-1 flex items-center justify-between gap-2 text-[10px]">
+                                                                                            <span className="opacity-70">Option {key} real-time preview</span>
+                                                                                            {optionIsCorrect ? <span className="font-medium text-emerald-500">Correct</span> : null}
+                                                                                        </div>
+                                                                                        {option.text || option.imageSvg ? (
+                                                                                            <OptionContent text={option.text} imageSvg={option.imageSvg} />
+                                                                                        ) : null}
+                                                                                        {legacyOptionUrls.length ? (
+                                                                                            <MediaImageGroup
+                                                                                                imageUrls={legacyOptionUrls}
+                                                                                                altBase={`Option ${key}`}
+                                                                                                variant="option"
+                                                                                                maxImageHeight={320}
+                                                                                                className="mt-2"
+                                                                                            />
+                                                                                        ) : null}
+                                                                                        {!option.text && !option.imageSvg && !legacyOptionUrls.length ? (
+                                                                                            <div className="text-xs opacity-60">Empty option</div>
+                                                                                        ) : null}
+                                                                                    </div>
                                                                                 ) : null}
                                                                             </div>
-                                                                        </div>
-                                                                        <textarea
-                                                                            className="mt-1.5 w-full min-w-0 min-h-[44px] rounded-lg border px-2 py-1.5 bg-transparent ui-field text-sm"
-                                                                            style={{ borderColor: "var(--border)", background: "var(--muted)" }}
-                                                                            value={option.text}
-                                                                            onChange={(e) => updateEditOptionField(key, { text: e.target.value })}
-                                                                            disabled={loadingEdit || savingEdit}
-                                                                            placeholder={`Option ${key} text`}
-                                                                        />
-                                                                        <textarea
-                                                                            className="mt-1.5 w-full min-w-0 min-h-[76px] rounded-lg border px-2 py-1.5 font-mono text-[11px] ui-field"
-                                                                            style={{ borderColor: "var(--border)", background: "var(--background)", color: "var(--foreground)" }}
-                                                                            value={option.imageSvg ?? ""}
-                                                                            onChange={(e) => {
-                                                                                const extracted = extractSvgMarkup(e.target.value);
-                                                                                updateEditOptionField(key, { imageSvg: extracted || null });
-                                                                            }}
-                                                                            disabled={loadingEdit || savingEdit}
-                                                                            placeholder={`Option ${key} SVG (<svg>...</svg>)`}
-                                                                            spellCheck={false}
-                                                                        />
-                                                                        {legacyOptionUrls.length > 0 ? (
-                                                                            <div className="mt-1.5 flex items-center justify-between gap-2 rounded-lg border px-2 py-1 text-[11px]" style={{ borderColor: "var(--border)", background: "var(--muted)" }}>
-                                                                                <span className="opacity-70">Legacy option image attached</span>
-                                                                                <button
-                                                                                    type="button"
-                                                                                    className="underline opacity-85"
-                                                                                    onClick={() => updateEditOptionField(key, { imageUrl: null })}
-                                                                                    disabled={loadingEdit || savingEdit}
-                                                                                >
-                                                                                    Remove
-                                                                                </button>
-                                                                            </div>
-                                                                        ) : null}
-                                                                    </div>
-                                                                );
-                                                            })}
-                                                        </div>
-                                                    ) : null}
+                                                                        );
+                                                                    })}
+                                                                </div>
+                                                            </div>
+                                                        );
+                                                    })() : null}
                                                 </div>
                                             ) : (
                                                 <div className="mt-3 rounded border p-3 text-sm text-red-500" style={{ borderColor: "rgba(239, 68, 68, 0.5)", background: "rgba(127, 29, 29, 0.1)" }}>
@@ -1455,7 +1644,8 @@ export function AdminPaperViewerClient({
                                                         setEditError(null);
                                                         setEditSuccess(null);
                                                         setEditRaw("");
-                                                        setEditUiMode("json");
+                                                        setEditUiMode("form");
+                                                        resetEditorPreviewState();
                                                     }}
                                                     disabled={savingEdit}
                                                 >
