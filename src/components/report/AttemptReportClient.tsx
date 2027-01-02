@@ -388,7 +388,7 @@ export function AttemptReportClient({
             <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-4 text-center">
                 <div className="max-w-md rounded-2xl border p-5" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
                     <div className="text-base font-semibold">Could not load report</div>
-                    <div className="mt-1 text-sm text-red-500">{error}</div>
+                    <div className="mt-1 text-sm text-tone-danger">{error}</div>
                     <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                         <button
                             type="button"
@@ -804,14 +804,14 @@ export function AttemptReportClient({
                                     >
                                         <div className="flex items-center justify-between gap-2">
                                             <div className="font-medium">{name}</div>
-                                            {isSelected ? <span className="report-print-controls text-[11px] text-sky-400">Filtered</span> : null}
+                                            {isSelected ? <span className="report-print-controls text-[11px] text-tone-info">Filtered</span> : null}
                                         </div>
                                         <div className="mt-2 text-sm opacity-80">Time: {fmt(s.totalTimeSeconds)}</div>
-                                        <div className="text-sm text-emerald-400">Correct: {s.correct}</div>
-                                        <div className="text-sm text-red-400">Incorrect: {s.incorrect}</div>
+                                        <div className="text-sm text-tone-success">Correct: {s.correct}</div>
+                                        <div className="text-sm text-tone-danger">Incorrect: {s.incorrect}</div>
                                         <div className="text-sm opacity-80">Unattempted: {s.unattempted}</div>
-                                        <div className="text-sm font-semibold text-emerald-400">Net Score: {s.netScore.toFixed(2)}</div>
-                                        <div className="text-sm text-red-400">Net Negative: -{s.netNegative.toFixed(2)}</div>
+                                        <div className="text-sm font-semibold text-tone-success">Net Score: {s.netScore.toFixed(2)}</div>
+                                        <div className="text-sm text-tone-danger">Net Negative: -{s.netNegative.toFixed(2)}</div>
                                     </button>
                                 );
                             })}
@@ -876,14 +876,14 @@ export function AttemptReportClient({
                                         ? "text-green-600"
                                         : "text-red-600";
                                 const marksClass = q.marks > 0
-                                    ? "text-emerald-400 font-medium"
+                                    ? "text-tone-success font-medium"
                                     : q.marks < 0
-                                        ? "text-red-400 font-medium"
+                                        ? "text-tone-danger font-medium"
                                         : "opacity-70";
                                 const timeClass = q.timeSpentSeconds > 240
-                                    ? "text-red-500 font-medium"
+                                    ? "text-tone-danger font-medium"
                                     : q.timeSpentSeconds > 180
-                                        ? "text-amber-400 font-medium"
+                                        ? "text-tone-warning font-medium"
                                         : "opacity-70";
                                 const selectedOptionKeys = answerToOptionKeys(q.selectedAnswer);
                                 const correctOptionKeys = answerToOptionKeys(q.correctAnswer);
@@ -922,7 +922,7 @@ export function AttemptReportClient({
                                                 }}
                                             >
                                                 <div className="flex items-center justify-between gap-2">
-                                                    <div className="text-xs font-semibold text-amber-400">★ Important note</div>
+                                                    <div className="text-xs font-semibold text-tone-warning">★ Important note</div>
                                                     {canMarkImportant ? (
                                                         <UiButton
                                                             variant="warning"
@@ -967,7 +967,7 @@ export function AttemptReportClient({
                                                         {isMarked ? "★ Marked as Important" : "☆ Mark as Important"}
                                                     </UiButton>
                                                     <div className="flex items-center gap-2 text-xs">
-                                                        {savedNotice ? <span className="font-medium text-emerald-400">{savedNotice}</span> : null}
+                                                        {savedNotice ? <span className="font-medium text-tone-success">{savedNotice}</span> : null}
                                                         {isMarked ? (
                                                             <UiButton
                                                                 variant="danger"
@@ -1015,7 +1015,7 @@ export function AttemptReportClient({
                                                         {isSavingMark ? "Saving…" : "Save note"}
                                                     </UiButton>
                                                 </div>
-                                                {markError ? <div className="mt-1.5 text-xs text-red-400">{markError}</div> : null}
+                                                {markError ? <div className="mt-1.5 text-xs text-tone-danger">{markError}</div> : null}
                                             </div>
                                         ) : null}
 

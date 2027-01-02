@@ -1124,7 +1124,7 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
             <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-4 text-center">
                 <div className="max-w-md rounded-2xl border p-5" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
                     <div className="text-base font-semibold">Unable to load exam</div>
-                    <div className="mt-1 text-sm text-red-500">{loadError}</div>
+                    <div className="mt-1 text-sm text-tone-danger">{loadError}</div>
                     <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                         <button
                             type="button"
@@ -1240,9 +1240,9 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
                                         <div
                                             className="inline-flex min-w-0 items-center justify-center h-8 rounded-full border px-0.5 text-[10px] font-mono whitespace-nowrap"
                                             style={{
-                                                borderColor: timeLeftSeconds <= 10 * 60 ? "rgba(239,68,68,0.6)" : "var(--border)",
-                                                background: timeLeftSeconds <= 10 * 60 ? "rgba(127,29,29,0.35)" : "var(--muted)",
-                                                color: timeLeftSeconds <= 10 * 60 ? "#fecaca" : undefined,
+                                                borderColor: timeLeftSeconds <= 10 * 60 ? "var(--danger-border)" : "var(--border)",
+                                                background: timeLeftSeconds <= 10 * 60 ? "var(--danger-bg-strong)" : "var(--muted)",
+                                                color: timeLeftSeconds <= 10 * 60 ? "var(--danger-fg)" : undefined,
                                             }}
                                         >
                                             {formatTime(timeLeftSeconds)}
@@ -1250,9 +1250,9 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
                                         <button
                                             className="inline-flex min-w-0 items-center justify-center h-8 rounded-full border px-0.5 text-[10px] font-medium ui-click whitespace-nowrap"
                                             style={{
-                                                borderColor: "rgba(245, 158, 11, 0.55)",
-                                                background: "rgba(146, 64, 14, 0.22)",
-                                                color: "#fde68a",
+                                                borderColor: "var(--warning-border)",
+                                                background: "var(--warning-bg-strong)",
+                                                color: "var(--warning-fg)",
                                             }}
                                             onClick={() => setSubmitConfirmOpen(true)}
                                             disabled={submitting || submitConfirmOpen}
@@ -1271,9 +1271,9 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
                                     <div
                                         className="inline-flex items-center justify-center h-8 rounded-full border px-3 text-[11px] sm:text-sm font-mono shrink-0 whitespace-nowrap"
                                         style={{
-                                            borderColor: timeLeftSeconds <= 10 * 60 ? "rgba(239,68,68,0.6)" : "var(--border)",
-                                            background: timeLeftSeconds <= 10 * 60 ? "rgba(127,29,29,0.35)" : "var(--muted)",
-                                            color: timeLeftSeconds <= 10 * 60 ? "#fecaca" : undefined,
+                                            borderColor: timeLeftSeconds <= 10 * 60 ? "var(--danger-border)" : "var(--border)",
+                                            background: timeLeftSeconds <= 10 * 60 ? "var(--danger-bg-strong)" : "var(--muted)",
+                                            color: timeLeftSeconds <= 10 * 60 ? "var(--danger-fg)" : undefined,
                                         }}
                                     >
                                         ⏱ {formatTime(timeLeftSeconds)}
@@ -1293,9 +1293,9 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
                                     <button
                                         className="inline-flex items-center justify-center h-8 rounded-full border px-3 text-[11px] sm:text-xs font-medium ui-click shrink-0 whitespace-nowrap"
                                         style={{
-                                            borderColor: "rgba(245, 158, 11, 0.55)",
-                                            background: "rgba(146, 64, 14, 0.22)",
-                                            color: "#fde68a",
+                                            borderColor: "var(--warning-border)",
+                                            background: "var(--warning-bg-strong)",
+                                            color: "var(--warning-fg)",
                                         }}
                                         onClick={() => setSubmitConfirmOpen(true)}
                                         disabled={submitting || submitConfirmOpen}
@@ -1384,7 +1384,7 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
                                         <MobilePaletteToggle expanded={paletteOpen} onClick={() => setPaletteOpen((open) => !open)} />
                                         <button
                                             className="col-span-2 inline-flex min-h-9 min-w-0 items-center justify-center rounded-full border px-1 text-[10px] whitespace-nowrap ui-click"
-                                            style={{ borderColor: "rgba(245, 158, 11, 0.5)", background: "rgba(146, 64, 14, 0.18)", color: "#fde68a" }}
+                                            style={{ borderColor: "var(--warning-border)", background: "var(--warning-bg)", color: "var(--warning-fg)" }}
                                             onClick={markForReviewAndNext}
                                         >
                                             Mark & Next
@@ -1398,7 +1398,7 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
                                         </button>
                                         <button
                                             className="col-span-3 inline-flex min-h-9 min-w-0 items-center justify-center rounded-full border px-1 text-[10px] font-medium whitespace-nowrap ui-click"
-                                            style={{ borderColor: "rgba(245, 158, 11, 0.55)", background: "rgba(146, 64, 14, 0.22)", color: "#fde68a" }}
+                                            style={{ borderColor: "var(--warning-border)", background: "var(--warning-bg-strong)", color: "var(--warning-fg)" }}
                                             onClick={() => setSubmitConfirmOpen(true)}
                                             disabled={submitting || submitConfirmOpen}
                                         >
@@ -1428,7 +1428,7 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
                                         </button>
                                         <button
                                             className="inline-flex min-h-9 items-center justify-center rounded-full border px-3 text-sm whitespace-nowrap ui-click"
-                                            style={{ borderColor: "rgba(245, 158, 11, 0.5)", background: "rgba(146, 64, 14, 0.18)", color: "#fde68a" }}
+                                            style={{ borderColor: "var(--warning-border)", background: "var(--warning-bg)", color: "var(--warning-fg)" }}
                                             onClick={markForReviewAndNext}
                                         >
                                             Mark for Review & Next
@@ -1493,7 +1493,7 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
                             <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs">
                                 <div className="rounded-xl border p-2" style={{ borderColor: "var(--border)", background: "var(--muted)" }}>
                                     <div className="opacity-70">Answered</div>
-                                    <div className="mt-0.5 text-sm font-semibold text-emerald-500">{answeredCount}</div>
+                                    <div className="mt-0.5 text-sm font-semibold text-tone-success">{answeredCount}</div>
                                 </div>
                                 <div className="rounded-xl border p-2" style={{ borderColor: "var(--border)", background: "var(--muted)" }}>
                                     <div className="opacity-70">Unanswered</div>
@@ -1501,7 +1501,7 @@ export function ExamClient({ attemptId }: { attemptId: string }) {
                                 </div>
                                 <div className="rounded-xl border p-2" style={{ borderColor: "var(--border)", background: "var(--muted)" }}>
                                     <div className="opacity-70">Marked</div>
-                                    <div className="mt-0.5 text-sm font-semibold text-violet-400">{markedCount}</div>
+                                    <div className="mt-0.5 text-sm font-semibold text-tone-violet">{markedCount}</div>
                                 </div>
                             </div>
 

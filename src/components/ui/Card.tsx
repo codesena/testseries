@@ -13,14 +13,14 @@ const PADDING_CLASS: Record<CardPadding, string> = {
 function getToneStyle(tone: CardTone): CSSProperties {
     if (tone === "accent") {
         return {
-            borderColor: "rgba(59, 130, 246, 0.5)",
-            background: "rgba(37, 99, 235, 0.1)",
+            borderColor: "var(--accent-border)",
+            background: "var(--accent-bg)",
         };
     }
     if (tone === "warning") {
         return {
-            borderColor: "rgba(245, 158, 11, 0.48)",
-            background: "rgba(245, 158, 11, 0.08)",
+            borderColor: "var(--warning-border)",
+            background: "var(--warning-bg)",
         };
     }
     if (tone === "muted") {
@@ -75,9 +75,9 @@ export function StatTile({
     className?: string;
 }) {
     const toneStyle: CSSProperties = tone === "accent"
-        ? { borderColor: "rgba(59, 130, 246, 0.5)", background: "rgba(37, 99, 235, 0.12)" }
+        ? { borderColor: "var(--accent-border)", background: "var(--accent-bg)" }
         : tone === "warning"
-            ? { borderColor: "rgba(245, 158, 11, 0.5)", background: "rgba(245, 158, 11, 0.12)" }
+            ? { borderColor: "var(--warning-border)", background: "var(--warning-bg)" }
             : { borderColor: "var(--border)", background: "var(--muted)" };
 
     return (

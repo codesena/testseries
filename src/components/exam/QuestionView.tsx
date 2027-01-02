@@ -118,9 +118,9 @@ export const QuestionView = memo(function QuestionView({
                     <span
                         className="exam-mobile-timer inline-flex h-8 min-w-0 items-center rounded-full border px-2.5 text-[11px] font-mono whitespace-nowrap"
                         style={{
-                            borderColor: timerUrgent ? "rgba(239,68,68,0.6)" : "var(--border)",
-                            background: timerUrgent ? "rgba(127,29,29,0.35)" : "var(--muted)",
-                            color: timerUrgent ? "#fecaca" : undefined,
+                            borderColor: timerUrgent ? "var(--danger-border)" : "var(--border)",
+                            background: timerUrgent ? "var(--danger-bg-strong)" : "var(--muted)",
+                            color: timerUrgent ? "var(--danger-fg)" : undefined,
                         }}
                         aria-label={`Time remaining ${timerLabel}`}
                     >

@@ -11,7 +11,7 @@ export function getSlimHeaderPillStyle(
         return {
             borderColor: "rgba(59, 130, 246, 0.5)",
             background: "linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.9))",
-            color: "#e0f2fe",
+            color: "#ffffff",
         };
     }
 

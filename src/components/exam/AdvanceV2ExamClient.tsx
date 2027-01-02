@@ -872,9 +872,9 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                                     <button
                                         className="inline-flex items-center justify-center h-8 rounded-full border px-3 text-[11px] sm:text-xs font-medium ui-click shrink-0 whitespace-nowrap"
                                         style={{
-                                            borderColor: "rgba(245, 158, 11, 0.55)",
-                                            background: "rgba(146, 64, 14, 0.22)",
-                                            color: "#fde68a",
+                                            borderColor: "var(--warning-border)",
+                                            background: "var(--warning-bg-strong)",
+                                            color: "var(--warning-fg)",
                                         }}
                                         onClick={() => setSubmitConfirmOpen(true)}
                                         disabled={submitting || submitConfirmOpen}
@@ -906,9 +906,9 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                                             <span
                                                 className="exam-mobile-timer inline-flex h-8 min-w-0 items-center rounded-full border px-2.5 text-[11px] font-mono whitespace-nowrap"
                                                 style={{
-                                                    borderColor: timerUrgent ? "rgba(239,68,68,0.6)" : "var(--border)",
-                                                    background: timerUrgent ? "rgba(127,29,29,0.35)" : "var(--muted)",
-                                                    color: timerUrgent ? "#fecaca" : undefined,
+                                                    borderColor: timerUrgent ? "var(--danger-border)" : "var(--border)",
+                                                    background: timerUrgent ? "var(--danger-bg-strong)" : "var(--muted)",
+                                                    color: timerUrgent ? "var(--danger-fg)" : undefined,
                                                 }}
                                                 aria-label={`Time remaining ${timeLabel}`}
                                             >
@@ -1147,7 +1147,7 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                                         <MobilePaletteToggle expanded={paletteOpen} onClick={() => setPaletteOpen((open) => !open)} />
                                         <button
                                             className="col-span-2 inline-flex min-h-9 min-w-0 items-center justify-center rounded-full border px-1 text-[10px] whitespace-nowrap ui-click"
-                                            style={{ borderColor: "rgba(245, 158, 11, 0.5)", background: "rgba(146, 64, 14, 0.18)", color: "#fde68a" }}
+                                            style={{ borderColor: "var(--warning-border)", background: "var(--warning-bg)", color: "var(--warning-fg)" }}
                                             onClick={() => void markForReviewAndNext()}
                                             disabled={saving}
                                         >
@@ -1163,7 +1163,7 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                                         </button>
                                         <button
                                             className="col-span-3 inline-flex min-h-9 min-w-0 items-center justify-center rounded-full border px-1 text-[10px] font-medium whitespace-nowrap ui-click"
-                                            style={{ borderColor: "rgba(245, 158, 11, 0.55)", background: "rgba(146, 64, 14, 0.22)", color: "#fde68a" }}
+                                            style={{ borderColor: "var(--warning-border)", background: "var(--warning-bg-strong)", color: "var(--warning-fg)" }}
                                             onClick={() => setSubmitConfirmOpen(true)}
                                             disabled={saving || submitConfirmOpen}
                                         >
@@ -1193,7 +1193,7 @@ export function AdvanceV2ExamClient({ attemptId }: { attemptId: string }) {
                                         </button>
                                         <button
                                             className="inline-flex min-h-9 items-center justify-center rounded-full border px-3 text-sm whitespace-nowrap ui-click"
-                                            style={{ borderColor: "rgba(245, 158, 11, 0.5)", background: "rgba(146, 64, 14, 0.18)", color: "#fde68a" }}
+                                            style={{ borderColor: "var(--warning-border)", background: "var(--warning-bg)", color: "var(--warning-fg)" }}
                                             onClick={() => void markForReviewAndNext()}
                                             disabled={saving}
                                         >

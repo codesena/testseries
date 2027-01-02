@@ -259,8 +259,8 @@ export function ReportQuestionEditorButton({
                                 ) : null}
                             </>
                         )}
-                        {error ? <div className="mt-2 max-h-20 overflow-auto break-words text-xs text-red-400">{error}</div> : null}
-                        {notice ? <div className="mt-2 text-xs text-emerald-400">{notice}</div> : null}
+                        {error ? <div className="mt-2 max-h-20 overflow-auto break-words text-xs text-tone-danger">{error}</div> : null}
+                        {notice ? <div className="mt-2 text-xs text-tone-success">{notice}</div> : null}
                         <div className="mt-3 flex shrink-0 flex-wrap items-center justify-end gap-2">
                             <button type="button" className="rounded-full border px-4 py-2 text-xs ui-click" style={{ borderColor: "var(--border)" }} onClick={() => setOpen(false)} disabled={saving}>Cancel</button>
                             <button type="button" className="rounded-full border px-4 py-2 text-xs font-semibold ui-click" style={{ borderColor: "rgba(59,130,246,.55)", background: "linear-gradient(135deg, rgba(37,99,235,.95), rgba(14,165,233,.9))", color: "#e0f2fe" }} onClick={() => void save()} disabled={saving || loading}>

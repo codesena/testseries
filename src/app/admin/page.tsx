@@ -193,7 +193,7 @@ export default async function AdminPage() {
                         <div className="mt-1 flex items-baseline gap-2">
                             <span className="text-xl font-semibold">{mainPaperCount}</span>
                             {unreviewedMainCount > 0 ? (
-                                <span className="text-xs text-amber-500">· {unreviewedMainCount} awaiting review</span>
+                                <span className="text-xs text-tone-warning">· {unreviewedMainCount} awaiting review</span>
                             ) : null}
                         </div>
                     </Link>

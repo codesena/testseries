@@ -1127,9 +1127,9 @@ export function AdminAdvancedPaperViewerClient({
                                             type="button"
                                             className="inline-flex shrink-0 items-center justify-center h-8 rounded-full border px-3 text-[11px] sm:text-xs whitespace-nowrap ui-click"
                                             style={{
-                                                borderColor: uploadFolderSaved ? "rgba(34, 197, 94, 0.75)" : "rgba(239, 68, 68, 0.75)",
-                                                background: uploadFolderSaved ? "rgba(20, 83, 45, 0.35)" : "rgba(127, 29, 29, 0.28)",
-                                                color: uploadFolderSaved ? "#bbf7d0" : "#fecaca",
+                                                borderColor: uploadFolderSaved ? "var(--success-border)" : "var(--danger-border)",
+                                                background: uploadFolderSaved ? "var(--success-bg)" : "var(--danger-bg)",
+                                                color: uploadFolderSaved ? "var(--success-fg)" : "var(--danger-fg)",
                                             }}
                                             onClick={saveUploadFolder}
                                         >
@@ -1174,8 +1174,8 @@ export function AdminAdvancedPaperViewerClient({
                             )}
                         </div>
 
-                        {paperTitleError ? <div className="mt-1 text-xs text-red-500">{paperTitleError}</div> : null}
-                        {paperTitleSuccess ? <div className="mt-1 text-xs text-emerald-500">{paperTitleSuccess}</div> : null}
+                        {paperTitleError ? <div className="mt-1 text-xs text-tone-danger">{paperTitleError}</div> : null}
+                        {paperTitleSuccess ? <div className="mt-1 text-xs text-tone-success">{paperTitleSuccess}</div> : null}
 
                         <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs opacity-75">
                             <span>{examCode}</span>
@@ -1230,8 +1230,8 @@ export function AdminAdvancedPaperViewerClient({
                                     </div>
                                 </div>
 
-                                {paperInstructionsError ? <div className="mt-2 text-xs text-red-500">{paperInstructionsError}</div> : null}
-                                {paperInstructionsSuccess ? <div className="mt-2 text-xs text-emerald-500">{paperInstructionsSuccess}</div> : null}
+                                {paperInstructionsError ? <div className="mt-2 text-xs text-tone-danger">{paperInstructionsError}</div> : null}
+                                {paperInstructionsSuccess ? <div className="mt-2 text-xs text-tone-success">{paperInstructionsSuccess}</div> : null}
 
                                 <div className="mt-2 flex justify-end">
                                     <button
@@ -1382,9 +1382,9 @@ export function AdminAdvancedPaperViewerClient({
                                                 className="inline-flex items-center justify-center h-8 rounded-full border px-3 text-xs ui-click"
                                                 style={(issueCountByQuestionId[q.id] ?? 0) > 0 || issueSavedForQuestionId[q.id] || issuesOpenForQuestionId === q.id
                                                     ? {
-                                                        borderColor: "rgba(239, 68, 68, 0.75)",
-                                                        background: "rgba(127, 29, 29, 0.25)",
-                                                        color: "#fecaca",
+                                                        borderColor: "var(--danger-border)",
+                                                        background: "var(--danger-bg-strong)",
+                                                        color: "var(--danger-fg)",
                                                     }
                                                     : { borderColor: "var(--border)", background: "var(--muted)" }}
                                                 onClick={() => void toggleQuestionIssues(q.id)}
@@ -1406,8 +1406,8 @@ export function AdminAdvancedPaperViewerClient({
                                                 {(issuesByQuestionId[q.id] ?? []).length ? (
                                                     <button
                                                         type="button"
-                                                        className="inline-flex items-center justify-center h-7 rounded-full border px-2.5 text-[11px] text-red-300 ui-click disabled:opacity-60"
-                                                        style={{ borderColor: "rgba(239,68,68,.45)", background: "rgba(127,29,29,.16)" }}
+                                                        className="inline-flex items-center justify-center h-7 rounded-full border px-2.5 text-[11px] ui-click disabled:opacity-60"
+                                                        style={{ borderColor: "var(--danger-border)", background: "var(--danger-bg)", color: "var(--danger-fg)" }}
                                                         onClick={() => void clearQuestionIssues(q.id)}
                                                         disabled={clearingIssuesForQuestionId !== null}
                                                     >
@@ -1416,7 +1416,7 @@ export function AdminAdvancedPaperViewerClient({
                                                 ) : null}
                                             </div>
                                             {issuesErrorForQuestionId[q.id] ? (
-                                                <div className="mt-2 text-xs text-red-500">{issuesErrorForQuestionId[q.id]}</div>
+                                                <div className="mt-2 text-xs text-tone-danger">{issuesErrorForQuestionId[q.id]}</div>
                                             ) : null}
                                             {loadingIssuesForQuestionId === q.id ? (
                                                 <div className="mt-2 text-xs opacity-70">Loading...</div>
@@ -1873,7 +1873,7 @@ export function AdminAdvancedPaperViewerClient({
                                                         )}
                                                     </div>
                                                 ) : (
-                                                    <div className="mt-3 rounded border p-3 text-sm text-red-500" style={{ borderColor: "rgba(239, 68, 68, 0.5)", background: "rgba(127, 29, 29, 0.1)" }}>
+                                                    <div className="mt-3 rounded border p-3 text-sm text-tone-danger" style={{ borderColor: "var(--danger-border)", background: "var(--danger-bg)" }}>
                                                         Form editor is unavailable because JSON is invalid. Switch to Raw JSON mode and fix syntax first.
                                                     </div>
                                                 )
@@ -1889,10 +1889,10 @@ export function AdminAdvancedPaperViewerClient({
                                             )}
 
                                             {editError ? (
-                                                <div className="mt-2 text-sm text-red-600">{editError}</div>
+                                                <div className="mt-2 text-sm text-tone-danger">{editError}</div>
                                             ) : null}
                                             {editSuccess ? (
-                                                <div className="mt-2 text-sm text-emerald-500">{editSuccess}</div>
+                                                <div className="mt-2 text-sm text-tone-success">{editSuccess}</div>
                                             ) : null}
 
                                             <div className="mt-2 flex flex-wrap items-center justify-start sm:justify-end gap-1.5">

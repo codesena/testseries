@@ -825,8 +825,8 @@ export function AdminPaperViewerClient({
                                 </button>
                             </div>
                         )}
-                        {paperTitleError ? <p className="mt-2 text-sm text-red-500" role="alert">{paperTitleError}</p> : null}
-                        {paperTitleSuccess ? <p className="mt-2 text-sm text-emerald-500" role="status">{paperTitleSuccess}</p> : null}
+                        {paperTitleError ? <p className="mt-2 text-sm text-tone-danger" role="alert">{paperTitleError}</p> : null}
+                        {paperTitleSuccess ? <p className="mt-2 text-sm text-tone-success" role="status">{paperTitleSuccess}</p> : null}
                     </div>
 
                     {viewerQuestions.length > 0 ? (
@@ -838,9 +838,9 @@ export function AdminPaperViewerClient({
                                     className="inline-flex h-8 items-center justify-center rounded-full border px-3 text-xs font-medium whitespace-nowrap ui-click"
                                     style={subjectFilter === "all"
                                         ? {
-                                            borderColor: "rgba(59, 130, 246, 0.55)",
-                                            background: "rgba(37, 99, 235, 0.2)",
-                                            color: "#93c5fd",
+                                            borderColor: "var(--accent-border)",
+                                            background: "var(--accent-bg-strong)",
+                                            color: "var(--accent-fg)",
                                         }
                                         : { borderColor: "var(--border)", background: "var(--muted)" }}
                                 >
@@ -854,9 +854,9 @@ export function AdminPaperViewerClient({
                                         className="inline-flex h-8 items-center justify-center rounded-full border px-3 text-xs font-medium whitespace-nowrap ui-click"
                                         style={subjectFilter === sub.name
                                             ? {
-                                                borderColor: "rgba(59, 130, 246, 0.55)",
-                                                background: "rgba(37, 99, 235, 0.2)",
-                                                color: "#93c5fd",
+                                                borderColor: "var(--accent-border)",
+                                                background: "var(--accent-bg-strong)",
+                                                color: "var(--accent-fg)",
                                             }
                                             : { borderColor: "var(--border)", background: "var(--muted)" }}
                                     >
@@ -870,11 +870,11 @@ export function AdminPaperViewerClient({
                                         className="inline-flex h-8 items-center justify-center rounded-full border px-3 text-xs font-medium whitespace-nowrap ui-click"
                                         style={onlyWithIssues
                                             ? {
-                                                borderColor: "rgba(239, 68, 68, 0.7)",
-                                                background: "rgba(127, 29, 29, 0.3)",
-                                                color: "#fecaca",
+                                                borderColor: "var(--danger-border)",
+                                                background: "var(--danger-bg-strong)",
+                                                color: "var(--danger-fg)",
                                             }
-                                            : { borderColor: "rgba(239, 68, 68, 0.45)", background: "transparent" }}
+                                            : { borderColor: "var(--danger-border)", background: "transparent", color: "var(--danger-fg)" }}
                                     >
                                         With issues ({totalQuestionsWithIssues})
                                     </button>
@@ -934,7 +934,7 @@ export function AdminPaperViewerClient({
                                             {hasSvgMedia ? (
                                                 <span
                                                     className="inline-flex h-5 items-center rounded-full border px-2 text-[10px] font-medium"
-                                                    style={{ borderColor: "rgba(16, 185, 129, 0.5)", background: "rgba(16, 185, 129, 0.12)" }}
+                                                    style={{ borderColor: "var(--success-border)", background: "var(--success-bg)", color: "var(--success-fg)" }}
                                                 >
                                                     SVG
                                                 </span>
@@ -1006,9 +1006,9 @@ export function AdminPaperViewerClient({
                                                 className="inline-flex items-center justify-center h-9 rounded-full border px-3 text-xs whitespace-nowrap ui-click"
                                                 style={(issueCountByQuestionId[q.id] ?? 0) > 0 || issueSavedForQuestionId[q.id] || issuesOpenForQuestionId === q.id
                                                     ? {
-                                                        borderColor: "rgba(239, 68, 68, 0.75)",
-                                                        background: "rgba(127, 29, 29, 0.25)",
-                                                        color: "#fecaca",
+                                                        borderColor: "var(--danger-border)",
+                                                        background: "var(--danger-bg-strong)",
+                                                        color: "var(--danger-fg)",
                                                     }
                                                     : { borderColor: "var(--border)", background: "var(--muted)" }}
                                                 onClick={() => void toggleQuestionIssues(q.id)}
@@ -1030,8 +1030,8 @@ export function AdminPaperViewerClient({
                                                 {(issuesByQuestionId[q.id] ?? []).length ? (
                                                     <button
                                                         type="button"
-                                                        className="inline-flex items-center justify-center h-7 rounded-full border px-2.5 text-[11px] text-red-300 ui-click disabled:opacity-60"
-                                                        style={{ borderColor: "rgba(239,68,68,.45)", background: "rgba(127,29,29,.16)" }}
+                                                        className="inline-flex items-center justify-center h-7 rounded-full border px-2.5 text-[11px] ui-click disabled:opacity-60"
+                                                        style={{ borderColor: "var(--danger-border)", background: "var(--danger-bg)", color: "var(--danger-fg)" }}
                                                         onClick={() => void clearQuestionIssues(q.id)}
                                                         disabled={clearingIssuesForQuestionId !== null}
                                                     >
@@ -1040,7 +1040,7 @@ export function AdminPaperViewerClient({
                                                 ) : null}
                                             </div>
                                             {issuesErrorForQuestionId[q.id] ? (
-                                                <div className="mt-2 text-xs text-red-500">{issuesErrorForQuestionId[q.id]}</div>
+                                                <div className="mt-2 text-xs text-tone-danger">{issuesErrorForQuestionId[q.id]}</div>
                                             ) : null}
                                             {loadingIssuesForQuestionId === q.id ? (
                                                 <div className="mt-2 text-xs opacity-70">Loading...</div>
@@ -1117,7 +1117,7 @@ export function AdminPaperViewerClient({
                                                                         ) : null}
                                                                     </div>
                                                                     {correct ? (
-                                                                        <div className="text-xs text-emerald-500 font-medium shrink-0">Correct</div>
+                                                                        <div className="text-xs text-tone-success font-medium shrink-0">Correct</div>
                                                                     ) : null}
                                                                 </div>
                                                             </div>
@@ -1236,7 +1236,7 @@ export function AdminPaperViewerClient({
                                                                                 ) : null}
                                                                             </div>
                                                                             {correct ? (
-                                                                                <div className="text-xs text-emerald-500 font-medium shrink-0">Correct</div>
+                                                                                <div className="text-xs text-tone-success font-medium shrink-0">Correct</div>
                                                                             ) : null}
                                                                         </div>
                                                                     </div>
@@ -1594,7 +1594,7 @@ export function AdminPaperViewerClient({
                                                                                     >
                                                                                         <div className="mb-1 flex items-center justify-between gap-2 text-[10px]">
                                                                                             <span className="opacity-70">Option {key} real-time preview</span>
-                                                                                            {optionIsCorrect ? <span className="font-medium text-emerald-500">Correct</span> : null}
+                                                                                            {optionIsCorrect ? <span className="font-medium text-tone-success">Correct</span> : null}
                                                                                         </div>
                                                                                         {option.text || option.imageSvg ? (
                                                                                             <OptionContent text={option.text} imageSvg={option.imageSvg} />
@@ -1622,16 +1622,16 @@ export function AdminPaperViewerClient({
                                                     })() : null}
                                                 </div>
                                             ) : (
-                                                <div className="mt-3 rounded border p-3 text-sm text-red-500" style={{ borderColor: "rgba(239, 68, 68, 0.5)", background: "rgba(127, 29, 29, 0.1)" }}>
+                                                <div className="mt-3 rounded border p-3 text-sm text-tone-danger" style={{ borderColor: "var(--danger-border)", background: "var(--danger-bg)" }}>
                                                     SVG &amp; Fields view is unavailable because JSON is invalid. Switch to JSON / Code and fix syntax first.
                                                 </div>
                                             )}
 
                                             {editError ? (
-                                                <div className="mt-2 text-sm text-red-500">{editError}</div>
+                                                <div className="mt-2 text-sm text-tone-danger">{editError}</div>
                                             ) : null}
                                             {editSuccess ? (
-                                                <div className="mt-2 text-sm text-emerald-500">{editSuccess}</div>
+                                                <div className="mt-2 text-sm text-tone-success">{editSuccess}</div>
                                             ) : null}
 
                                             <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
@@ -1721,7 +1721,7 @@ export function AdminPaperViewerClient({
                             </label>
 
                             {issueError ? (
-                                <div className="mt-3 text-sm text-red-500">{issueError}</div>
+                                <div className="mt-3 text-sm text-tone-danger">{issueError}</div>
                             ) : null}
 
                             <div className="mt-4 flex flex-wrap items-center justify-end gap-2">

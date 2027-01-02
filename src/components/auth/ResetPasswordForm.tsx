@@ -102,7 +102,7 @@ export function ResetPasswordForm({
                 </Link>
             </div>
 
-            {error ? <div className="text-sm text-red-500">{error}</div> : null}
+            {error ? <div className="text-sm text-tone-danger">{error}</div> : null}
             {success ? (
                 <div className="rounded-xl border p-3 text-sm" role="status" style={{ borderColor: "rgba(16,185,129,0.45)", background: "rgba(16,185,129,0.1)" }}>
                     Password updated successfully.{" "}

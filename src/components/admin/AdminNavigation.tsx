@@ -67,7 +67,7 @@ export function AdminNavigation({ active }: { active: AdminSection }) {
                                                 ? {
                                                     borderColor: "rgba(59, 130, 246, 0.55)",
                                                     background: "linear-gradient(135deg, rgba(37,99,235,0.96), rgba(14,165,233,0.9))",
-                                                    color: "#e0f2fe",
+                                                    color: "#ffffff",
                                                 }
                                                 : {
                                                     borderColor: "var(--border)",

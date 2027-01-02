@@ -593,7 +593,7 @@ export function ImportantQuestionsClient({
             <div className="min-h-screen flex items-center justify-center px-4">
                 <SurfaceCard padding="lg" className="max-w-md w-full text-center">
                     <div className="text-base font-semibold">Could not load Important Questions</div>
-                    <div className="mt-1 text-sm text-red-500">{error}</div>
+                    <div className="mt-1 text-sm text-tone-danger">{error}</div>
                     <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                         <UiButton variant="primary" size="md" onClick={() => window.location.reload()}>
                             Retry
@@ -699,8 +699,8 @@ export function ImportantQuestionsClient({
                     {actionError ? (
                         <SurfaceCard
                             padding="sm"
-                            className="report-print-controls mt-3 text-xs text-red-500"
-                            style={{ borderColor: "rgba(239, 68, 68, 0.45)", background: "rgba(239, 68, 68, 0.1)" }}
+                            className="report-print-controls mt-3 text-xs text-tone-danger"
+                            style={{ borderColor: "var(--danger-border)", background: "var(--danger-bg)" }}
                         >
                             {actionError}
                         </SurfaceCard>
@@ -980,15 +980,15 @@ export function ImportantQuestionsClient({
                                                                 : "danger";
                                                         const timeSeconds = item.timeSpentSeconds ?? 0;
                                                         const timeClass = timeSeconds > 240
-                                                            ? "text-red-500 font-medium"
+                                                            ? "text-tone-danger font-medium"
                                                             : timeSeconds > 180
-                                                                ? "text-amber-400 font-medium"
+                                                                ? "text-tone-warning font-medium"
                                                                 : "opacity-70";
                                                         const marksValue = item.marks ?? 0;
                                                         const marksClass = marksValue > 0
-                                                            ? "text-emerald-400 font-medium"
+                                                            ? "text-tone-success font-medium"
                                                             : marksValue < 0
-                                                                ? "text-red-400 font-medium"
+                                                                ? "text-tone-danger font-medium"
                                                                 : "opacity-70";
                                                         const formattedMarks = marksValue > 0
                                                             ? `+${marksValue.toFixed(2)}`
@@ -1134,7 +1134,7 @@ export function ImportantQuestionsClient({
                                                                             ) : null}
                                                                             <div>
                                                                                 <span className="opacity-70">Correct answer: </span>
-                                                                                <span className="font-semibold text-emerald-400">
+                                                                                <span className="font-semibold text-tone-success">
                                                                                     {formatAnswer(item.correctAnswer)}
                                                                                 </span>
                                                                             </div>
@@ -1188,7 +1188,7 @@ export function ImportantQuestionsClient({
                                                                     }}
                                                                 >
                                                                     <div className="flex flex-wrap items-center justify-between gap-2">
-                                                                        <div className="text-xs font-semibold text-amber-400">★ Your note</div>
+                                                                        <div className="text-xs font-semibold text-tone-warning">★ Your note</div>
                                                                         <div className="report-print-controls flex items-center gap-1.5">
                                                                             {!isEditing ? (
                                                                                 <UiButton

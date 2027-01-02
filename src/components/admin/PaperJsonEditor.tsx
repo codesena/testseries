@@ -184,8 +184,8 @@ export function PaperJsonEditor({
                     </div>
                     <button type="button" onClick={onClose} className="rounded-full border px-3 py-1.5 text-xs ui-click" style={{ borderColor: "var(--border)" }}>Close</button>
                 </div>
-                {error ? <div className="mb-2 rounded-lg border border-red-500/50 bg-red-500/10 p-2 text-xs text-red-400">{error}</div> : null}
-                {message ? <div className="mb-2 rounded-lg border border-emerald-500/50 bg-emerald-500/10 p-2 text-xs text-emerald-400">{message}</div> : null}
+                {error ? <div className="mb-2 rounded-lg border p-2 text-xs text-tone-danger" style={{ borderColor: "var(--danger-border)", background: "var(--danger-bg)" }}>{error}</div> : null}
+                {message ? <div className="mb-2 rounded-lg border p-2 text-xs text-tone-success" style={{ borderColor: "var(--success-border)", background: "var(--success-bg)" }}>{message}</div> : null}
                 {readOnly ? (
                     busy && !raw ? (
                         <div className="flex min-h-[55vh] flex-1 items-center justify-center rounded-xl border text-sm opacity-70" style={{ borderColor: "var(--border)" }}>

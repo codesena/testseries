@@ -29,11 +29,11 @@ export function QuestionDeleteButton({ endpoint, confirmText }: { endpoint: stri
                 disabled={deleting}
                 onClick={() => void removeQuestion()}
                 className="inline-flex h-9 items-center justify-center rounded-full border px-3 text-xs whitespace-nowrap ui-click disabled:opacity-60"
-                style={{ borderColor: "rgba(239,68,68,.55)", background: "rgba(127,29,29,.16)", color: "#fecaca" }}
+                style={{ borderColor: "var(--danger-border)", background: "var(--danger-bg)", color: "var(--danger-fg)" }}
             >
                 {deleting ? "Removing…" : "Remove question"}
             </button>
-            {error ? <span className="max-w-56 text-xs text-red-500" role="alert">{error}</span> : null}
+            {error ? <span className="max-w-56 text-xs text-tone-danger" role="alert">{error}</span> : null}
         </div>
     );
 }

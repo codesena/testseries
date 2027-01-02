@@ -337,11 +337,11 @@ export function ConsolidatedReportView({ data }: { data: ConsolidatedReportData 
                                         ? `${meta.studentName} (${meta.studentUsername}) · Attempt ${shortAttemptId(s.attemptId)}`
                                         : `Attempt ${shortAttemptId(s.attemptId)}`;
                                     const resultText = s.attempted ? (s.correct ? "Correct" : "Incorrect") : "Left";
-                                    const resultClass = !s.attempted
-                                        ? "bg-amber-500/20 text-amber-200 border-amber-400/40"
+                                    const resultStyle = !s.attempted
+                                        ? { borderColor: "var(--warning-border)", background: "var(--warning-bg)", color: "var(--warning-fg)" }
                                         : s.correct
-                                            ? "bg-emerald-500/20 text-emerald-200 border-emerald-400/40"
-                                            : "bg-red-500/20 text-red-200 border-red-400/40";
+                                            ? { borderColor: "var(--success-border)", background: "var(--success-bg)", color: "var(--success-fg)" }
+                                            : { borderColor: "var(--danger-border)", background: "var(--danger-bg)", color: "var(--danger-fg)" };
                                     const tookLong = s.timeSpentSeconds > 240;
                                     const shouldShowWrong = s.attempted && !s.correct;
                                     const shouldShowLeft = !s.attempted;
@@ -358,7 +358,10 @@ export function ConsolidatedReportView({ data }: { data: ConsolidatedReportData 
                                         >
                                             <div className="flex flex-wrap items-center justify-between gap-2">
                                                 <div className="text-sm font-medium">{studentLabel}</div>
-                                                <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${resultClass}`}>
+                                                <span
+                                                    className="inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium"
+                                                    style={resultStyle}
+                                                >
                                                     Result: {resultText}
                                                 </span>
                                             </div>
@@ -454,8 +457,8 @@ export function ConsolidatedReportView({ data }: { data: ConsolidatedReportData 
                                 />
                             </label>
 
-                            {issueError ? <div className="mt-3 text-xs text-red-400">{issueError}</div> : null}
-                            {issueSuccess ? <div className="mt-3 text-xs text-emerald-300">{issueSuccess}</div> : null}
+                            {issueError ? <div className="mt-3 text-xs text-tone-danger">{issueError}</div> : null}
+                            {issueSuccess ? <div className="mt-3 text-xs text-tone-success">{issueSuccess}</div> : null}
 
                             <div className="mt-4 flex items-center justify-end gap-2">
                                 <button

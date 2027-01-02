@@ -194,8 +194,8 @@ export function IssueReportsClient({ groups }: { groups: IssueQuestionGroup[] })
                                     {g.reports.length ? (
                                         <button
                                             type="button"
-                                            className="inline-flex items-center justify-center h-8 rounded-full border px-3 text-xs text-red-300 ui-click disabled:opacity-60"
-                                            style={{ borderColor: "rgba(239,68,68,.45)", background: "rgba(127,29,29,.16)" }}
+                                            className="inline-flex items-center justify-center h-8 rounded-full border px-3 text-xs ui-click disabled:opacity-60"
+                                            style={{ borderColor: "var(--danger-border)", background: "var(--danger-bg)", color: "var(--danger-fg)" }}
                                             onClick={() => void clearQuestionIssues(g)}
                                             disabled={clearingQuestionId !== null}
                                         >
@@ -206,7 +206,7 @@ export function IssueReportsClient({ groups }: { groups: IssueQuestionGroup[] })
                                 </div>
                             </div>
                             {clearErrorByQuestionId[g.questionId] ? (
-                                <div className="mt-2 text-sm text-red-400">{clearErrorByQuestionId[g.questionId]}</div>
+                                <div className="mt-2 text-sm text-tone-danger">{clearErrorByQuestionId[g.questionId]}</div>
                             ) : null}
 
                             <div className="mt-3 min-w-0 text-base leading-relaxed">

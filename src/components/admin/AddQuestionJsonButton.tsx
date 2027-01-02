@@ -258,8 +258,8 @@ export function AddQuestionJsonButton({
                                 ) : null}
                             </div>
                         ) : null}
-                        {error ? <p className="mt-2 text-xs text-red-500" role="alert">{error}</p> : null}
-                        {notice ? <p className="mt-2 text-xs text-emerald-500" role="status">{notice}</p> : null}
+                        {error ? <p className="mt-2 text-xs text-tone-danger" role="alert">{error}</p> : null}
+                        {notice ? <p className="mt-2 text-xs text-tone-success" role="status">{notice}</p> : null}
                         <div className="mt-3 flex justify-end gap-2">
                             <button type="button" disabled={saving} onClick={() => setOpen(false)} className="h-9 rounded-full border px-4 text-xs ui-click disabled:opacity-50" style={{ borderColor: "var(--border)" }}>Cancel</button>
                             <button type="button" disabled={saving} onClick={() => void addQuestion()} className="h-9 rounded-full border px-4 text-xs font-medium ui-click disabled:opacity-50" style={{ borderColor: "rgba(59,130,246,.55)", background: "linear-gradient(135deg, rgba(37,99,235,.95), rgba(14,165,233,.9))", color: "#e0f2fe" }}>{saving ? "Adding…" : "Add question"}</button>

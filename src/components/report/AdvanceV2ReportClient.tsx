@@ -568,11 +568,11 @@ export function AdvanceV2ReportClient({ attemptId, adminMode = false }: { attemp
                                         {s.subject.charAt(0) + s.subject.slice(1).toLowerCase()}
                                     </div>
                                     <div className="mt-2 text-sm opacity-80">Time: {fmt(s.timeSpentSeconds)}</div>
-                                    <div className="text-sm text-emerald-400">Correct: {s.correct}</div>
-                                    <div className="text-sm text-red-400">Incorrect: {s.incorrect}</div>
+                                    <div className="text-sm text-tone-success">Correct: {s.correct}</div>
+                                    <div className="text-sm text-tone-danger">Incorrect: {s.incorrect}</div>
                                     <div className="text-sm opacity-80">Unattempted: {s.unattempted}</div>
-                                    <div className="text-sm font-semibold text-emerald-400">Net Score: {s.score.toFixed(2)}</div>
-                                    <div className="text-sm text-red-400">Net Negative: -{(s.netNegative ?? 0).toFixed(2)}</div>
+                                    <div className="text-sm font-semibold text-tone-success">Net Score: {s.score.toFixed(2)}</div>
+                                    <div className="text-sm text-tone-danger">Net Negative: -{(s.netNegative ?? 0).toFixed(2)}</div>
                                 </div>
                             ))}
                         </div>
@@ -597,15 +597,15 @@ export function AdvanceV2ReportClient({ attemptId, adminMode = false }: { attemp
                                         ? "text-green-600"
                                         : "text-red-600";
                                 const marksClass = q.marksAwarded > 0
-                                    ? "text-emerald-400 font-medium"
+                                    ? "text-tone-success font-medium"
                                     : q.marksAwarded < 0
-                                        ? "text-red-400 font-medium"
+                                        ? "text-tone-danger font-medium"
                                         : "opacity-70";
                                 const timeClass = q.timeSpentSeconds > 300
-                                    ? "text-red-500 font-medium"
+                                    ? "text-tone-danger font-medium"
                                     : q.timeSpentSeconds > 240
-                                        ? "text-amber-400 font-medium"
-                                        : "text-green-500 font-medium";
+                                        ? "text-tone-warning font-medium"
+                                        : "text-tone-success font-medium";
 
                                 const questionImageUrls = asStringArrayFromAsset(q.stemAssets);
                                 const parsedMatching = q.questionType === "MATCHING_LIST" ? parseMatchingStem(q.stemRich) : null;

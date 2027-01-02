@@ -301,7 +301,7 @@ export function CandidateAttemptsClient({
                                         setTransferError(null);
                                     }}
                                     className="inline-flex items-center justify-center h-9 rounded-full border px-3 text-xs whitespace-nowrap ui-click"
-                                    style={{ borderColor: "rgba(59,130,246,0.45)", background: "rgba(59,130,246,0.12)", color: "#93c5fd" }}
+                                    style={{ borderColor: "var(--accent-border)", background: "var(--accent-bg)", color: "var(--accent-fg)" }}
                                 >
                                     Move to candidate
                                 </button>
@@ -312,7 +312,7 @@ export function CandidateAttemptsClient({
                                         setError(null);
                                     }}
                                     className="inline-flex items-center justify-center h-9 rounded-full border px-3 text-xs whitespace-nowrap ui-click"
-                                    style={{ borderColor: "rgba(239,68,68,0.45)", background: "rgba(239,68,68,0.12)", color: "#fca5a5" }}
+                                    style={{ borderColor: "var(--danger-border)", background: "var(--danger-bg)", color: "var(--danger-fg)" }}
                                 >
                                     Delete attempt
                                 </button>
@@ -362,7 +362,7 @@ export function CandidateAttemptsClient({
                             <div><span className="opacity-70">Issue reports:</span> {selected.issueCount}</div>
                         </div>
 
-                        {error ? <div className="mt-3 text-xs text-red-400">{error}</div> : null}
+                        {error ? <div className="mt-3 text-xs text-tone-danger">{error}</div> : null}
 
                         <div className="mt-4 flex items-center justify-end gap-2">
                             <button
@@ -380,7 +380,7 @@ export function CandidateAttemptsClient({
                             <button
                                 type="button"
                                 className="inline-flex items-center justify-center h-9 rounded-full border px-3 text-xs whitespace-nowrap ui-click"
-                                style={{ borderColor: "rgba(239,68,68,0.45)", background: "rgba(239,68,68,0.16)", color: "#fca5a5" }}
+                                style={{ borderColor: "var(--danger-border)", background: "var(--danger-bg-strong)", color: "var(--danger-fg)" }}
                                 onClick={() => void deleteSelected()}
                                 disabled={deleting}
                             >
@@ -437,7 +437,7 @@ export function CandidateAttemptsClient({
                                             setCandidateResults([]);
                                             setTransferError(null);
                                         }}
-                                        className="block w-full border-b px-3 py-2 text-left text-sm last:border-b-0 hover:bg-black/5"
+                                        className="block w-full border-b px-3 py-2 text-left text-sm last:border-b-0 ui-row-hover"
                                         style={{ borderColor: "var(--border)" }}
                                     >
                                         <span className="font-medium">{candidate.name}</span>
@@ -454,7 +454,7 @@ export function CandidateAttemptsClient({
                                 Selected: {targetCandidate.name} ({targetCandidate.username})
                             </div>
                         ) : null}
-                        {transferError ? <div className="mt-3 text-xs text-red-400">{transferError}</div> : null}
+                        {transferError ? <div className="mt-3 text-xs text-tone-danger">{transferError}</div> : null}
 
                         <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
                             <button
@@ -473,7 +473,7 @@ export function CandidateAttemptsClient({
                                 onClick={() => void transferSelectedAttempt()}
                                 disabled={!targetCandidate || transferring}
                                 className="inline-flex h-9 items-center justify-center rounded-full border px-3 text-xs ui-click disabled:opacity-50"
-                                style={{ borderColor: "rgba(59,130,246,0.5)", background: "rgba(37,99,235,0.18)", color: "#93c5fd" }}
+                                style={{ borderColor: "var(--accent-border)", background: "var(--accent-bg-strong)", color: "var(--accent-fg)" }}
                             >{transferring ? "Moving…" : "Move attempt"}</button>
                         </div>
                     </div>

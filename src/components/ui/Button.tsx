@@ -15,7 +15,7 @@ function getButtonStyle(variant: ButtonVariant, active: boolean): CSSProperties 
         return {
             borderColor: "rgba(59, 130, 246, 0.58)",
             background: "linear-gradient(135deg, rgba(37, 99, 235, 0.96), rgba(14, 165, 233, 0.92))",
-            color: "#e0f2fe",
+            color: "#ffffff",
         };
     }
 
@@ -24,30 +24,30 @@ function getButtonStyle(variant: ButtonVariant, active: boolean): CSSProperties 
             return {
                 borderColor: "rgba(245, 158, 11, 0.72)",
                 background: "linear-gradient(135deg, rgba(217, 119, 6, 0.95), rgba(245, 158, 11, 0.9))",
-                color: "#fffbeb",
+                color: "#ffffff",
             };
         }
         return {
-            borderColor: "rgba(245, 158, 11, 0.48)",
-            background: "rgba(245, 158, 11, 0.1)",
-            color: "var(--foreground)",
+            borderColor: "var(--warning-border)",
+            background: "var(--warning-bg)",
+            color: "var(--warning-fg)",
         };
     }
 
     if (variant === "danger") {
         return {
-            borderColor: "rgba(239, 68, 68, 0.4)",
-            background: active ? "rgba(239, 68, 68, 0.14)" : "transparent",
-            color: "#ef4444",
+            borderColor: "var(--danger-border)",
+            background: active ? "var(--danger-bg-strong)" : "var(--danger-bg)",
+            color: "var(--danger-fg)",
         };
     }
 
     if (variant === "ghost") {
         if (active) {
             return {
-                borderColor: "rgba(59, 130, 246, 0.55)",
-                background: "rgba(37, 99, 235, 0.14)",
-                color: "var(--foreground)",
+                borderColor: "var(--accent-border)",
+                background: "var(--accent-bg)",
+                color: "var(--accent-fg)",
             };
         }
         return {
@@ -59,9 +59,9 @@ function getButtonStyle(variant: ButtonVariant, active: boolean): CSSProperties 
 
     if (active) {
         return {
-            borderColor: "rgba(59, 130, 246, 0.6)",
-            background: "rgba(37, 99, 235, 0.18)",
-            color: "var(--foreground)",
+            borderColor: "var(--accent-border)",
+            background: "var(--accent-bg-strong)",
+            color: "var(--accent-fg)",
         };
     }
     return {
@@ -143,9 +143,9 @@ export function FilterChip({
     const chipStyle: CSSProperties = tone === "warning"
         ? active
             ? {
-                borderColor: "rgba(245, 158, 11, 0.72)",
-                background: "rgba(245, 158, 11, 0.18)",
-                color: "var(--foreground)",
+                borderColor: "var(--warning-border)",
+                background: "var(--warning-bg-strong)",
+                color: "var(--warning-fg)",
             }
             : {
                 borderColor: "var(--border)",
@@ -154,9 +154,9 @@ export function FilterChip({
             }
         : active
             ? {
-                borderColor: "rgba(59, 130, 246, 0.62)",
-                background: "rgba(37, 99, 235, 0.18)",
-                color: "var(--foreground)",
+                borderColor: "var(--accent-border)",
+                background: "var(--accent-bg-strong)",
+                color: "var(--accent-fg)",
             }
             : {
                 borderColor: "var(--border)",
@@ -224,7 +224,7 @@ export function SegmentedControl<T extends string>({
                         style={active
                             ? {
                                 background: "linear-gradient(135deg, rgba(37, 99, 235, 0.96), rgba(14, 165, 233, 0.92))",
-                                color: "#e0f2fe",
+                                color: "#ffffff",
                             }
                             : {
                                 background: "transparent",

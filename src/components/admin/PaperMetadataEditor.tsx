@@ -77,7 +77,7 @@ export function PaperMetadataEditor({ paperId, paperType, reviewed: initialRevie
                 {saving ? "Saving…" : "Save details"}
             </button>
             {feedback ? (
-                <div className={`text-xs sm:col-span-3 ${feedback.kind === "error" ? "text-red-400" : "text-emerald-400"}`} role={feedback.kind === "error" ? "alert" : "status"}>
+                <div className={`text-xs sm:col-span-3 ${feedback.kind === "error" ? "text-tone-danger" : "text-tone-success"}`} role={feedback.kind === "error" ? "alert" : "status"}>
                     {feedback.text}
                 </div>
             ) : null}
